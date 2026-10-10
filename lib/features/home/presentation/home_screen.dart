@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:purefit/features/calorie_tracker/presentation/screens/food_log_screen.dart';
 import 'package:purefit/features/calorie_tracker/presentation/widgets/dashboard_widget.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
+import 'package:purefit/features/weight_prediction/presentation/weight_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -43,11 +44,27 @@ class HomeScreen extends ConsumerWidget {
                 "Grafik Progress Mingguan akan muncul di sini menggunakan fl_chart",
                 style: TextStyle(fontStyle: FontStyle.italic, color: Colors.grey),
               ),
+              const SizedBox(height: 30),
+              // Tombol navigasi ke Fitur Berat Badan (Fase 3)
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const WeightScreen()));
+                },
+                icon: const Icon(Icons.scale),
+                label: const Text("Tracking Berat Badan"),
+              ),
             ],
           ),
         ),
       ),
       bottomNavigationBar: _buildBottomNav(context),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.push(context, MaterialPageRoute(builder: (_) => const WeightScreen()));
+        },
+        tooltip: "Catat Berat",
+        child: const Icon(Icons.scale),
+      ), // Menambahkan FAC untuk akses cepat ke Fase 3
     );
   }
 
