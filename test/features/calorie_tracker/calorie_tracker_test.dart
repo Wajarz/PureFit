@@ -5,57 +5,81 @@ import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.
 void main() {
   group('Tracking Calorie State Tests', () {
     test('Initial state should have zero consumed and target set', () {
-      final initial = TrackingState(
-        consumedCalories: 0,
-        targetCalories: 2000,
-        burnedCalories: 0,
-        remainingCalories: 2000,
-        macrosConsumed: {'protein': 0, 'carbs': 0, 'fat': 0},
-        waterMl: 0,
-        date: DateTime.now(),
-      );
+      final initial = TrackingState(date: DateTime.now());
+
+      expect(initial.consumedCalories, 0);
+      expect(initial.targetCalories, 2000);
       expect(initial.remainingCalories, 2000);
+      expect(initial.waterMl, 0);
     });
 
-    test('Adding food should update consumed and remaining', () {
-      var state = TrackingState(
-        consumedCalories: 0,
-        targetCalories: 2000,
-        burnedCalories: 0,
-        remainingCalories: 2000,
-        macrosConsumed: {'protein': 0, 'carbs': 0, 'fat': 0},
-        waterMl: 0,
-        date: DateTime.now(),
-      );
-      
-      state = state.copyWith(
-        consumedCalories: state.consumedCalories + 500,
-        macrosConsumed: {
-          'protein': state.macrosConsumed['protein']! + 20,
-          'carbs': state.macrosConsumed['carbs']! + 50,
-          'fat': state.macrosConsumed['fat']! + 20,
-        },
-        remainingCalories: 1500,
+    test('Adding food should update consumed, remaining, and macros', () {
+      final notifier = TrackingNotifier(TrackingState(date: DateTime.now()));
+
+      notifier.addFoodLog(
+        name: 'Nasi ayam',
+        calories: 500,
+        mealType: 'sarapan',
+        protein: 20,
+        carbs: 50,
+        fat: 20,
       );
 
+      final state = notifier.state;
       expect(state.consumedCalories, 500);
       expect(state.remainingCalories, 1500);
       expect(state.macrosConsumed['protein'], 20);
+      expect(state.macrosConsumed['carbs'], 50);
+      expect(state.macrosConsumed['fat'], 20);
+      expect(state.entriesForMeal('sarapan').length, 1);
+    });
+
+    test('Removing food should update consumed calories', () {
+      final notifier = TrackingNotifier(TrackingState(date: DateTime.now()));
+
+      notifier.addFoodLog(
+        name: 'Nasi ayam',
+        calories: 500,
+        mealType: 'sarapan',
+      );
+      final id = notifier.state.foodLogs.first.id;
+      notifier.removeFoodLog(id);
+
+      expect(notifier.state.consumedCalories, 0);
+      expect(notifier.state.foodLogs, isEmpty);
     });
 
     test('Adding water should update water ml', () {
-      var state = TrackingState(
-        consumedCalories: 0,
-        targetCalories: 2000,
-        burnedCalories: 0,
-        remainingCalories: 2000,
-        macrosConsumed: {'protein': 0, 'carbs': 0, 'fat': 0},
-        waterMl: 0,
-        date: DateTime.now(),
+      final notifier = TrackingNotifier(TrackingState(date: DateTime.now()));
+
+      notifier.addWater(250);
+
+      expect(notifier.state.waterMl, 250);
+    });
+
+    test('Burned calories should increase remaining calories', () {
+      final notifier = TrackingNotifier(TrackingState(date: DateTime.now()));
+
+      notifier.addBurnedCalories(300);
+
+      expect(notifier.state.burnedCalories, 300);
+      expect(notifier.state.remainingCalories, 2300);
+    });
+
+    test('Raw progress keeps over-target value while visual progress clamps',
+        () {
+      final notifier = TrackingNotifier(
+        TrackingState(date: DateTime.now(), targetCalories: 1000),
       );
-      
-      state = state.copyWith(waterMl: 250);
-      expect(state.waterMl, 250);
+
+      notifier.addFoodLog(
+        name: 'Tes',
+        calories: 1400,
+        mealType: 'sarapan',
+      );
+
+      expect(notifier.state.rawCalorieProgress, 1.4);
+      expect(notifier.state.calorieProgress, 1.0);
     });
   });
 }

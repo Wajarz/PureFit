@@ -1,73 +1,148 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:purefit/features/profile/presentation/profile_provider.dart';
+
+class FoodEntry {
+  final String id;
+  final String name;
+  final int calories;
+  final int protein;
+  final int carbs;
+  final int fat;
+  final String mealType;
+  final DateTime time;
+
+  const FoodEntry({
+    required this.id,
+    required this.name,
+    required this.calories,
+    required this.protein,
+    required this.carbs,
+    required this.fat,
+    required this.mealType,
+    required this.time,
+  });
+}
 
 class TrackingState {
-  final int consumedCalories;
+  final List<FoodEntry> foodLogs;
   final int targetCalories;
   final int burnedCalories;
-  final int remainingCalories;
-  final Map<String, int> macrosConsumed;
   final int waterMl;
   final DateTime date;
 
-  TrackingState({
-    required this.consumedCalories,
-    required this.targetCalories,
-    required this.burnedCalories,
-    required this.remainingCalories,
-    required this.macrosConsumed,
-    required this.waterMl,
+  const TrackingState({
+    this.foodLogs = const [],
+    this.targetCalories = 2000,
+    this.burnedCalories = 0,
+    this.waterMl = 0,
     required this.date,
   });
 
+  int get consumedCalories =>
+      foodLogs.fold(0, (total, entry) => total + entry.calories);
+
+  int get remainingCalories {
+    final value = targetCalories + burnedCalories - consumedCalories;
+    return value < 0 ? 0 : value;
+  }
+
+  Map<String, int> get macrosConsumed {
+    var protein = 0;
+    var carbs = 0;
+    var fat = 0;
+    for (final entry in foodLogs) {
+      protein += entry.protein;
+      carbs += entry.carbs;
+      fat += entry.fat;
+    }
+    return {'protein': protein, 'carbs': carbs, 'fat': fat};
+  }
+
+  Map<String, int> get macroTargets {
+    return {
+      'protein': (targetCalories * 0.30 / 4).round(),
+      'carbs': (targetCalories * 0.40 / 4).round(),
+      'fat': (targetCalories * 0.30 / 9).round(),
+    };
+  }
+
+  double get rawCalorieProgress {
+    if (targetCalories <= 0) return 0;
+    return consumedCalories / targetCalories;
+  }
+
+  double get calorieProgress {
+    if (targetCalories <= 0) return 0;
+    final value = consumedCalories / targetCalories;
+    if (value < 0) return 0;
+    if (value > 1) return 1;
+    return value;
+  }
+
+  List<FoodEntry> entriesForMeal(String mealType) {
+    return foodLogs.where((entry) => entry.mealType == mealType).toList();
+  }
+
+  int caloriesForMeal(String mealType) {
+    return entriesForMeal(mealType)
+        .fold(0, (total, entry) => total + entry.calories);
+  }
+
   TrackingState copyWith({
-    int? consumedCalories,
+    List<FoodEntry>? foodLogs,
     int? targetCalories,
     int? burnedCalories,
-    int? remainingCalories,
-    Map<String, int>? macrosConsumed,
     int? waterMl,
     DateTime? date,
   }) {
     return TrackingState(
-      consumedCalories: consumedCalories ?? this.consumedCalories,
+      foodLogs: foodLogs ?? this.foodLogs,
       targetCalories: targetCalories ?? this.targetCalories,
       burnedCalories: burnedCalories ?? this.burnedCalories,
-      remainingCalories: remainingCalories ?? this.remainingCalories,
-      macrosConsumed: macrosConsumed ?? this.macrosConsumed,
       waterMl: waterMl ?? this.waterMl,
       date: date ?? this.date,
     );
   }
 }
 
-// Simple provider definition
-final trackingProvider = StateNotifierProvider<TrackingNotifier, TrackingState>((ref) {
-  return TrackingNotifier(TrackingState(
-    consumedCalories: 0,
-    targetCalories: 2000,
-    burnedCalories: 0,
-    remainingCalories: 2000,
-    macrosConsumed: {'protein': 0, 'carbs': 0, 'fat': 0},
-    waterMl: 0,
-    date: DateTime.now(),
-  ));
+final trackingProvider =
+    StateNotifierProvider<TrackingNotifier, TrackingState>((ref) {
+  final profile = ref.read(userProfileProvider);
+  return TrackingNotifier(
+    TrackingState(
+      targetCalories: profile.dailyCalorieTarget,
+      date: DateTime.now(),
+    ),
+  );
 });
 
 class TrackingNotifier extends StateNotifier<TrackingState> {
   TrackingNotifier(super.initialState);
 
-  void addFoodLog(int calories, String mealType, {int protein = 0, int carbs = 0, int fat = 0, int amountGrams = 0}) {
-    final newConsumed = state.consumedCalories + calories;
-    final newMacros = {
-      'protein': state.macrosConsumed['protein']! + protein,
-      'carbs': state.macrosConsumed['carbs']! + carbs,
-      'fat': state.macrosConsumed['fat']! + fat,
-    };
-    final newRemaining = state.targetCalories - newConsumed;
+  void addFoodLog({
+    required String name,
+    required int calories,
+    required String mealType,
+    int protein = 0,
+    int carbs = 0,
+    int fat = 0,
+  }) {
+    final entry = FoodEntry(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      name: name.trim().isEmpty ? 'Makanan' : name.trim(),
+      calories: calories,
+      protein: protein,
+      carbs: carbs,
+      fat: fat,
+      mealType: mealType,
+      time: DateTime.now(),
+    );
+    state = state.copyWith(foodLogs: [...state.foodLogs, entry]);
+  }
+
+  void removeFoodLog(String id) {
     state = state.copyWith(
-      consumedCalories: newConsumed,
-      remainingCalories: newRemaining.clamp(0, state.targetCalories * 2),
-      macrosConsumed: newMacros,
+      foodLogs: state.foodLogs.where((entry) => entry.id != id).toList(),
     );
   }
 
@@ -76,11 +151,14 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
   }
 
   void addBurnedCalories(int calories) {
-    final newBurned = state.burnedCalories + calories;
-    final newRemaining = state.remainingCalories + calories;
-    state = state.copyWith(
-      burnedCalories: newBurned,
-      remainingCalories: newRemaining.clamp(0, state.targetCalories * 2),
-    );
+    state = state.copyWith(burnedCalories: state.burnedCalories + calories);
+  }
+
+  void setTargetCalories(int target) {
+    state = state.copyWith(targetCalories: target);
+  }
+
+  void resetDay() {
+    state = TrackingState(targetCalories: state.targetCalories, date: DateTime.now());
   }
 }

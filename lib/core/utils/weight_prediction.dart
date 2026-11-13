@@ -54,8 +54,10 @@ class WeightPredictionModel {
     final actualWeightChange = currentWeight - previousWeight;
 
     // 4. Hitung koreksi TDEE
-    // Jika user turun lebih banyak/dikurang dari dugaan, berarti TDEE-nya sebenarnya lebih tinggi
-    final tdeeAdjustment = (actualWeightChange - expectedWeightChange) * kcalPerKg / daysPassed;
+    // Jika penurunan berat aktual lebih kecil dari ekspektasi, artinya TDEE
+    // sebenarnya lebih rendah dari perkiraan awal (dan sebaliknya).
+    final tdeeAdjustment =
+        (expectedWeightChange - actualWeightChange) * kcalPerKg / daysPassed;
 
     // 5. TDEE Adaptif = TDEE Awal + Koreksi
     final adaptiveTDEE = currentTDEE + tdeeAdjustment;
