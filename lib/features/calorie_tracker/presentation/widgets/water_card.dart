@@ -1,0 +1,108 @@
+import 'package:flutter/material.dart';
+import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/core/widgets/app_widgets.dart';
+import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
+
+/// Kartu air minum dengan 10 gelas (@250 ml).
+class WaterCard extends StatelessWidget {
+  final int waterMl;
+  final ValueChanged<int> onAdd;
+  final bool compact;
+
+  const WaterCard({
+    super.key,
+    required this.waterMl,
+    required this.onAdd,
+    this.compact = false,
+  });
+
+  static const _glassMl = 250;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const target = TrackingState.waterTargetMl;
+    final glasses = target ~/ _glassMl;
+    final filled = (waterMl / _glassMl).floor();
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const IconBadge(icon: Icons.water_drop_rounded, color: AppColors.water, size: 40),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Air minum', style: theme.textTheme.titleSmall),
+                      Text(
+                        '${formatThousands(waterMl)} / ${formatThousands(target)} ml',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: waterMl > 0 ? () => onAdd(-_glassMl) : null,
+                  tooltip: 'Kurangi segelas',
+                  icon: const Icon(Icons.remove_circle_outline_rounded),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: () => onAdd(_glassMl),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('250 ml'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    foregroundColor: AppColors.water,
+                    backgroundColor: AppColors.water.withValues(alpha: 0.12),
+                  ),
+                ),
+              ],
+            ),
+            if (!compact) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  for (var i = 0; i < glasses; i++)
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => onAdd((i + 1) * _glassMl - waterMl),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: AnimatedContainer(
+                            duration: Duration(milliseconds: 200 + i * 30),
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: i < filled
+                                  ? AppColors.water
+                                  : AppColors.water.withValues(alpha: 0.12),
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(4),
+                                bottom: Radius.circular(10),
+                              ),
+                            ),
+                            child: i < filled
+                                ? const Icon(Icons.water_drop, size: 14, color: Colors.white)
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ] else ...[
+              const SizedBox(height: 10),
+              SoftProgressBar(value: waterMl / target, color: AppColors.water),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

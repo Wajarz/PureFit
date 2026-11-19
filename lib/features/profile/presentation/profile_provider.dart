@@ -1,141 +1,67 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:purefit/core/utils/calorie_calculator.dart';
+import 'package:purefit/core/supabase/supabase_provider.dart';
+import 'package:purefit/features/auth/presentation/auth_providers.dart';
+import 'package:purefit/features/profile/data/profile_repository.dart';
+import 'package:purefit/features/profile/domain/user_profile.dart';
 
-/// Profil dasar pengguna. Nilai awal bisa diubah dari halaman Profil.
-class UserProfile {
-  final String name;
-  final int age;
-  final String gender; // male / female
-  final double heightCm;
-  final double currentWeightKg;
-  final String activityLevel;
-  final String goalType; // weight_loss / maintain / weight_gain
-  final double targetWeightKg;
-  final int targetWeeks;
+export 'package:purefit/features/profile/domain/user_profile.dart';
 
-  const UserProfile({
-    required this.name,
-    required this.age,
-    required this.gender,
-    required this.heightCm,
-    required this.currentWeightKg,
-    required this.activityLevel,
-    required this.goalType,
-    required this.targetWeightKg,
-    required this.targetWeeks,
-  });
+final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null) return InMemoryProfileRepository();
+  return SupabaseProfileRepository(client);
+});
 
-  UserProfile copyWith({
-    String? name,
-    int? age,
-    String? gender,
-    double? heightCm,
-    double? currentWeightKg,
-    String? activityLevel,
-    String? goalType,
-    double? targetWeightKg,
-    int? targetWeeks,
-  }) {
-    return UserProfile(
-      name: name ?? this.name,
-      age: age ?? this.age,
-      gender: gender ?? this.gender,
-      heightCm: heightCm ?? this.heightCm,
-      currentWeightKg: currentWeightKg ?? this.currentWeightKg,
-      activityLevel: activityLevel ?? this.activityLevel,
-      goalType: goalType ?? this.goalType,
-      targetWeightKg: targetWeightKg ?? this.targetWeightKg,
-      targetWeeks: targetWeeks ?? this.targetWeeks,
-    );
-  }
-
-  double get bmi {
-    if (heightCm <= 0) return 0;
-    final meter = heightCm / 100;
-    return currentWeightKg / (meter * meter);
-  }
-
-  double get bmr => CalorieCalculator.calculateBMR(
-        weight: currentWeightKg,
-        height: heightCm,
-        age: age,
-        gender: gender,
-      );
-
-  double get tdee => CalorieCalculator.calculateTDEE(bmr, activityLevel);
-
-  int get dailyCalorieTarget {
-    final target = CalorieCalculator.calculateDailyTarget(tdee, goalType);
-    final minimum = gender == 'male' ? 1500 : 1200;
-    return target < minimum ? minimum : target;
-  }
-
-  Map<String, int> get macroTargets =>
-      CalorieCalculator.calculateMacros(dailyCalorieTarget);
-
-  String get bmiCategory {
-    if (bmi <= 0) return 'Belum dihitung';
-    if (bmi < 18.5) return 'Di bawah rentang umum';
-    if (bmi < 25) return 'Dalam rentang umum';
-    return 'Di atas rentang umum';
-  }
-
-  String get genderLabel => gender == 'male' ? 'Laki-laki' : 'Perempuan';
-
-  String get activityLabel {
-    switch (activityLevel) {
-      case 'sedentary':
-        return 'Jarang bergerak';
-      case 'lightly_active':
-        return 'Aktif ringan';
-      case 'moderately_active':
-        return 'Aktif sedang';
-      case 'very_active':
-        return 'Sangat aktif';
-      case 'extra_active':
-        return 'Ekstra aktif';
-      default:
-        return 'Aktif ringan';
-    }
-  }
-
-  String get goalLabel {
-    switch (goalType) {
-      case 'weight_loss':
-        return 'Menurunkan berat badan';
-      case 'weight_gain':
-        return 'Menaikkan berat badan';
-      case 'maintain':
-      default:
-        return 'Menjaga berat badan';
-    }
-  }
-}
+/// Profil dari server untuk user yang sedang login.
+final remoteProfileProvider = FutureProvider<ProfileRecord?>((ref) async {
+  final userId = ref.watch(currentUserIdProvider);
+  if (userId == null) return null;
+  final displayName = ref.read(authUserProvider).valueOrNull?.displayName;
+  return ref
+      .watch(profileRepositoryProvider)
+      .fetch(userId, fallbackName: displayName);
+});
 
 class UserProfileNotifier extends StateNotifier<UserProfile> {
-  UserProfileNotifier()
-      : super(const UserProfile(
-          name: 'Sahabat PureFit',
-          age: 25,
-          gender: 'female',
-          heightCm: 160,
-          currentWeightKg: 65,
-          activityLevel: 'lightly_active',
-          goalType: 'weight_loss',
-          targetWeightKg: 58,
-          targetWeeks: 8,
-        ));
+  final Future<void> Function(UserProfile profile)? _persist;
 
+  UserProfileNotifier({this._persist}) : super(UserProfile.initial);
+
+  /// Ubah profil di memori saja.
   void updateProfile(UserProfile profile) {
     state = profile;
   }
 
+  /// Ubah profil dan simpan ke server.
+  Future<void> saveProfile(UserProfile profile) async {
+    state = profile;
+    await _persist?.call(profile);
+  }
+
   void updateCurrentWeight(double weightKg) {
-    state = state.copyWith(currentWeightKg: weightKg);
+    final updated = state.copyWith(currentWeightKg: weightKg);
+    state = updated;
+    _persist?.call(updated).catchError((Object error) {
+      debugPrint('Gagal menyimpan berat terbaru ke profil: $error');
+    });
   }
 }
 
 final userProfileProvider =
     StateNotifierProvider<UserProfileNotifier, UserProfile>((ref) {
-  return UserProfileNotifier();
+  final userId = ref.watch(currentUserIdProvider);
+  final repository = ref.watch(profileRepositoryProvider);
+  final notifier = UserProfileNotifier(
+    persist: userId == null ? null : (profile) => repository.save(userId, profile),
+  );
+  ref.listen<AsyncValue<ProfileRecord?>>(
+    remoteProfileProvider,
+    (_, next) {
+      final record = next.valueOrNull;
+      if (record != null) notifier.updateProfile(record.profile);
+    },
+    fireImmediately: true,
+  );
+  return notifier;
 });

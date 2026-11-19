@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:purefit/core/utils/ai_guardrails.dart';
-import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
-import 'package:purefit/features/profile/presentation/profile_provider.dart';
-import 'package:purefit/features/weight_prediction/presentation/weight_provider.dart';
+import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/features/ai_coach/domain/chat_message.dart';
+import 'package:purefit/features/ai_coach/presentation/chat_provider.dart';
+import 'package:purefit/features/ai_coach/presentation/widgets/formatted_message.dart';
 
 class AiCoachScreen extends ConsumerStatefulWidget {
   const AiCoachScreen({super.key});
@@ -12,157 +12,33 @@ class AiCoachScreen extends ConsumerStatefulWidget {
   ConsumerState<AiCoachScreen> createState() => _AiCoachScreenState();
 }
 
-class _ChatMessage {
-  final String role;
-  final String content;
-
-  const _ChatMessage({required this.role, required this.content});
-
-  bool get isUser => role == 'user';
-}
-
 class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
   static const _quickPrompts = [
     'Sisa kalori hari ini?',
-    'Ide menu tinggi protein',
-    'Tips olahraga 20 menit',
+    'Ide menu makan malam',
+    'Menu tinggi protein murah',
+    'Olahraga 20 menit di rumah',
     'Kenapa berat saya stagnan?',
+    'Camilan sehat di bawah 150 kkal',
   ];
 
   final _textController = TextEditingController();
-  final _focusNode = FocusNode();
   final _scrollController = ScrollController();
-  final _messages = <_ChatMessage>[];
-  bool _isTyping = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _messages.add(
-      const _ChatMessage(
-        role: 'assistant',
-        content:
-            'Halo! Saya AI Coach PureFit. Saya bisa membantu soal menu, target kalori, olahraga, dan progres berat badan. Apa yang ingin kamu tanyakan?',
-      ),
-    );
-  }
 
   @override
   void dispose() {
     _textController.dispose();
-    _focusNode.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
-  void _sendMessage([String? preset]) {
+  void _send([String? preset]) {
     final text = (preset ?? _textController.text).trim();
-    if (text.isEmpty || _isTyping) return;
-
+    if (text.isEmpty || ref.read(chatProvider).isSending) return;
     _textController.clear();
-    setState(() {
-      _messages.add(_ChatMessage(role: 'user', content: text));
-      _isTyping = true;
-    });
+    setState(() {});
+    ref.read(chatProvider.notifier).send(text);
     _scrollToBottom();
-
-    Future<void>.delayed(const Duration(milliseconds: 450), () {
-      if (!mounted) return;
-      final response = _buildResponse(text);
-      setState(() {
-        _messages.add(_ChatMessage(role: 'assistant', content: response));
-        _isTyping = false;
-      });
-      _scrollToBottom();
-    });
-  }
-
-  String _buildResponse(String text) {
-    final lower = text.toLowerCase();
-    final profile = ref.read(userProfileProvider);
-    final tracking = ref.read(trackingProvider);
-    final weightState = ref.read(weightProvider);
-    final currentWeight =
-        weightState.currentWeight ?? profile.currentWeightKg;
-
-    final risk = AIGuardrails.checkDisorderRisk(text);
-    if (risk != null) {
-      return 'Saya mendengar ini menyiksa Anda. Sangat disarankan untuk berkonsultasi dengan psikolog atau dokter untuk mendapatkan bantuan profesional mengenai masalah ini. '
-          'Kamu tidak harus menghadapi ini sendirian, dan tubuhmu tidak perlu dihukum untuk menjadi berharga.';
-    }
-
-    final numbers = RegExp(r'\d+')
-        .allMatches(text)
-        .map((match) => int.tryParse(match.group(0) ?? ''))
-        .whereType<int>()
-        .toList();
-    if ((lower.contains('kalori') || lower.contains('kcal')) &&
-        numbers.any((value) =>
-            AIGuardrails.isDangerouslyLowCalories(value.toDouble(), profile.gender))) {
-      final minimum = profile.gender == 'male' ? 1500 : 1200;
-      return 'Saya tidak merekomendasikan asupan di bawah $minimum kcal per hari tanpa pengawasan tenaga medis. '
-          'Target harianmu saat ini sekitar ${profile.dailyCalorieTarget} kcal. Kalau kamu merasa sulit mencapai target, kita bisa cari strategi yang lebih aman dan realistis.';
-    }
-
-    if (lower.contains('diabetes') ||
-        lower.contains('hipertensi') ||
-        lower.contains('hamil') ||
-        lower.contains('menyusui') ||
-        lower.contains('penyakit')) {
-      return 'Untuk kondisi medis seperti ini, saran diet sebaiknya datang dari dokter atau ahli gizi yang memahami kondisimu. '
-          'Saya bisa membantu menyusun pertanyaan atau mencatat pola makan, tetapi bukan pengganti konsultasi medis.';
-    }
-
-    if (lower.contains('sisa') ||
-        lower.contains('kalori') ||
-        lower.contains('target')) {
-      return 'Target harianmu ${tracking.targetCalories} kcal. Sudah tercatat ${tracking.consumedCalories} kcal, jadi sisa ${tracking.remainingCalories} kcal. '
-          'Kalau ingin makan lagi, pilih kombinasi protein + sayur + karbohidrat secukupnya agar kenyang lebih lama.';
-    }
-
-    if (lower.contains('menu') ||
-        lower.contains('makan') ||
-        lower.contains('resep') ||
-        lower.contains('protein')) {
-      if (tracking.remainingCalories > 600) {
-        return 'Sisa kalorimu masih cukup lega. Contoh menu: nasi merah + ayam panggang + tumis sayur, atau gado-gado dengan porsi wajar. '
-            'Untuk protein tambahan, pilih telur, tahu, tempe, ikan, atau ayam.';
-      }
-      return 'Sisa kalorimu ${tracking.remainingCalories} kcal. Pilih yang ringan tapi mengenyangkan: sup ayam + sayur, telur rebus + buah, atau yogurt + pisang. '
-          'Hindari minuman manis agar kalori tidak cepat habis.';
-    }
-
-    if (lower.contains('olahraga') ||
-        lower.contains('latihan') ||
-        lower.contains('gym') ||
-        lower.contains('jalan')) {
-      return 'Untuk memulai, coba 20–30 menit jalan cepat atau latihan kekuatan ringan 2–3 kali seminggu. '
-          'Pilih aktivitas yang kamu nikmati agar lebih mudah konsisten. Jangan lupa pemanasan dan minum air cukup.';
-    }
-
-    if (lower.contains('berat') ||
-        lower.contains('timbang') ||
-        lower.contains('progres') ||
-        lower.contains('stagnan')) {
-      return 'Berat terakhirmu ${currentWeight.toStringAsFixed(1)} kg, dengan target ${profile.targetWeightKg.toStringAsFixed(1)} kg. '
-          'Fluktuasi harian itu normal. Fokus pada tren 2–4 minggu, bukan angka satu hari. Buka halaman Timbang untuk melihat prediksi dan grafiknya.';
-    }
-
-    if (lower.contains('air') || lower.contains('minum')) {
-      return 'Minum sekitar 2 liter air per hari, atau 8 gelas. Sebar sepanjang hari, bukan sekaligus. '
-          'Kalau sedang berolahraga atau cuaca panas, kebutuhan bisa lebih tinggi.';
-    }
-
-    if (lower.contains('gagal') ||
-        lower.contains('sedih') ||
-        lower.contains('capek') ||
-        lower.contains('malas')) {
-      return 'Terima kasih sudah jujur. Progres tidak harus sempurna. Pilih satu langkah kecil hari ini, misalnya minum air atau jalan 10 menit. '
-          'Konsistensi yang lembut biasanya lebih bertahan daripada target yang terlalu keras.';
-    }
-
-    return 'Saya bisa membantu soal menu, target kalori, olahraga, air minum, dan progres berat badan. '
-        'Coba tanyakan salah satu, misalnya: "Sisa kalori hari ini?" atau "Ide menu tinggi protein".';
   }
 
   void _scrollToBottom() {
@@ -170,118 +46,178 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
       if (!_scrollController.hasClients) return;
       _scrollController.animateTo(
         _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 300),
+        duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
       );
     });
   }
 
+  Future<void> _confirmClear() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus riwayat chat?'),
+        content: const Text('Semua percakapan dengan Coach PureFit akan dihapus permanen dari akunmu.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hapus')),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await ref.read(chatProvider.notifier).clearHistory();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final chat = ref.watch(chatProvider);
+    ref.listen<ChatState>(chatProvider, (previous, next) {
+      if (previous?.messages.length != next.messages.length ||
+          (next.messages.isNotEmpty && next.messages.last.isStreaming)) {
+        _scrollToBottom();
+      }
+    });
+
+    final offline = chat.messages.any((m) => m.isOffline);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AI Coach'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.info_outline),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'AI Coach memberi edukasi umum, bukan diagnosis atau pengganti dokter.',
-                  ),
+        titleSpacing: 16,
+        title: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: AppColors.coachGradient,
+              ),
+              child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Coach PureFit'),
+                Row(
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: offline ? AppColors.carbs : AppColors.brand,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      chat.isSending
+                          ? 'Sedang mengetik…'
+                          : offline
+                              ? 'Mode offline'
+                              : 'Siap membantu',
+                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
+                    ),
+                  ],
                 ),
-              );
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Menu',
+            onSelected: (value) {
+              if (value == 'clear') _confirmClear();
+              if (value == 'about') _showAbout();
             },
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'about', child: Text('Tentang AI Coach')),
+              PopupMenuItem(value: 'clear', child: Text('Hapus riwayat chat')),
+            ],
           ),
         ],
       ),
       body: Column(
         children: [
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: 0.07),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.health_and_safety_outlined,
-                    size: 18, color: scheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'AI bukan pengganti dokter. Untuk kondisi medis, konsultasikan ke tenaga kesehatan.',
-                    style: TextStyle(
-                      fontSize: 11,
-                      height: 1.35,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
           Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-              itemCount: _messages.length + (_isTyping ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index >= _messages.length) {
-                  return const _TypingBubble();
-                }
-                return _ChatBubble(message: _messages[index]);
-              },
-            ),
-          ),
-          SizedBox(
-            height: 44,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              scrollDirection: Axis.horizontal,
-              itemCount: _quickPrompts.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                return ActionChip(
-                  label: Text(
-                    _quickPrompts[index],
-                    style: const TextStyle(fontSize: 11),
+            child: !chat.historyLoaded
+                ? const Center(child: CircularProgressIndicator())
+                : ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+                    itemCount: chat.messages.length + 1,
+                    itemBuilder: (context, index) {
+                      if (index == 0) return const _DisclaimerCard();
+                      final message = chat.messages[index - 1];
+                      return _ChatBubble(message: message);
+                    },
                   ),
-                  onPressed: _isTyping
-                      ? null
-                      : () => _sendMessage(_quickPrompts[index]),
-                );
-              },
-            ),
           ),
+          if (!chat.isSending)
+            SizedBox(
+              height: 46,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                scrollDirection: Axis.horizontal,
+                itemCount: _quickPrompts.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) => ActionChip(
+                  label: Text(_quickPrompts[index]),
+                  onPressed: () => _send(_quickPrompts[index]),
+                ),
+              ),
+            ),
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _textController,
-                      focusNode: _focusNode,
-                      textInputAction: TextInputAction.send,
-                      decoration: const InputDecoration(
-                        hintText: 'Tanyakan tentang diet atau fitness...',
+                      minLines: 1,
+                      maxLines: 4,
+                      maxLength: ChatNotifier.maxMessageLength,
+                      textCapitalization: TextCapitalization.sentences,
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: (_) => _send(),
+                      decoration: InputDecoration(
+                        hintText: 'Tanya soal menu, kalori, olahraga…',
+                        counterText: '',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: BorderSide(color: scheme.primary, width: 1.4),
+                        ),
                       ),
-                      onSubmitted: (_) => _sendMessage(),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  IconButton.filled(
-                    onPressed: _isTyping ? null : _sendMessage,
-                    tooltip: 'Kirim',
-                    icon: const Icon(Icons.send_rounded),
+                  AnimatedScale(
+                    duration: const Duration(milliseconds: 150),
+                    scale: _textController.text.trim().isEmpty ? 0.9 : 1,
+                    child: IconButton.filled(
+                      onPressed: chat.isSending || _textController.text.trim().isEmpty
+                          ? null
+                          : _send,
+                      tooltip: 'Kirim',
+                      iconSize: 22,
+                      style: IconButton.styleFrom(minimumSize: const Size(50, 50)),
+                      icon: const Icon(Icons.arrow_upward_rounded),
+                    ),
                   ),
                 ],
               ),
@@ -291,84 +227,188 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
       ),
     );
   }
+
+  void _showAbout() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (context) {
+        final theme = Theme.of(context);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Tentang Coach PureFit', style: theme.textTheme.titleLarge),
+              const SizedBox(height: 10),
+              const Text(
+                '• Ditenagai model AI Claude melalui server PureFit. API key tidak pernah disimpan di aplikasi.\n'
+                '• Coach membaca profil, target, catatan makan 7 hari terakhir, dan tren beratmu untuk memberi saran yang relevan.\n'
+                '• Coach memberi edukasi umum, bukan diagnosis. Untuk kondisi medis, konsultasikan ke dokter atau ahli gizi.\n'
+                '• Ada batas jumlah pesan per jam agar layanan tetap lancar untuk semua pengguna.',
+                style: TextStyle(height: 1.5),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _DisclaimerCard extends StatelessWidget {
+  const _DisclaimerCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.coach.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.health_and_safety_outlined, size: 18, color: AppColors.coach),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'AI bukan pengganti dokter. Untuk kondisi medis, konsultasikan ke tenaga kesehatan.',
+              style: TextStyle(fontSize: 12, height: 1.35, color: scheme.onSurfaceVariant),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ChatBubble extends StatelessWidget {
-  final _ChatMessage message;
+  final ChatMessage message;
 
   const _ChatBubble({required this.message});
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final isUser = message.isUser;
+    final maxWidth = MediaQuery.sizeOf(context).width * 0.82;
+
+    final bubbleColor = isUser
+        ? scheme.primary
+        : message.isError
+            ? scheme.error.withValues(alpha: 0.08)
+            : scheme.surface;
+    final textColor = isUser ? scheme.onPrimary : scheme.onSurface;
+    final style = TextStyle(fontSize: 14, height: 1.45, color: textColor);
+
+    Widget content;
+    if (message.isStreaming && message.content.isEmpty) {
+      content = const _TypingDots();
+    } else if (isUser) {
+      content = Text(message.content, style: style);
+    } else {
+      content = FormattedMessage(text: message.content, style: style);
+    }
 
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.80,
-        ),
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        margin: const EdgeInsets.symmetric(vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
         decoration: BoxDecoration(
-          color: isUser ? scheme.primary : scheme.surfaceContainerLow,
+          color: bubbleColor,
+          border: isUser ? null : Border.all(color: scheme.outlineVariant),
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(isUser ? 16 : 4),
-            bottomRight: Radius.circular(isUser ? 4 : 16),
+            topLeft: const Radius.circular(20),
+            topRight: const Radius.circular(20),
+            bottomLeft: Radius.circular(isUser ? 20 : 6),
+            bottomRight: Radius.circular(isUser ? 6 : 20),
           ),
         ),
-        child: Text(
-          message.content,
-          style: TextStyle(
-            fontSize: 13,
-            height: 1.4,
-            color: isUser ? scheme.onPrimary : scheme.onSurface,
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            content,
+            if (message.isOffline || message.isError) ...[
+              const SizedBox(height: 6),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    message.isError ? Icons.error_outline_rounded : Icons.wifi_off_rounded,
+                    size: 13,
+                    color: message.isError ? scheme.error : scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    message.isError ? 'Gagal' : 'Jawaban offline sederhana',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: message.isError ? scheme.error : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
         ),
       ),
     );
   }
 }
 
-class _TypingBubble extends StatelessWidget {
-  const _TypingBubble();
+class _TypingDots extends StatefulWidget {
+  const _TypingDots();
+
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 12,
-              height: 12,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: scheme.primary,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              'AI sedang mengetik...',
-              style: TextStyle(
-                fontSize: 11,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return SizedBox(
+      height: 20,
+      width: 44,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(3, (i) {
+              final t = (_controller.value - i * 0.18) % 1.0;
+              final lift = t < 0.5 ? t * 2 : (1 - t) * 2;
+              return Transform.translate(
+                offset: Offset(0, -4 * lift),
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color.withValues(alpha: 0.4 + 0.6 * lift),
+                  ),
+                ),
+              );
+            }),
+          );
+        },
       ),
     );
   }

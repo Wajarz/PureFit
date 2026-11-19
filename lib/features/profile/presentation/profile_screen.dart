@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/features/auth/domain/app_user.dart';
+import 'package:purefit/features/auth/domain/auth_validators.dart';
+import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/gamification/presentation/gamification_provider.dart';
+import 'package:purefit/features/onboarding/domain/onboarding_options.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_provider.dart';
 
@@ -12,6 +17,7 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(userProfileProvider);
     final gamification = ref.watch(gamificationProvider);
+    final user = ref.watch(authUserProvider).valueOrNull;
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -21,6 +27,7 @@ class ProfileScreen extends ConsumerWidget {
         children: [
           _ProfileHeader(
             profile: profile,
+            email: user?.email,
             onEdit: () => _openEditSheet(context, ref, profile),
           ),
           const SizedBox(height: 16),
@@ -31,8 +38,7 @@ class ProfileScreen extends ConsumerWidget {
           _GamificationCard(
             state: gamification,
             onCheckIn: () {
-              final success =
-                  ref.read(gamificationProvider.notifier).checkIn();
+              final success = ref.read(gamificationProvider.notifier).checkIn();
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
@@ -48,12 +54,14 @@ class ProfileScreen extends ConsumerWidget {
           _SettingsCard(
             onEdit: () => _openEditSheet(context, ref, profile),
             onExport: () => _showExport(context, ref),
-            onDeleteData: () => _confirmDeleteLocalData(context, ref),
+            onChangePassword: user != null && user.isEmailUser
+                ? () => _openChangePassword(context)
+                : null,
             onAbout: () => showAboutDialog(
               context: context,
               applicationName: 'PureFit',
               applicationVersion: '1.0.0',
-              applicationIcon: Icon(Icons.spa_outlined, color: scheme.primary),
+              applicationIcon: Icon(Icons.eco_rounded, color: scheme.primary),
               children: const [
                 Text(
                   'PureFit membantu kamu mencatat kalori, memantau berat badan, berolahraga, dan berkonsultasi dengan AI Coach. '
@@ -61,52 +69,58 @@ class ProfileScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            onLogout: () => _confirmLogout(context, ref),
           ),
           const SizedBox(height: 14),
           Text(
-            'Data kesehatan bersifat sensitif. Jangan bagikan informasi akun atau data tubuhmu kepada orang lain.',
+            'Data kesehatan bersifat sensitif dan hanya bisa diakses oleh akunmu. Jangan bagikan informasi akun kepada orang lain.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.4,
-              color: scheme.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 11, height: 1.4, color: scheme.onSurfaceVariant),
           ),
         ],
       ),
     );
   }
 
-  void _openEditSheet(
-    BuildContext context,
-    WidgetRef ref,
-    UserProfile profile,
-  ) {
+  void _openEditSheet(BuildContext context, WidgetRef ref, UserProfile profile) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      showDragHandle: true,
       builder: (sheetContext) {
         return _EditProfileSheet(
           profile: profile,
-          onSave: (updated) {
-            ref.read(userProfileProvider.notifier).updateProfile(updated);
-            ref
-                .read(trackingProvider.notifier)
-                .setTargetCalories(updated.dailyCalorieTarget);
-            if ((updated.currentWeightKg - profile.currentWeightKg).abs() >
-                0.01) {
-              ref
-                  .read(weightProvider.notifier)
-                  .addEntry(updated.currentWeightKg);
+          onSave: (updated) async {
+            final messenger = ScaffoldMessenger.of(context);
+            final weightChanged =
+                (updated.currentWeightKg - profile.currentWeightKg).abs() > 0.01;
+            try {
+              await ref.read(userProfileProvider.notifier).saveProfile(updated);
+              if (weightChanged) {
+                await ref.read(weightProvider.notifier).addEntry(updated.currentWeightKg);
+              }
+              messenger.showSnackBar(
+                const SnackBar(content: Text('Profil berhasil diperbarui.')),
+              );
+            } catch (_) {
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text('Profil diperbarui di perangkat, tapi belum tersimpan ke server.'),
+                ),
+              );
             }
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Profil berhasil diperbarui.')),
-            );
           },
         );
       },
+    );
+  }
+
+  void _openChangePassword(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => const _ChangePasswordSheet(),
     );
   }
 
@@ -114,8 +128,7 @@ class ProfileScreen extends ConsumerWidget {
     final profile = ref.read(userProfileProvider);
     final tracking = ref.read(trackingProvider);
     final weightState = ref.read(weightProvider);
-    final latestWeight =
-        weightState.currentWeight ?? profile.currentWeightKg;
+    final latestWeight = weightState.currentWeight ?? profile.currentWeightKg;
 
     showDialog<void>(
       context: context,
@@ -132,12 +145,17 @@ class ProfileScreen extends ConsumerWidget {
                 Text('Tinggi: ${profile.heightCm.toStringAsFixed(0)} cm'),
                 Text('Berat terakhir: ${latestWeight.toStringAsFixed(1)} kg'),
                 Text('BMI: ${profile.bmi.toStringAsFixed(1)}'),
-                Text('Target kalori: ${profile.dailyCalorieTarget} kcal'),
-                Text('Kalori tercatat hari ini: ${tracking.consumedCalories} kcal'),
+                Text('Target kalori: ${profile.dailyCalorieTarget} kkal'),
+                Text('Kalori tercatat hari ini: ${tracking.consumedCalories} kkal'),
                 Text('Air minum hari ini: ${tracking.waterMl} ml'),
+                if (profile.dietPreferences.isNotEmpty)
+                  Text('Preferensi: ${profile.dietPreferences.join(', ')}'),
+                if (profile.allergies.isNotEmpty) Text('Alergi: ${profile.allergies.join(', ')}'),
+                if (profile.healthConditions.isNotEmpty)
+                  Text('Kondisi: ${profile.healthConditions.join(', ')}'),
                 const SizedBox(height: 8),
                 const Text(
-                  'Export ke file PDF/CSV akan tersedia setelah integrasi penyimpanan lokal dan autentikasi selesai.',
+                  'Export ke file PDF/CSV dan hapus akun akan tersedia di pembaruan berikutnya.',
                   style: TextStyle(fontSize: 11),
                 ),
               ],
@@ -154,123 +172,107 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  void _confirmDeleteLocalData(BuildContext context, WidgetRef ref) {
-    showDialog<void>(
+  Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Hapus Data Lokal?'),
+          title: const Text('Keluar dari akun?'),
           content: const Text(
-            'Catatan makanan, air, olahraga, dan riwayat berat di perangkat ini akan dihapus. Profil dasar tetap disimpan.',
+            'Datamu tetap tersimpan aman di akun. Kamu bisa masuk lagi kapan saja.',
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
               child: const Text('Batal'),
             ),
             FilledButton(
-              onPressed: () {
-                ref.read(trackingProvider.notifier).resetDay();
-                ref.read(weightProvider.notifier).clear();
-                Navigator.of(dialogContext).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Data lokal berhasil dihapus.')),
-                );
-              },
-              child: const Text('Hapus'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Keluar'),
             ),
           ],
         );
       },
     );
+    if (confirmed != true) return;
+    try {
+      await ref.read(authRepositoryProvider).signOut();
+    } on AuthFailure catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    }
   }
 }
 
 class _ProfileHeader extends StatelessWidget {
   final UserProfile profile;
+  final String? email;
   final VoidCallback onEdit;
 
-  const _ProfileHeader({required this.profile, required this.onEdit});
+  const _ProfileHeader({required this.profile, required this.email, required this.onEdit});
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final initials = profile.name.trim().isEmpty
-        ? 'PF'
-        : profile.name
-            .trim()
-            .split(RegExp(r'\s+'))
-            .take(2)
-            .map((part) => part[0])
-            .join()
-            .toUpperCase();
+    final parts = profile.name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+    final initials =
+        parts.isEmpty ? 'PF' : parts.take(2).map((part) => part[0]).join().toUpperCase();
 
-    return Card(
-      color: scheme.primary,
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 30,
-              backgroundColor: scheme.onPrimary.withValues(alpha: 0.18),
-              child: Text(
-                initials,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: scheme.onPrimary,
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: AppColors.brandGradient,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 32,
+            backgroundColor: Colors.white.withValues(alpha: 0.2),
+            child: Text(
+              initials,
+              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Colors.white),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  profile.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
                 ),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+                if (email != null)
                   Text(
-                    profile.name,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: scheme.onPrimary,
-                    ),
+                    email!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12.5, color: Colors.white70),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    profile.goalLabel,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.onPrimary.withValues(alpha: 0.80),
-                    ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(20),
                   ),
-                  const SizedBox(height: 6),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: scheme.onPrimary.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      'BMI ${profile.bmi.toStringAsFixed(1)} · ${profile.bmiCategory}',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: scheme.onPrimary,
-                      ),
-                    ),
+                  child: Text(
+                    '${profile.goalLabel} · BMI ${profile.bmi.toStringAsFixed(1)}',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            IconButton(
-              onPressed: onEdit,
-              tooltip: 'Edit profil',
-              icon: Icon(Icons.edit_outlined, color: scheme.onPrimary),
-            ),
-          ],
-        ),
+          ),
+          IconButton(
+            onPressed: onEdit,
+            tooltip: 'Edit profil',
+            icon: const Icon(Icons.edit_rounded, color: Colors.white),
+          ),
+        ],
       ),
     );
   }
@@ -451,11 +453,15 @@ class _TargetRow extends StatelessWidget {
               ),
             ),
           ),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -612,44 +618,49 @@ class _StreakBox extends StatelessWidget {
 class _SettingsCard extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onExport;
-  final VoidCallback onDeleteData;
+  final VoidCallback? onChangePassword;
   final VoidCallback onAbout;
+  final VoidCallback onLogout;
 
   const _SettingsCard({
     required this.onEdit,
     required this.onExport,
-    required this.onDeleteData,
+    required this.onChangePassword,
     required this.onAbout,
+    required this.onLogout,
   });
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           ListTile(
             leading: const Icon(Icons.edit_outlined),
             title: const Text('Edit Profil'),
-            subtitle: const Text('Ubah data tubuh dan target'),
+            subtitle: const Text('Data tubuh, target, dan preferensi'),
             trailing: const Icon(Icons.chevron_right),
             onTap: onEdit,
           ),
           const Divider(height: 1),
           ListTile(
-            leading: const Icon(Icons.download_outlined),
+            leading: const Icon(Icons.description_outlined),
             title: const Text('Lihat Ringkasan Data'),
             subtitle: const Text('Pratinjau data pribadi'),
             trailing: const Icon(Icons.chevron_right),
             onTap: onExport,
           ),
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.delete_outline),
-            title: const Text('Hapus Data Lokal'),
-            subtitle: const Text('Bersihkan catatan harian'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: onDeleteData,
-          ),
+          if (onChangePassword != null) ...[
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.lock_reset_rounded),
+              title: const Text('Ubah Password'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: onChangePassword,
+            ),
+          ],
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.info_outline),
@@ -657,7 +668,114 @@ class _SettingsCard extends StatelessWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: onAbout,
           ),
+          const Divider(height: 1),
+          ListTile(
+            leading: Icon(Icons.logout_rounded, color: scheme.error),
+            title: Text(
+              'Keluar',
+              style: TextStyle(color: scheme.error, fontWeight: FontWeight.w700),
+            ),
+            onTap: onLogout,
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _ChangePasswordSheet extends ConsumerStatefulWidget {
+  const _ChangePasswordSheet();
+
+  @override
+  ConsumerState<_ChangePasswordSheet> createState() => _ChangePasswordSheetState();
+}
+
+class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _passwordController = TextEditingController();
+  final _confirmController = TextEditingController();
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await ref.read(authRepositoryProvider).updatePassword(_passwordController.text);
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      messenger.showSnackBar(const SnackBar(content: Text('Password berhasil diubah.')));
+    } on AuthFailure catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 24),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Ubah password', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _passwordController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Password baru',
+                prefixIcon: Icon(Icons.lock_outline_rounded),
+              ),
+              validator: AuthValidators.newPassword,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _confirmController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Ulangi password baru',
+                prefixIcon: Icon(Icons.lock_reset_rounded),
+              ),
+              validator: (value) =>
+                  value != _passwordController.text ? 'Password tidak sama.' : null,
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!, style: TextStyle(color: theme.colorScheme.error, fontSize: 13)),
+            ],
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _loading ? null : _submit,
+                child: _loading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2.4),
+                      )
+                    : const Text('Simpan password'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -665,7 +783,7 @@ class _SettingsCard extends StatelessWidget {
 
 class _EditProfileSheet extends StatefulWidget {
   final UserProfile profile;
-  final ValueChanged<UserProfile> onSave;
+  final Future<void> Function(UserProfile profile) onSave;
 
   const _EditProfileSheet({required this.profile, required this.onSave});
 
@@ -684,6 +802,9 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
   late String _gender;
   late String _activityLevel;
   late String _goalType;
+  late final Set<String> _preferences;
+  late final Set<String> _allergies;
+  late final Set<String> _conditions;
   String? _error;
 
   @override
@@ -703,6 +824,9 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     _gender = profile.gender;
     _activityLevel = profile.activityLevel;
     _goalType = profile.goalType;
+    _preferences = {...profile.dietPreferences};
+    _allergies = {...profile.allergies};
+    _conditions = {...profile.healthConditions};
   }
 
   @override
@@ -736,8 +860,8 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       setState(() => _error = 'Lengkapi semua data dengan angka yang valid.');
       return;
     }
-    if (age < 10 || age > 100) {
-      setState(() => _error = 'Usia harus antara 10 dan 100 tahun.');
+    if (age < 13 || age > 100) {
+      setState(() => _error = 'Usia harus antara 13 dan 100 tahun.');
       return;
     }
     if (height < 100 || height > 250) {
@@ -764,6 +888,9 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
         goalType: _goalType,
         targetWeightKg: target,
         targetWeeks: weeks,
+        dietPreferences: _preferences.toList(),
+        allergies: _allergies.toList(),
+        healthConditions: _conditions.toList(),
       ),
     );
     Navigator.of(context).pop();
@@ -902,6 +1029,25 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                 if (value != null) setState(() => _goalType = value);
               },
             ),
+            const SizedBox(height: 14),
+            _ChipEditor(
+              title: 'Preferensi makanan',
+              options: OnboardingOptions.dietPreferences,
+              selected: _preferences,
+              onChanged: () => setState(() {}),
+            ),
+            _ChipEditor(
+              title: 'Alergi / pantangan',
+              options: OnboardingOptions.allergies,
+              selected: _allergies,
+              onChanged: () => setState(() {}),
+            ),
+            _ChipEditor(
+              title: 'Kondisi kesehatan',
+              options: OnboardingOptions.healthConditions,
+              selected: _conditions,
+              onChanged: () => setState(() {}),
+            ),
             if (_error != null) ...[
               const SizedBox(height: 10),
               Text(
@@ -920,6 +1066,53 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ChipEditor extends StatelessWidget {
+  final String title;
+  final List<String> options;
+  final Set<String> selected;
+  final VoidCallback onChanged;
+
+  const _ChipEditor({
+    required this.title,
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final option in options)
+                FilterChip(
+                  label: Text(option),
+                  selected: selected.contains(option),
+                  onSelected: (value) {
+                    if (value) {
+                      selected.add(option);
+                    } else {
+                      selected.remove(option);
+                    }
+                    onChanged();
+                  },
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

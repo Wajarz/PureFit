@@ -1,0 +1,11 @@
+# Konfigurasi Supabase CLI untuk PureFit.
+# Jalankan `supabase link --project-ref <ref-project>` sebelum deploy.
+project_id = "purefit"
+
+# JWT diverifikasi di dalam function (requireUser -> supabase.auth.getUser),
+# sesuai rekomendasi Supabase untuk JWT signing keys baru.
+[functions.ai-coach]
+verify_jwt = false
+
+[functions.food-vision]
+verify_jwt = false

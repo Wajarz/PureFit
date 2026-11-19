@@ -1,0 +1,167 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:purefit/features/food_database/data/food_repository.dart';
+import 'package:purefit/features/food_database/data/indonesian_food_data.dart';
+import 'package:purefit/features/food_database/domain/food_item.dart';
+import 'package:purefit/features/food_database/domain/food_search.dart';
+
+void main() {
+  group('Data makanan bawaan', () {
+    test('id unik dan nilai gizi dalam batas database', () {
+      final ids = <String>{};
+      for (final food in indonesianFoods) {
+        expect(ids.add(food.id), isTrue, reason: 'id duplikat: ${food.id}');
+        expect(FoodCategories.all, contains(food.category), reason: food.name);
+        expect(food.caloriesPer100, inInclusiveRange(0, 1000), reason: food.name);
+        expect(food.proteinPer100, inInclusiveRange(0, 100), reason: food.name);
+        expect(food.carbsPer100, inInclusiveRange(0, 100), reason: food.name);
+        expect(food.fatPer100, inInclusiveRange(0, 100), reason: food.name);
+        expect(food.servingSize, greaterThan(0), reason: food.name);
+        expect(['g', 'ml'], contains(food.unit), reason: food.name);
+      }
+      expect(indonesianFoods.length, greaterThanOrEqualTo(150));
+    });
+
+    test('kalori konsisten dengan makronutrien (±35%)', () {
+      for (final food in indonesianFoods.where((f) => f.caloriesPer100 >= 60)) {
+        final fromMacros =
+            food.proteinPer100 * 4 + food.carbsPer100 * 4 + food.fatPer100 * 9;
+        final ratio = fromMacros / food.caloriesPer100;
+        expect(ratio, inInclusiveRange(0.65, 1.35),
+            reason: '${food.name}: ${food.caloriesPer100} kkal vs makro ${fromMacros.round()}');
+      }
+    });
+
+    test('semua makanan populer tersedia', () {
+      expect(FoodRepository().popular().length, FoodRepository.popularIds.length);
+    });
+  });
+
+  group('FoodItem', () {
+    const nasi = FoodItem(
+      id: 'nasi',
+      name: 'Nasi putih',
+      category: FoodCategories.pokok,
+      servingLabel: '1 porsi',
+      servingSize: 150,
+      caloriesPer100: 180,
+      proteinPer100: 3,
+      carbsPer100: 39.8,
+      fatPer100: 0.3,
+    );
+
+    test('menghitung gizi per porsi dan per gram', () {
+      expect(nasi.perServing.calories, closeTo(270, 0.01));
+      expect(nasi.nutritionFor(50).carbs, closeTo(19.9, 0.01));
+      expect(nasi.nutritionFor(0).calories, 0);
+      expect(nasi.servingDescription, '1 porsi (150 g)');
+    });
+
+    test('fromJson membaca baris Supabase', () {
+      final food = FoodItem.fromJson({
+        'id': '3f1c...',
+        'name': 'Pecel lele',
+        'category': 'Lauk Hewani',
+        'serving_label': '1 ekor',
+        'serving_size': '100',
+        'serving_unit': 'g',
+        'calories_per_100': 240,
+        'protein_per_100': '18.0',
+        'carbs_per_100': 6,
+        'fat_per_100': 16,
+        'aliases': ['lele'],
+        'source': 'custom',
+      });
+      expect(food.servingSize, 100);
+      expect(food.proteinPer100, 18);
+      expect(food.isCustom, isTrue);
+      expect(food.aliases, ['lele']);
+    });
+  });
+
+  group('FoodSearch', () {
+    test('normalisasi ejaan umum', () {
+      expect(FoodSearch.normalize('  Mie-Ayam!! '), 'mi ayam');
+      expect(FoodSearch.normalize('Coklat'), 'cokelat');
+    });
+
+    test('alias dan singkatan ditemukan', () {
+      expect(FoodSearch.search(indonesianFoods, 'nasgor').first.id, 'nasi_goreng');
+      expect(FoodSearch.search(indonesianFoods, 'mie ayam').first.id, 'mie_ayam');
+      expect(FoodSearch.search(indonesianFoods, 'indomie').map((f) => f.id),
+          contains('mie_instan_goreng'));
+    });
+
+    test('kecocokan nama persis berada di urutan pertama', () {
+      final results = FoodSearch.search(indonesianFoods, 'tempe goreng');
+      expect(results.first.id, 'tempe_goreng');
+    });
+
+    test('filter kategori dan query kosong', () {
+      final buah = FoodSearch.search(indonesianFoods, '', category: FoodCategories.buah);
+      expect(buah, isNotEmpty);
+      expect(buah.every((f) => f.category == FoodCategories.buah), isTrue);
+    });
+
+    test('tidak ada hasil untuk teks acak', () {
+      expect(FoodSearch.search(indonesianFoods, 'qwzx'), isEmpty);
+    });
+
+    test('bestMatch untuk hasil deteksi AI', () {
+      expect(FoodSearch.bestMatch(indonesianFoods, 'Nasi Putih')?.id, 'nasi_putih');
+      expect(FoodSearch.bestMatch(indonesianFoods, 'Sambal')?.id, 'sambal');
+      expect(FoodSearch.bestMatch(indonesianFoods, 'Croissant almond'), isNull);
+    });
+
+    test('mergeUnique membuang duplikat nama', () {
+      final merged = FoodSearch.mergeUnique([
+        indonesianFoods.take(3).toList(),
+        indonesianFoods.take(5).toList(),
+      ]);
+      expect(merged.length, 5);
+    });
+  });
+
+  group('Open Food Facts', () {
+    test('parse produk dengan kalori per 100 g', () {
+      final foods = FoodRepository.parseOpenFoodFacts({
+        'products': [
+          {
+            'code': '8991002101234',
+            'product_name': 'Biskuit Kelapa',
+            'brands': 'Merek A, Merek B',
+            'serving_quantity': 30,
+            'nutriments': {
+              'energy-kcal_100g': 480,
+              'proteins_100g': 6.5,
+              'carbohydrates_100g': '68,2',
+              'fat_100g': 20,
+            },
+          },
+          {
+            'code': '1',
+            'product_name': 'Tanpa energi kcal',
+            'nutriments': {'energy_100g': 418.4},
+          },
+          {'code': '2', 'product_name': '', 'nutriments': {}},
+          {'code': '3', 'product_name': 'Data aneh', 'nutriments': {'energy-kcal_100g': 9999}},
+        ],
+      });
+      expect(foods.length, 2);
+      expect(foods.first.brand, 'Merek A');
+      expect(foods.first.servingSize, 30);
+      expect(foods.first.carbsPer100, closeTo(68.2, 0.01));
+      expect(foods.first.source, 'openfoodfacts');
+      expect(foods[1].caloriesPer100, closeTo(100, 0.1));
+      expect(foods[1].servingSize, 100);
+    });
+
+    test('respons tidak valid menghasilkan list kosong', () {
+      expect(FoodRepository.parseOpenFoodFacts(null), isEmpty);
+      expect(FoodRepository.parseOpenFoodFacts({'products': 'x'}), isEmpty);
+    });
+  });
+
+  test('sanitizeQuery membuang karakter filter PostgREST', () {
+    expect(FoodRepository.sanitizeQuery('nasi%,(goreng)*'), 'nasi goreng');
+  });
+}

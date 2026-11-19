@@ -1,4 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:purefit/core/supabase/supabase_provider.dart';
+import 'package:purefit/features/auth/presentation/auth_providers.dart';
+import 'package:purefit/features/calorie_tracker/data/food_log_repository.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
 
 class FoodEntry {
@@ -11,6 +15,16 @@ class FoodEntry {
   final String mealType;
   final DateTime time;
 
+  /// Id makanan di database (jika dicatat dari database makanan).
+  final String? foodItemId;
+
+  /// Jumlah porsi dalam gram/ml (jika diketahui).
+  final double? amount;
+  final String? unit;
+
+  /// 'manual', 'database', 'ai_photo', 'meal_plan', 'quick_add'.
+  final String source;
+
   const FoodEntry({
     required this.id,
     required this.name,
@@ -20,7 +34,28 @@ class FoodEntry {
     required this.fat,
     required this.mealType,
     required this.time,
+    this.foodItemId,
+    this.amount,
+    this.unit,
+    this.source = 'manual',
   });
+
+  bool get isPending => id.startsWith('local-');
+
+  FoodEntry copyWith({String? id}) => FoodEntry(
+        id: id ?? this.id,
+        name: name,
+        calories: calories,
+        protein: protein,
+        carbs: carbs,
+        fat: fat,
+        mealType: mealType,
+        time: time,
+        foodItemId: foodItemId,
+        amount: amount,
+        unit: unit,
+        source: source,
+      );
 }
 
 class TrackingState {
@@ -29,6 +64,10 @@ class TrackingState {
   final int burnedCalories;
   final int waterMl;
   final DateTime date;
+  final bool isLoading;
+
+  /// Pesan jika ada catatan yang gagal tersimpan ke server.
+  final String? syncError;
 
   const TrackingState({
     this.foodLogs = const [],
@@ -36,7 +75,11 @@ class TrackingState {
     this.burnedCalories = 0,
     this.waterMl = 0,
     required this.date,
+    this.isLoading = false,
+    this.syncError,
   });
+
+  static const waterTargetMl = 2500;
 
   int get consumedCalories =>
       foodLogs.fold(0, (total, entry) => total + entry.calories);
@@ -45,6 +88,9 @@ class TrackingState {
     final value = targetCalories + burnedCalories - consumedCalories;
     return value < 0 ? 0 : value;
   }
+
+  /// Selisih tanpa dibatasi nol (negatif = melewati target).
+  int get calorieBalance => targetCalories + burnedCalories - consumedCalories;
 
   Map<String, int> get macrosConsumed {
     var protein = 0;
@@ -79,6 +125,8 @@ class TrackingState {
     return value;
   }
 
+  double get waterProgress => (waterMl / waterTargetMl).clamp(0.0, 1.0);
+
   List<FoodEntry> entriesForMeal(String mealType) {
     return foodLogs.where((entry) => entry.mealType == mealType).toList();
   }
@@ -94,6 +142,9 @@ class TrackingState {
     int? burnedCalories,
     int? waterMl,
     DateTime? date,
+    bool? isLoading,
+    String? syncError,
+    bool clearSyncError = false,
   }) {
     return TrackingState(
       foodLogs: foodLogs ?? this.foodLogs,
@@ -101,23 +152,81 @@ class TrackingState {
       burnedCalories: burnedCalories ?? this.burnedCalories,
       waterMl: waterMl ?? this.waterMl,
       date: date ?? this.date,
+      isLoading: isLoading ?? this.isLoading,
+      syncError: clearSyncError ? null : (syncError ?? this.syncError),
     );
   }
 }
 
+final foodLogRepositoryProvider = Provider<FoodLogRepository?>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  final userId = ref.watch(currentUserIdProvider);
+  if (client == null || userId == null) return null;
+  return SupabaseFoodLogRepository(client, userId);
+});
+
 final trackingProvider =
     StateNotifierProvider<TrackingNotifier, TrackingState>((ref) {
+  final repository = ref.watch(foodLogRepositoryProvider);
   final profile = ref.read(userProfileProvider);
-  return TrackingNotifier(
+  final notifier = TrackingNotifier(
     TrackingState(
       targetCalories: profile.dailyCalorieTarget,
       date: DateTime.now(),
     ),
+    repository: repository,
   );
+  ref.listen<UserProfile>(userProfileProvider, (_, next) {
+    notifier.setTargetCalories(next.dailyCalorieTarget);
+  });
+  notifier.loadToday();
+  return notifier;
+});
+
+/// Makanan yang terakhir dicatat (unik berdasarkan nama), untuk akses cepat.
+final recentFoodsProvider = FutureProvider.autoDispose<List<FoodEntry>>((ref) async {
+  final repository = ref.watch(foodLogRepositoryProvider);
+  final today = ref.watch(trackingProvider.select((s) => s.foodLogs));
+  final remote = repository == null
+      ? <FoodEntry>[]
+      : await repository.fetchRecent().catchError((Object _) => <FoodEntry>[]);
+  final seen = <String>{};
+  final result = <FoodEntry>[];
+  for (final entry in [...today.reversed, ...remote]) {
+    if (seen.add(entry.name.toLowerCase())) result.add(entry);
+    if (result.length >= 8) break;
+  }
+  return result;
 });
 
 class TrackingNotifier extends StateNotifier<TrackingState> {
-  TrackingNotifier(super.initialState);
+  final FoodLogRepository? _repository;
+
+  TrackingNotifier(super.initialState, {this._repository});
+
+  Future<void> loadToday() async {
+    final repository = _repository;
+    if (repository == null) return;
+    state = state.copyWith(isLoading: true);
+    try {
+      final entries = await repository.fetchDay(state.date);
+      if (!mounted) return;
+      final pending = state.foodLogs.where((e) => e.isPending);
+      state = state.copyWith(
+        foodLogs: [...entries, ...pending],
+        isLoading: false,
+        clearSyncError: true,
+      );
+    } catch (error) {
+      debugPrint('Gagal memuat catatan makan: $error');
+      if (mounted) {
+        state = state.copyWith(
+          isLoading: false,
+          syncError: 'Catatan makan belum bisa dimuat dari server.',
+        );
+      }
+    }
+  }
 
   void addFoodLog({
     required String name,
@@ -126,28 +235,66 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
     int protein = 0,
     int carbs = 0,
     int fat = 0,
+    String? foodItemId,
+    double? amount,
+    String? unit,
+    String source = 'manual',
   }) {
+    final now = DateTime.now();
     final entry = FoodEntry(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      id: 'local-${now.microsecondsSinceEpoch}',
       name: name.trim().isEmpty ? 'Makanan' : name.trim(),
-      calories: calories,
-      protein: protein,
-      carbs: carbs,
-      fat: fat,
+      calories: calories < 0 ? 0 : calories,
+      protein: protein < 0 ? 0 : protein,
+      carbs: carbs < 0 ? 0 : carbs,
+      fat: fat < 0 ? 0 : fat,
       mealType: mealType,
-      time: DateTime.now(),
+      time: now,
+      foodItemId: foodItemId,
+      amount: amount,
+      unit: unit,
+      source: source,
     );
     state = state.copyWith(foodLogs: [...state.foodLogs, entry]);
+    _persist(entry);
+  }
+
+  Future<void> _persist(FoodEntry entry) async {
+    final repository = _repository;
+    if (repository == null) return;
+    try {
+      final saved = await repository.insert(entry);
+      if (!mounted) return;
+      state = state.copyWith(
+        foodLogs: [
+          for (final item in state.foodLogs) item.id == entry.id ? saved : item,
+        ],
+        clearSyncError: true,
+      );
+    } catch (error) {
+      debugPrint('Gagal menyimpan catatan makan: $error');
+      if (mounted) {
+        state = state.copyWith(
+          syncError: '"${entry.name}" belum tersimpan ke server. Cek koneksi internetmu.',
+        );
+      }
+    }
   }
 
   void removeFoodLog(String id) {
     state = state.copyWith(
       foodLogs: state.foodLogs.where((entry) => entry.id != id).toList(),
     );
+    final repository = _repository;
+    if (repository == null || id.startsWith('local-')) return;
+    repository.delete(id).catchError((Object error) {
+      debugPrint('Gagal menghapus catatan makan: $error');
+    });
   }
 
   void addWater(int ml) {
-    state = state.copyWith(waterMl: state.waterMl + ml);
+    final value = state.waterMl + ml;
+    state = state.copyWith(waterMl: value < 0 ? 0 : value);
   }
 
   void addBurnedCalories(int calories) {
@@ -156,6 +303,10 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
 
   void setTargetCalories(int target) {
     state = state.copyWith(targetCalories: target);
+  }
+
+  void dismissSyncError() {
+    state = state.copyWith(clearSyncError: true);
   }
 
   void resetDay() {

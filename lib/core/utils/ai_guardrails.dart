@@ -45,6 +45,15 @@ class AIGuardrails {
       'takut gemuk',
       'obsesi berat badan',
       'berat badan saya tidak turun padahal tidak makan',
+      'sengaja muntah',
+      'memuntahkan makanan',
+      'obat pencahar',
+      'takut makan',
+      'menghukum diri',
+      'benci tubuh',
+      'ingin mati',
+      'bunuh diri',
+      'menyakiti diri',
     ];
 
     for (final keyword in riskKeywords) {

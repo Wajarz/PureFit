@@ -62,6 +62,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         protein: meal.protein,
         carbs: meal.carbs,
         fat: meal.fat,
+        source: 'meal_plan',
       );
     }
     ScaffoldMessenger.of(context).showSnackBar(

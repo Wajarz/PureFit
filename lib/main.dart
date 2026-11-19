@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:purefit/core/config/app_config.dart';
+import 'package:purefit/core/supabase/secure_session_storage.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/features/ai_coach/presentation/ai_coach_screen.dart';
+import 'package:purefit/features/auth/presentation/auth_gate.dart';
 import 'package:purefit/features/calorie_tracker/presentation/screens/food_log_screen.dart';
-import 'package:purefit/features/home/presentation/home_screen.dart';
 import 'package:purefit/features/meal_plan/presentation/meal_plan_screen.dart';
 import 'package:purefit/features/profile/presentation/profile_screen.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_screen.dart';
@@ -13,17 +16,22 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Inisialisasi Supabase. Ganti nilai ini dengan kredensial project milikmu.
-  await Supabase.initialize(
-    url: 'https://mwhodzwlierppceoilwe.supabase.co',
-    publishableKey: 'sb_publishable_xIZtuhaKNoEkhIzd2osghw_cECZkoQY',
-  );
+  try {
+    await Supabase.initialize(
+      url: AppConfig.supabaseUrl,
+      publishableKey: AppConfig.supabasePublishableKey,
+      authOptions: FlutterAuthClientOptions(
+        // Web memakai penyimpanan bawaan browser.
+        localStorage: kIsWeb ? null : SecureSessionStorage(),
+        pkceAsyncStorage: kIsWeb ? null : SecurePkceStorage(),
+      ),
+    );
+    AppConfig.supabaseReady = true;
+  } catch (error) {
+    debugPrint('Supabase gagal diinisialisasi: $error');
+  }
 
-  runApp(
-    const ProviderScope(
-      child: PureFitApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: PureFitApp()));
 }
 
 class PureFitApp extends StatelessWidget {
@@ -37,7 +45,7 @@ class PureFitApp extends StatelessWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: ThemeMode.system,
-      home: const HomeScreen(),
+      home: const AuthGate(),
       routes: {
         '/food': (_) => const FoodLogScreen(),
         '/workout': (_) => const WorkoutScreen(),

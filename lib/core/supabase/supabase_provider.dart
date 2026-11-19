@@ -1,0 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:purefit/core/config/app_config.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Client Supabase global. Bernilai null jika Supabase belum diinisialisasi
+/// (misalnya saat widget test), sehingga repository bisa memakai versi lokal.
+final supabaseClientProvider = Provider<SupabaseClient?>((ref) {
+  if (!AppConfig.supabaseReady) return null;
+  return Supabase.instance.client;
+});
