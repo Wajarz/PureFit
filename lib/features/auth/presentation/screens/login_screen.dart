@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:purefit/core/config/app_config.dart';
+import 'package:purefit/core/demo/demo_mode.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/features/auth/domain/app_user.dart';
 import 'package:purefit/features/auth/domain/auth_validators.dart';
@@ -150,6 +152,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ],
               ),
+              if (AppConfig.demoEnabled) ...[
+                const Divider(height: 24),
+                TextButton.icon(
+                  onPressed: () => ref.read(demoModeProvider.notifier).state = true,
+                  icon: const Icon(Icons.play_circle_outline_rounded),
+                  label: const Text('Coba Mode Demo (tanpa akun)'),
+                ),
+              ],
             ],
           ),
         ),

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:purefit/core/demo/demo_mode.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
@@ -97,7 +98,9 @@ class _FoodPhotoScreenState extends ConsumerState<FoodPhotoScreen> {
     if (repository == null) {
       setState(() {
         _phase = _Phase.error;
-        _error = 'Server belum terhubung. Coba lagi nanti.';
+        _error = ref.read(demoModeProvider)
+            ? 'Foto makanan dianalisis oleh AI di server, jadi belum tersedia di Mode Demo.'
+            : 'Server belum terhubung. Coba lagi nanti.';
       });
       return;
     }

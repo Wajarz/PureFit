@@ -9,7 +9,12 @@ export 'package:purefit/features/profile/domain/user_profile.dart';
 
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
   final client = ref.watch(supabaseClientProvider);
-  if (client == null) return InMemoryProfileRepository();
+  if (client == null) {
+    // Penyimpanan lokal hanya berlaku satu sesi (mis. Mode Demo): buat baru
+    // setiap ganti user agar profil sesi sebelumnya tidak terbawa.
+    ref.watch(currentUserIdProvider);
+    return InMemoryProfileRepository();
+  }
   return SupabaseProfileRepository(client);
 });
 

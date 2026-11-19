@@ -167,6 +167,8 @@ final foodLogRepositoryProvider = Provider<FoodLogRepository?>((ref) {
 
 final trackingProvider =
     StateNotifierProvider<TrackingNotifier, TrackingState>((ref) {
+  // Reset saat ganti user, termasuk saat repository tetap null (Mode Demo).
+  ref.watch(currentUserIdProvider);
   final repository = ref.watch(foodLogRepositoryProvider);
   final profile = ref.read(userProfileProvider);
   final notifier = TrackingNotifier(

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:purefit/features/auth/presentation/auth_providers.dart';
 
 class GamificationState {
   final int dailyStreak;
@@ -95,5 +96,7 @@ class GamificationNotifier extends StateNotifier<GamificationState> {
 
 final gamificationProvider =
     StateNotifierProvider<GamificationNotifier, GamificationState>((ref) {
+  // Streak & badge masih di memori: jangan terbawa ke user/sesi berikutnya.
+  ref.watch(currentUserIdProvider);
   return GamificationNotifier();
 });

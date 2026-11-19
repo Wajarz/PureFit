@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:purefit/core/demo/demo_mode.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/features/ai_coach/domain/chat_message.dart';
 import 'package:purefit/features/ai_coach/presentation/chat_provider.dart';
@@ -81,7 +82,8 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
       }
     });
 
-    final offline = chat.messages.any((m) => m.isOffline);
+    final demo = ref.watch(demoModeProvider);
+    final offline = demo || chat.messages.any((m) => m.isOffline);
 
     return Scaffold(
       appBar: AppBar(
@@ -117,7 +119,7 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                       chat.isSending
                           ? 'Sedang mengetik…'
                           : offline
-                              ? 'Mode offline'
+                              ? (demo ? 'Mode demo · jawaban offline' : 'Mode offline')
                               : 'Siap membantu',
                       style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
                     ),

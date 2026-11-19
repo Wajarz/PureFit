@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:purefit/core/demo/demo_mode.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/features/ai_coach/presentation/ai_coach_screen.dart';
+import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/calorie_tracker/presentation/screens/food_log_screen.dart';
 import 'package:purefit/features/calorie_tracker/presentation/widgets/dashboard_widget.dart';
@@ -114,6 +116,10 @@ class HomeTab extends ConsumerWidget {
                   _Avatar(name: profile.name, onTap: () => onOpenTab(4)),
                 ],
               ),
+              if (ref.watch(demoModeProvider)) ...[
+                const SizedBox(height: 12),
+                const _DemoBanner(),
+              ],
               const SizedBox(height: 18),
               DashboardWidget(state: tracking, onTap: () => onOpenTab(1)),
               const SizedBox(height: 14),
@@ -438,6 +444,61 @@ class _TipCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _DemoBanner extends ConsumerWidget {
+  const _DemoBanner();
+
+  Future<void> _exit(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Keluar dari Mode Demo?'),
+        content: const Text(
+          'Semua data demo (profil, catatan makan, chat) akan dihapus dari perangkat.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await ref.read(authRepositoryProvider).signOut();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+      decoration: BoxDecoration(
+        color: AppColors.coach.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.coach.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.science_outlined, size: 20, color: AppColors.coach),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Text(
+              'Mode Demo · data hanya tersimpan sementara di perangkat ini.',
+              style: TextStyle(fontSize: 12.5, height: 1.35),
+            ),
+          ),
+          TextButton(
+            onPressed: () => _exit(context, ref),
+            child: const Text('Keluar'),
+          ),
+        ],
       ),
     );
   }

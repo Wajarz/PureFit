@@ -1,9 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:purefit/core/demo/demo_mode.dart';
 import 'package:purefit/core/supabase/supabase_provider.dart';
 import 'package:purefit/features/auth/data/auth_repository.dart';
+import 'package:purefit/features/auth/data/demo_auth_repository.dart';
 import 'package:purefit/features/auth/domain/app_user.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
+  if (ref.watch(demoModeProvider)) {
+    return DemoAuthRepository(
+      onExit: () => ref.read(demoModeProvider.notifier).state = false,
+    );
+  }
   final client = ref.watch(supabaseClientProvider);
   if (client == null) return const UnavailableAuthRepository();
   return SupabaseAuthRepository(client);

@@ -110,6 +110,8 @@ final weightRepositoryProvider = Provider<WeightRepository?>((ref) {
 
 final weightProvider =
     StateNotifierProvider<WeightNotifier, WeightState>((ref) {
+  // Reset saat ganti user, termasuk saat repository tetap null (Mode Demo).
+  ref.watch(currentUserIdProvider);
   final notifier = WeightNotifier(repository: ref.watch(weightRepositoryProvider));
   notifier.load();
   return notifier;

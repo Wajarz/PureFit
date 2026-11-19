@@ -40,6 +40,8 @@ final aiCoachRepositoryProvider = Provider<AiCoachRepository?>((ref) {
 });
 
 final chatProvider = StateNotifierProvider<ChatNotifier, ChatState>((ref) {
+  // Reset saat ganti user, termasuk saat repository tetap null (Mode Demo).
+  ref.watch(currentUserIdProvider);
   return ChatNotifier(ref, ref.watch(aiCoachRepositoryProvider));
 });
 

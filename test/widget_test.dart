@@ -149,4 +149,57 @@ void main() {
 
     expect(find.text('Selamat datang kembali'), findsOneWidget);
   });
+
+  testWidgets('Mode Demo: tanpa akun → onboarding → Beranda → keluar demo', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+
+    // Tanpa override auth: sama seperti app asli saat server tidak tersedia.
+    await tester.pumpWidget(const ProviderScope(child: PureFitApp()));
+    await tester.pumpAndSettle();
+
+    final demoButton = find.text('Coba Mode Demo (tanpa akun)');
+    await tester.ensureVisible(demoButton);
+    await tester.tap(demoButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Hai! Yuk kenalan dulu'), findsOneWidget);
+
+    Future<void> next() async {
+      await tester.tap(find.widgetWithText(FilledButton, 'Lanjut'));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    await next();
+    await tester.enterText(find.byType(TextField), 'Budi');
+    await tester.pumpAndSettle();
+    await next();
+    await tester.tap(find.text('Laki-laki'));
+    await tester.pumpAndSettle();
+    await next();
+    await next();
+    await next();
+    await tester.tap(find.text('Jaga berat'));
+    await tester.pumpAndSettle();
+    await next();
+    await tester.tap(find.text('Aktif ringan'));
+    await tester.pumpAndSettle();
+    await next();
+    await tester.tap(find.widgetWithText(FilledButton, 'Lewati'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mulai Perjalananku'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ringkasan Hari Ini'), findsOneWidget);
+    expect(find.textContaining('Mode Demo'), findsOneWidget);
+    expect(find.textContaining('Budi!'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Keluar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Keluar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Selamat datang kembali'), findsOneWidget);
+  });
 }

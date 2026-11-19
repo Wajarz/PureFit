@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:purefit/core/demo/demo_mode.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/features/auth/domain/app_user.dart';
 import 'package:purefit/features/auth/domain/auth_validators.dart';
@@ -69,6 +70,7 @@ class ProfileScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            logoutLabel: ref.watch(demoModeProvider) ? 'Keluar dari Mode Demo' : 'Keluar',
             onLogout: () => _confirmLogout(context, ref),
           ),
           const SizedBox(height: 14),
@@ -173,13 +175,16 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    final demo = ref.read(demoModeProvider);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Keluar dari akun?'),
-          content: const Text(
-            'Datamu tetap tersimpan aman di akun. Kamu bisa masuk lagi kapan saja.',
+          title: Text(demo ? 'Keluar dari Mode Demo?' : 'Keluar dari akun?'),
+          content: Text(
+            demo
+                ? 'Semua data demo (profil, catatan makan, chat) akan dihapus dari perangkat.'
+                : 'Datamu tetap tersimpan aman di akun. Kamu bisa masuk lagi kapan saja.',
           ),
           actions: [
             TextButton(
@@ -621,8 +626,10 @@ class _SettingsCard extends StatelessWidget {
   final VoidCallback? onChangePassword;
   final VoidCallback onAbout;
   final VoidCallback onLogout;
+  final String logoutLabel;
 
   const _SettingsCard({
+    required this.logoutLabel,
     required this.onEdit,
     required this.onExport,
     required this.onChangePassword,
@@ -672,7 +679,7 @@ class _SettingsCard extends StatelessWidget {
           ListTile(
             leading: Icon(Icons.logout_rounded, color: scheme.error),
             title: Text(
-              'Keluar',
+              logoutLabel,
               style: TextStyle(color: scheme.error, fontWeight: FontWeight.w700),
             ),
             onTap: onLogout,
