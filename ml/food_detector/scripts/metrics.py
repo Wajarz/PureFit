@@ -6,6 +6,12 @@
   ("aplikasi menebak makananku dengan benar?").
 - detected_rate: porsi foto yang punya minimal satu deteksi >= threshold
   aplikasi (sisanya diarahkan ke analisis AI lengkap).
+- negative_confident_rate: dari foto "makanan lain" (tanpa label sama
+  sekali; makanan di luar daftar kelas), berapa yang tetap mendapat deteksi
+  yakin. Ini tebakan salah yang paling menyesatkan pengguna.
+
+Tiga metrik pertama hanya dihitung dari foto yang punya label (foto negatif
+dihitung terpisah), supaya angkanya tetap sebanding dengan model lama.
 """
 from __future__ import annotations
 
@@ -82,23 +88,66 @@ def image_level(
     predictions: list[list[Detection]],
     app_threshold: float,
 ) -> dict[str, float]:
-    correct = detected = correct_confident = 0
+    correct = detected = correct_confident = positives = 0
+    negatives = negative_confident = 0
     for sample, dets in zip(samples, predictions):
         truth = {b.cls for b in sample.boxes}
+        confident = [d for d in dets if d.score >= app_threshold]
+        if not truth:
+            negatives += 1
+            if confident:
+                negative_confident += 1
+            continue
+        positives += 1
         if dets and dets[0].label in truth:
             correct += 1
-        confident = [d for d in dets if d.score >= app_threshold]
         if confident:
             detected += 1
             if confident[0].label in truth:
                 correct_confident += 1
-    n = max(len(samples), 1)
+    n = max(positives, 1)
     return {
+        "images": positives,
         "top1_accuracy": correct / n,
         "detected_rate": detected / n,
         # Dari foto yang terdeteksi yakin, berapa yang benar (presisi untuk user).
         "confident_precision": correct_confident / max(detected, 1),
+        "negatives": negatives,
+        # Foto makanan lain yang tetap ditebak dengan yakin (makin kecil makin baik).
+        "negative_confident_rate": negative_confident / max(negatives, 1),
+        # Presisi jika foto negatif ikut dihitung sebagai tebakan yakin yang salah.
+        "confident_precision_with_negatives":
+            correct_confident / max(detected + negative_confident, 1),
     }
+
+
+def source_of(sample: yolo_data.Sample) -> str:
+    """Sumber data foto: awalan nama file sebelum `__` (lihat build_dataset.py)."""
+    stem = sample.image.name
+    return stem.split("__", 1)[0] if "__" in stem else "indofood"
+
+
+def image_level_by_source(
+    samples: list[yolo_data.Sample],
+    predictions: list[list[Detection]],
+    app_threshold: float,
+) -> dict[str, dict[str, float]]:
+    groups: dict[str, tuple[list, list]] = {}
+    for sample, dets in zip(samples, predictions):
+        s, p = groups.setdefault(source_of(sample), ([], []))
+        s.append(sample)
+        p.append(dets)
+    return {name: image_level(s, p, app_threshold) for name, (s, p) in sorted(groups.items())}
+
+
+def per_class_top1(matrix: np.ndarray, names: list[str]) -> dict[str, dict[str, float]]:
+    """Akurasi tebakan teratas per kelas dari matriks `confusion` (foto satu-makanan)."""
+    result = {}
+    for cls, name in enumerate(names):
+        total = int(matrix[cls].sum())
+        if total:
+            result[name] = {"images": total, "top1": float(matrix[cls, cls] / total)}
+    return result
 
 
 def confusion(

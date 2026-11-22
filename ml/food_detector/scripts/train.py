@@ -4,6 +4,9 @@ Contoh (dari folder ml/food_detector):
     .venv/Scripts/python -I scripts/train.py --dataset data/raw/indofood-yolo \
         --model ustc-community/dfine-small-coco --epochs 36 --out runs/dfine-s
 
+Menambah kelas ke model yang sudah ada (indeks kelas lama tetap sama):
+    .venv/Scripts/python -I scripts/train.py --dataset data/merged         --model ustc-community/dfine-small-coco --init-from runs/dfine-s/best --epochs 18 --out runs/dfine-s-19
+
 Hasil:
     runs/<nama>/best/         checkpoint terbaik (bobot EMA) format Hugging Face
     runs/<nama>/log.jsonl     loss & metrik validasi per evaluasi
@@ -37,6 +40,9 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser()
     p.add_argument("--dataset", type=Path, required=True)
     p.add_argument("--model", default="ustc-community/dfine-small-coco")
+    p.add_argument("--init-from", type=Path,
+                   help="Checkpoint hasil fine-tune sebelumnya sebagai titik awal (bukan bobot COCO). "
+                        "Baris kepala klasifikasi untuk kelas yang namanya sama disalin; kelas baru mulai dari nol.")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--epochs", type=int, default=36)
     p.add_argument("--batch", type=int, default=8)
@@ -75,6 +81,37 @@ def param_groups(model, lr: float, backbone_lr: float, weight_decay: float):
          "weight_decay": weight_decay if decay else 0.0}
         for (part, decay), params in groups.items() if params
     ]
+
+
+@torch.no_grad()
+def copy_class_rows(model, checkpoint: Path, names: list[str]) -> list[str]:
+    """Salin bobot kepala klasifikasi per kelas dari checkpoint lama ke model baru.
+
+    Tensor yang dimensi pertamanya = jumlah kelas lama (enc_score_head, class_embed per
+    lapisan decoder) atau jumlah kelas + 1 (denoising_class_embed; baris terakhir =
+    padding) disalin baris demi baris untuk kelas yang namanya sama. Bagian lain model
+    sudah dimuat utuh oleh from_pretrained.
+    """
+    from safetensors.torch import load_file
+
+    old_config = json.loads((checkpoint / "config.json").read_text(encoding="utf-8"))
+    old_names = [old_config["id2label"][str(i)] for i in range(len(old_config["id2label"]))]
+    pairs = [(names.index(n), j) for j, n in enumerate(old_names) if n in names]
+    old_state = load_file(str(checkpoint / "model.safetensors"))
+    new_state = model.state_dict()
+    copied = []
+    for key, old_tensor in old_state.items():
+        if key not in new_state or new_state[key].shape == old_tensor.shape:
+            continue
+        rows = old_tensor.shape[0]
+        if rows not in (len(old_names), len(old_names) + 1) or new_state[key].shape[1:] != old_tensor.shape[1:]:
+            continue
+        for new_index, old_index in pairs:
+            new_state[key][new_index].copy_(old_tensor[old_index])
+        if rows == len(old_names) + 1:  # baris padding denoising -> indeks padding baru
+            new_state[key][-1].copy_(old_tensor[-1])
+        copied.append(key)
+    return copied
 
 
 @torch.no_grad()
@@ -118,11 +155,15 @@ def main() -> None:
 
     id2label = dict(enumerate(names))
     model = DFineForObjectDetection.from_pretrained(
-        args.model,
+        args.init_from or args.model,
         id2label=id2label,
         label2id={v: k for k, v in id2label.items()},
         ignore_mismatched_sizes=True,
-    ).to(device)
+    )
+    if args.init_from:
+        copied = copy_class_rows(model, args.init_from, names)
+        print(f"kepala klasifikasi disalin dari {args.init_from}: {copied}")
+    model = model.to(device)
     ema = ModelEmaV3(model, decay=0.9995, use_warmup=True)
 
     loader = DataLoader(

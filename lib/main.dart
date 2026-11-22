@@ -36,7 +36,7 @@ Future<void> main() async {
   runApp(const ProviderScope(child: PureFitApp()));
 }
 
-/// Lisensi model deteksi makanan & datasetnya (Apache-2.0 / MIT) tampil di
+/// Lisensi model deteksi makanan & datasetnya (Apache-2.0 / MIT / CC BY 4.0) tampil di
 /// halaman lisensi aplikasi (Profil → Tentang → Lihat lisensi).
 void _registerModelLicenses() {
   LicenseRegistry.addLicense(() async* {

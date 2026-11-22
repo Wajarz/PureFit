@@ -5,9 +5,10 @@ PureFit - Pemberitahuan pihak ketiga untuk model deteksi makanan di perangkat
    Checkpoint awal: ustc-community/dfine-small-coco (Hugging Face).
    D-FINE: Redefine Regression Task of DETRs as Fine-grained Distribution
    Refinement (Peng et al., 2024).
-   Perubahan oleh PureFit: kepala klasifikasi diganti menjadi 13 kelas makanan
-   Indonesia lalu seluruh model di-fine-tune; diekspor ke ONNX dengan position
-   embedding dibekukan untuk input 640x640. Teks lisensi lengkap di bagian 4.
+   Perubahan oleh PureFit: kepala klasifikasi diganti menjadi 19 kelas makanan
+   Indonesia lalu seluruh model di-fine-tune dengan data di bagian 2, 3, dan 5;
+   diekspor ke ONNX dengan position embedding dibekukan untuk input 640x640.
+   Teks lisensi lengkap di bagian 4.
 
 2. Anotasi dataset: "Indonesian Food Detection Dataset for YOLO (Small)"
    https://github.com/justwriteandtest/indonesian-food-detection-dataset-YOLO-
@@ -260,3 +261,43 @@ PureFit - Pemberitahuan pihak ketiga untuk model deteksi makanan di perangkat
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+5. Data tambahan (Creative Commons Attribution 4.0 International, CC BY 4.0)
+   https://creativecommons.org/licenses/by/4.0/
+   Model di atas juga dilatih dengan foto & anotasi berikut. Perubahan oleh
+   PureFit untuk semua sumber: anotasi poligon diubah menjadi bounding box,
+   nama kelas dipetakan ke kelas PureFit (sebagian dibuang), sebagian foto
+   dipilih/dibuang, dan foto tanpa makanan PureFit dipakai sebagai contoh
+   negatif (tanpa label). Foto tidak disertakan di aplikasi; hanya bobot model
+   hasil training.
+
+   a. "deteksi_mbg" (versi 8), Roboflow Universe, workspace charladinna-bbx.
+      https://universe.roboflow.com/charladinna-bbx/deteksi_mbg/dataset/8
+      Salinan ekspor: https://github.com/Adammalzx/Deteksi-Gizi-MBG-CNN
+      (folder dataset/, README.roboflow.txt: "License: CC BY 4.0").
+      Dipakai: nasi, tempe, tahu, telur (jenis telur ditentukan PureFit),
+      ayam, mi.
+
+   b. "FoodBD: A Polygon-Annotated Meal Image Dataset of Bangladeshi Cuisine
+      with Visual and Nutritional Labels" (versi 2) oleh Benzir Ahmed,
+      Md. Enamul Haque, A. K. Obidul Huq, Mohammed Eunus Ali, Mohammad Masud,
+      Mahmuda Naznin. Mendeley Data, doi:10.17632/xh3ghf3jbg.2
+      Dipakai: nasi putih, telur rebus, telur dadar/ceplok; foto lain sebagai
+      contoh negatif.
+
+   c. "Central Asian Food Scenes Dataset" oleh Aknur Karabay, Huseyin Atakan
+      Varol, Mei Yen Chan (ISSAI, Nazarbayev University).
+      https://github.com/IS2AI/Central_Asian_Food_Scenes_Dataset
+      Makalah: Scientific Reports 15, 14043 (2025), doi:10.1038/s41598-025-95770-9
+      Dipakai: nasi, telur ceplok, telur rebus (+ kentang goreng, pizza,
+      burger, ayam goreng, ikan goreng di foto yang sama); foto lain sebagai
+      contoh negatif.
+
+   d. "Indonesian Food Image" (versi 1) oleh Satrio Hanif Wicaksono Ashari.
+      Mendeley Data, doi:10.17632/vtjd68bmwt.1
+      Dipakai: foto bakso dan pempek sebagai contoh negatif.
+
+   e. "Dataset Makanan Khas Daerah Kep. Bangka Belitung" (versi 1) oleh
+      Anugerah Ramadani. Mendeley Data, doi:10.17632/mxcd27nh33.1
+      Dipakai: foto martabak bangka, otak-otak, sambelingkung, bong li piang,
+      dan rusip sebagai contoh negatif.

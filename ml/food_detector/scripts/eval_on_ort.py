@@ -6,7 +6,8 @@
     .venv-ort128/Scripts/python -I scripts/eval_on_ort.py eval exports/food_detector.int8.onnx exports/eval_inputs.npz --threshold 0.5
 
 Mencetak top-1 accuracy, coverage, dan presisi per split (metrik yang
-menentukan perilaku aplikasi), plus sweep threshold.
+menentukan perilaku aplikasi), plus sweep threshold. Foto tanpa label
+(negatif, "makanan lain") dihitung terpisah: porsi yang tetap dianggap yakin.
 """
 from __future__ import annotations
 
@@ -57,14 +58,19 @@ def evaluate(model: str, inputs: Path, threshold: float) -> None:
             logits, boxes = session.run(["logits", "pred_boxes"], {"pixel_values": pixels})
             dets = postprocess(logits[0], boxes[0], threshold=0.0, top_k=1)
             tops.append((dets[0].label, dets[0].score))
-        n = len(tops)
-        correct = sum(label in set(t) for (label, _), t in zip(tops, truths[split]))
-        print(f"ort {ort.__version__} {split}: top1={correct / n:.3f}")
+        positives = [(top, truth) for top, truth in zip(tops, truths[split]) if truth]
+        negatives = [top for top, truth in zip(tops, truths[split]) if not truth]
+        n = max(len(positives), 1)
+        correct = sum(label in set(t) for (label, _), t in positives)
+        print(f"ort {ort.__version__} {split}: foto={len(positives)} top1={correct / n:.3f} negatif={len(negatives)}")
         for t in sorted({threshold, 0.4, 0.5, 0.6, 0.7}):
-            confident = [(label, truth) for (label, score), truth in zip(tops, truths[split]) if score >= t]
+            confident = [(label, truth) for (label, score), truth in positives if score >= t]
             right = sum(label in set(truth) for label, truth in confident)
+            neg = sum(score >= t for _, score in negatives)
+            neg_text = f" negatif_yakin={neg / len(negatives):.3f}" if negatives else ""
             mark = "  <- dipakai" if t == threshold else ""
-            print(f"   t={t:.2f} coverage={len(confident) / n:.3f} precision={right / max(len(confident), 1):.3f}{mark}")
+            print(f"   t={t:.2f} coverage={len(confident) / n:.3f} "
+                  f"precision={right / max(len(confident), 1):.3f}{neg_text}{mark}")
 
 
 def main() -> None:

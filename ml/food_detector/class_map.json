@@ -13,6 +13,12 @@
     "Rawon": {"food_id": "rawon", "label": "Rawon"},
     "Rendang": {"food_id": "rendang", "label": "Rendang"},
     "Sate": {"food_id": "sate_ayam", "label": "Sate"},
-    "Soto": {"food_id": "soto_ayam", "label": "Soto"}
+    "Soto": {"food_id": "soto_ayam", "label": "Soto"},
+    "Nasi Putih": {"food_id": "nasi_putih", "label": "Nasi putih"},
+    "Tempe": {"food_id": "tempe_goreng", "label": "Tempe goreng"},
+    "Tahu": {"food_id": "tahu_goreng", "label": "Tahu goreng"},
+    "Telur Ceplok": {"food_id": "telur_ceplok", "label": "Telur ceplok/goreng"},
+    "Telur Rebus": {"food_id": "telur_rebus", "label": "Telur rebus"},
+    "Telur Dadar": {"food_id": "telur_dadar", "label": "Telur dadar"}
   }
 }

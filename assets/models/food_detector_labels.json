@@ -1,5 +1,5 @@
 {
-  "model": "D-FINE small (Apache-2.0), fine-tuned untuk makanan Indonesia, int8 dinamis (MatMul)",
+  "model": "D-FINE small (Apache-2.0), fine-tuned untuk makanan Indonesia (19 kelas), int8 dinamis (MatMul)",
   "version": "2026.11.22",
   "input": {
     "name": "pixel_values",
@@ -13,7 +13,7 @@
     "boxes": "pred_boxes",
     "num_queries": 300
   },
-  "threshold": 0.5,
+  "threshold": 0.7,
   "classes": [
     {
       "index": 0,
@@ -105,15 +105,48 @@
       "label": "Soto",
       "food_id": "soto_ayam",
       "mixed_dish": false
+    },
+    {
+      "index": 13,
+      "name": "Nasi Putih",
+      "label": "Nasi putih",
+      "food_id": "nasi_putih",
+      "mixed_dish": false
+    },
+    {
+      "index": 14,
+      "name": "Tempe",
+      "label": "Tempe goreng",
+      "food_id": "tempe_goreng",
+      "mixed_dish": false
+    },
+    {
+      "index": 15,
+      "name": "Tahu",
+      "label": "Tahu goreng",
+      "food_id": "tahu_goreng",
+      "mixed_dish": false
+    },
+    {
+      "index": 16,
+      "name": "Telur Ceplok",
+      "label": "Telur ceplok/goreng",
+      "food_id": "telur_ceplok",
+      "mixed_dish": false
+    },
+    {
+      "index": 17,
+      "name": "Telur Rebus",
+      "label": "Telur rebus",
+      "food_id": "telur_rebus",
+      "mixed_dish": false
+    },
+    {
+      "index": 18,
+      "name": "Telur Dadar",
+      "label": "Telur dadar",
+      "food_id": "telur_dadar",
+      "mixed_dish": false
     }
-  ],
-  "evaluation": {
-    "threshold_rule": "threshold terkecil dengan presisi >= 0.90 di split valid",
-    "test_top1_accuracy": 0.936,
-    "test_coverage": 0.992,
-    "test_precision": 0.944,
-    "test_map50": 0.921,
-    "test_map": 0.819,
-    "test_images": 125
-  }
+  ]
 }
