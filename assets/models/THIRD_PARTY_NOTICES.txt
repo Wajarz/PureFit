@@ -301,3 +301,10 @@ PureFit - Pemberitahuan pihak ketiga untuk model deteksi makanan di perangkat
       Anugerah Ramadani. Mendeley Data, doi:10.17632/mxcd27nh33.1
       Dipakai: foto martabak bangka, otak-otak, sambelingkung, bong li piang,
       dan rusip sebagai contoh negatif.
+
+   f. "Indonesia Food" (versi 1), Roboflow Universe, workspace yolo-obopn.
+      https://universe.roboflow.com/yolo-obopn/indonesia-food-tjvly/dataset/1
+      (README.dataset.txt ekspor: "License: CC BY 4.0").
+      Dipakai: nasi putih, tempe goreng, tahu goreng, telur ceplok/dadar/
+      rebus, ayam & ikan (goreng/bakar), kentang goreng, rendang, sate; foto
+      lain (bakso, capcay, sayur sop, dll.) sebagai contoh negatif.

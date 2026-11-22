@@ -10,6 +10,12 @@ Yang diunduh (lisensi: lihat build_dataset.LICENSES dan README):
                    lambat, jadi hanya label + foto yang dipilih build_dataset.cafsd_selection
                    yang diambil, lewat HTTP Range (±1.000 foto, ±150 MB).
 Folder yang sudah ada dilewati; jalankan ulang aman.
+
+Satu sumber TIDAK bisa diunduh otomatis karena Roboflow butuh login:
+    rf-indofood    https://universe.roboflow.com/yolo-obopn/indonesia-food-tjvly (versi 1, CC BY 4.0).
+                   Login, Download Dataset -> format YOLOv8 -> "Download zip to computer",
+                   lalu ekstrak isinya (data.yaml, train/, valid/, test/) ke data/raw/rf-indofood.
+                   Tanpa folder ini build_dataset.py tetap jalan, hanya tanpa sumber tersebut.
 """
 from __future__ import annotations
 

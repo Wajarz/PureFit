@@ -1,6 +1,6 @@
 {
   "model": "D-FINE small (Apache-2.0), fine-tuned untuk makanan Indonesia (19 kelas), int8 dinamis (MatMul)",
-  "version": "2026.11.22",
+  "version": "2026.11.23",
   "input": {
     "name": "pixel_values",
     "size": 640,
@@ -13,7 +13,7 @@
     "boxes": "pred_boxes",
     "num_queries": 300
   },
-  "threshold": 0.7,
+  "threshold": 0.75,
   "classes": [
     {
       "index": 0,

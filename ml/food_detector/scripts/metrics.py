@@ -155,12 +155,17 @@ def confusion(
     predictions: list[list[Detection]],
     num_classes: int,
 ) -> np.ndarray:
-    """Matriks [kelas_asli, kelas_tebakan_top1] untuk foto satu-makanan."""
-    matrix = np.zeros((num_classes, num_classes + 1), dtype=int)  # kolom akhir = tidak ada
+    """Matriks [kelas_asli, kelas_tebakan_top1] untuk foto satu-makanan.
+
+    Kolom terakhir = tidak ada deteksi, atau tebakan kelas di luar kelas dataset
+    (mis. model 19 kelas dinilai dengan label indofood 13 kelas).
+    """
+    matrix = np.zeros((num_classes, num_classes + 1), dtype=int)
     for sample, dets in zip(samples, predictions):
         truth = {b.cls for b in sample.boxes}
         if len(truth) != 1:
             continue
         (cls,) = truth
-        matrix[cls, dets[0].label if dets else num_classes] += 1
+        label = dets[0].label if dets else num_classes
+        matrix[cls, min(label, num_classes)] += 1
     return matrix

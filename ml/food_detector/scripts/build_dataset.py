@@ -58,6 +58,7 @@ LICENSES = {
     "idfood": "CC BY 4.0 (Indonesian Food Image, Mendeley Data doi:10.17632/vtjd68bmwt.1)",
     "bangka": "CC BY 4.0 (Dataset Makanan Khas Daerah Kep. Bangka Belitung, Mendeley Data doi:10.17632/mxcd27nh33.1)",
     "lefood": "CC BY 4.0 (LeFood-Set, Mendeley Data doi:10.17632/cchsk79jkt.1)",
+    "rfindo": "CC BY 4.0 (Roboflow Universe yolo-obopn/indonesia-food-tjvly v1, diekspor manual)",
 }
 
 # --- deteksi_mbg (ompreng Makan Bergizi Gratis; label poligon) -------------------
@@ -88,6 +89,17 @@ CAFSD_AMBIGUOUS = {
     "cereal based cooked food", "salad with fried meat veggie", "casserole with meat and vegetables", "sandwich",
     "potatoes", "onion rings", "hachapuri", "seafood", "porridge", "okroshka", "shelpek"}
 CAFSD_NEGATIVES = {"train": 350, "valid": 80, "test": 80}
+
+# --- Roboflow "Indonesia Food" (yolo-obopn, v1; perlu login -> diekspor manual) -------
+# Foto satu/beberapa hidangan; ayam/ikan bakar dipetakan ke Ayam/Ikan karena foto yang
+# sama di indofood-yolo juga dilabeli begitu. Kelas lain (bakso, capcay, donat, puding,
+# roti, sayur sop, tumis kangkung, kentang rebus) = latar -> foto tanpa kelas kita
+# menjadi contoh negatif.
+RFINDO_MAP = {"Ayam Goreng": C["Ayam"], "Ayam Bakar": C["Ayam"], "Ikan Goreng": C["Ikan"], "Ikan Bakar": C["Ikan"],
+              "Kentang Goreng": C["French Fries"], "Nasi Putih": C["Nasi Putih"], "Rendang": C["Rendang"],
+              "Sate": C["Sate"], "Tahu Goreng": C["Tahu"], "Tempe Goreng": C["Tempe"],
+              "Telur Ceplok": C["Telur Ceplok"], "Telur Dadar": C["Telur Dadar"], "Telur Rebus": C["Telur Rebus"]}
+DUPLICATE_MAX_BITS = 4  # dHash 64-bit; foto valid/test semirip ini dengan foto lain dibuang
 
 # --- Negatif dari foto makanan Indonesia lain (tanpa label) ------------------------
 # Indeks (setelah diacak dengan Random(0)) yang dibuang karena ada telur/tahu/nasi di foto;
@@ -324,6 +336,44 @@ def add_cafsd(w: Writer, raw: Path) -> None:
         print(f"PERINGATAN: {missing} foto CAFSD belum diunduh (jalankan fetch_sources.py)")
 
 
+def dhash(path: Path) -> np.ndarray:
+    with Image.open(path) as im:
+        a = np.asarray(im.convert("L").resize((9, 8)), dtype=np.int16)
+    return (a[:, 1:] > a[:, :-1]).flatten()
+
+
+def add_rfindo(w: Writer, raw: Path) -> None:
+    """Dataset Roboflow yang diekspor sendiri (zip YOLOv8 diekstrak ke data/raw/rf-indofood).
+
+    Dipanggil paling akhir: foto valid/test yang hampir sama dengan foto mana pun yang
+    sudah ada di train/valid (sumber ini atau sumber lain) dibuang, supaya tidak ada
+    foto training yang diam-diam ikut dinilai.
+    """
+    root = raw / "rf-indofood"
+    if not (root / "data.yaml").exists():
+        print("PERINGATAN: data/raw/rf-indofood tidak ada (perlu ekspor manual dari Roboflow), dilewati")
+        return
+    names = yolo_data.read_class_names(root / "data.yaml")
+    seen = [dhash(p) for split in ("train", "valid") for p in (w.out / split / "images").iterdir()]
+    dropped = 0
+    for split in ("train", "valid", "test"):
+        for label in sorted((root / split / "labels").glob("*.txt")):
+            image = find_image(root / split / "images", label.stem)
+            if image is None:
+                continue
+            boxes = map_boxes(parse_lines(label), names, RFINDO_MAP)
+            if boxes is None:
+                continue
+            h = dhash(image)
+            if split != "train" and seen and (np.stack(seen) != h).sum(1).min() <= DUPLICATE_MAX_BITS:
+                dropped += 1
+                continue
+            if split != "test":
+                seen.append(h)
+            w.add("rfindo" if boxes else "neg-rfindo", split, label.stem, image, boxes)
+    print(f"rf-indofood: {dropped} foto valid/test duplikat dibuang")
+
+
 def add_folder_negatives(w: Writer, source: str, folder: Path, take: int, skip=frozenset()) -> None:
     files = sorted(p for p in folder.iterdir() if p.suffix.lower() in yolo_data.IMAGE_SUFFIXES)
     random.Random(0).shuffle(files)
@@ -376,6 +426,7 @@ def main() -> None:
             add_folder_negatives(w, "neg-idfood", args.raw / "idfood" / cls, cfg["take"], cfg["skip"])
         for cls, take in BANGKA_NEGATIVES.items():
             add_folder_negatives(w, "neg-bangka", args.raw / "bangka" / cls, take)
+        add_rfindo(w, args.raw)
 
     (args.out / "data.yaml").write_text(
         "train: ../train/images\nval: ../valid/images\ntest: ../test/images\n\n"
