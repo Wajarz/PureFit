@@ -1,0 +1,84 @@
+"""Evaluasi akurasi model di versi ONNX Runtime lain (mis. 1.28 seperti di HP).
+
+    # venv utama: pra-proses foto valid+test sekali (uint8 640x640) + label
+    .venv/Scripts/python -I scripts/eval_on_ort.py dump data/raw/indofood-yolo exports/eval_inputs.npz
+    # venv mana pun yang punya numpy + onnxruntime:
+    .venv-ort128/Scripts/python -I scripts/eval_on_ort.py eval exports/food_detector.int8.onnx exports/eval_inputs.npz --threshold 0.5
+
+Mencetak top-1 accuracy, coverage, dan presisi per split (metrik yang
+menentukan perilaku aplikasi), plus sweep threshold.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from postprocess import postprocess  # noqa: E402
+
+SPLITS = ("valid", "test")
+
+
+def dump(dataset: Path, out: Path) -> None:
+    import os
+
+    os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
+    import yolo_data
+    from food_dataset import build_transform, load_rgb
+
+    transform = build_transform(train=False)
+    arrays, truths = {}, {}
+    for split in SPLITS:
+        samples = yolo_data.load_split(dataset, split)
+        arrays[split] = np.stack([
+            transform(image=load_rgb(s.image), bboxes=[], class_labels=[])["image"] for s in samples
+        ])
+        truths[split] = [sorted({b.cls for b in s.boxes}) for s in samples]
+    np.savez_compressed(out, **{f"img_{k}": v for k, v in arrays.items()},
+                        truths=np.array(json.dumps(truths)))
+    print("disimpan", out, {k: v.shape for k, v in arrays.items()})
+
+
+def evaluate(model: str, inputs: Path, threshold: float) -> None:
+    import onnxruntime as ort
+
+    session = ort.InferenceSession(model, providers=["CPUExecutionProvider"])
+    data = np.load(inputs)
+    truths = json.loads(str(data["truths"]))
+    for split in SPLITS:
+        images = data[f"img_{split}"]
+        tops = []
+        for i in range(len(images)):
+            pixels = images[i].transpose(2, 0, 1)[None].astype(np.float32) / 255.0
+            logits, boxes = session.run(["logits", "pred_boxes"], {"pixel_values": pixels})
+            dets = postprocess(logits[0], boxes[0], threshold=0.0, top_k=1)
+            tops.append((dets[0].label, dets[0].score))
+        n = len(tops)
+        correct = sum(label in set(t) for (label, _), t in zip(tops, truths[split]))
+        print(f"ort {ort.__version__} {split}: top1={correct / n:.3f}")
+        for t in sorted({threshold, 0.4, 0.5, 0.6, 0.7}):
+            confident = [(label, truth) for (label, score), truth in zip(tops, truths[split]) if score >= t]
+            right = sum(label in set(truth) for label, truth in confident)
+            mark = "  <- dipakai" if t == threshold else ""
+            print(f"   t={t:.2f} coverage={len(confident) / n:.3f} precision={right / max(len(confident), 1):.3f}{mark}")
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("mode", choices=["dump", "eval"])
+    p.add_argument("a")
+    p.add_argument("b")
+    p.add_argument("--threshold", type=float, default=0.5)
+    args = p.parse_args()
+    if args.mode == "dump":
+        dump(Path(args.a), Path(args.b))
+    else:
+        evaluate(args.a, Path(args.b), args.threshold)
+
+
+if __name__ == "__main__":
+    main()

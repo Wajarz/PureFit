@@ -14,12 +14,17 @@ class DetectedFood {
   /// 'tinggi', 'sedang', atau 'rendah'.
   final String confidence;
 
+  /// Id makanan di database PureFit jika sudah pasti (deteksi di perangkat).
+  /// Hasil AI di server tidak mengisinya; aplikasi mencocokkan lewat nama.
+  final String? foodId;
+
   const DetectedFood({
     required this.name,
     required this.portionDescription,
     required this.estimatedGrams,
     required this.nutrition,
     required this.confidence,
+    this.foodId,
   });
 
   factory DetectedFood.fromJson(Map<String, dynamic> json) {

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/config/app_config.dart';
 import 'package:purefit/core/supabase/secure_session_storage.dart';
@@ -15,6 +16,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  _registerModelLicenses();
 
   try {
     await Supabase.initialize(
@@ -32,6 +34,15 @@ Future<void> main() async {
   }
 
   runApp(const ProviderScope(child: PureFitApp()));
+}
+
+/// Lisensi model deteksi makanan & datasetnya (Apache-2.0 / MIT) tampil di
+/// halaman lisensi aplikasi (Profil → Tentang → Lihat lisensi).
+void _registerModelLicenses() {
+  LicenseRegistry.addLicense(() async* {
+    final text = await rootBundle.loadString('assets/models/THIRD_PARTY_NOTICES.txt');
+    yield LicenseEntryWithLineBreaks(const ['Model deteksi makanan PureFit (D-FINE)'], text);
+  });
 }
 
 class PureFitApp extends StatelessWidget {

@@ -1,0 +1,7 @@
+# Lingkungan Python, data mentah, dan hasil training tidak masuk git.
+.venv/
+data/
+runs/
+exports/
+__pycache__/
+.venv-ort128/

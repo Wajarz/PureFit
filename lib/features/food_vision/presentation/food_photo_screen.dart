@@ -12,9 +12,16 @@ import 'package:purefit/features/food_database/domain/food_item.dart';
 import 'package:purefit/features/food_database/domain/food_search.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
 import 'package:purefit/features/food_vision/data/food_vision_repository.dart';
+import 'package:purefit/features/food_vision/data/on_device_food_detector.dart';
 import 'package:purefit/features/food_vision/domain/food_detection.dart';
+import 'package:purefit/features/food_vision/domain/on_device_detection.dart';
 
-/// Foto makanan → deteksi AI → koreksi porsi → simpan ke catatan.
+/// Foto makanan → deteksi (di perangkat, atau AI di server) → koreksi porsi
+/// → simpan ke catatan.
+///
+/// Makanan umum dikenali langsung di perangkat (model D-FINE, tanpa internet).
+/// Jika model ragu atau melihat hidangan campuran, foto dianalisis AI di
+/// server (Claude) yang juga memperkirakan porsi; pengguna juga bisa memintanya.
 class FoodPhotoScreen extends ConsumerStatefulWidget {
   final String mealType;
 
@@ -26,14 +33,17 @@ class FoodPhotoScreen extends ConsumerStatefulWidget {
 
 enum _Phase { pick, analyzing, result, error }
 
+/// Asal hasil yang sedang ditampilkan.
+enum _Source { onDevice, ai }
+
 class _ItemState {
   final DetectedFood item;
   final FoodItem? match;
   bool selected = true;
-  bool useMatch = false;
+  bool useMatch;
   double grams;
 
-  _ItemState(this.item, this.match) : grams = item.estimatedGrams;
+  _ItemState(this.item, this.match, {this.useMatch = false}) : grams = item.estimatedGrams;
 
   NutritionValues get nutrition =>
       useMatch && match != null ? match!.nutritionFor(grams) : item.nutritionFor(grams);
@@ -47,8 +57,13 @@ class _FoodPhotoScreenState extends ConsumerState<FoodPhotoScreen> {
   Uint8List? _image;
   String _mediaType = 'image/jpeg';
   FoodDetection? _detection;
+  _Source _source = _Source.ai;
   List<_ItemState> _items = const [];
   String? _error;
+
+  static final Map<String, FoodItem> _foodsById = {
+    for (final food in indonesianFoods) food.id: food,
+  };
 
   @override
   void dispose() {
@@ -91,19 +106,81 @@ class _FoodPhotoScreenState extends ConsumerState<FoodPhotoScreen> {
     }
   }
 
+  /// Deteksi di perangkat dulu; AI di server jika perlu.
   Future<void> _analyze() async {
     final image = _image;
-    final repository = ref.read(foodVisionRepositoryProvider);
     if (image == null) return;
-    if (repository == null) {
-      setState(() {
-        _phase = _Phase.error;
-        _error = ref.read(demoModeProvider)
-            ? 'Foto makanan dianalisis oleh AI di server, jadi belum tersedia di Mode Demo.'
-            : 'Server belum terhubung. Coba lagi nanti.';
-      });
+    // Catatan untuk AI (mis. "nasinya setengah porsi") hanya dipahami AI di
+    // server, jadi langsung ke sana jika tersedia.
+    if (_noteController.text.trim().isNotEmpty &&
+        ref.read(foodVisionRepositoryProvider) != null) {
+      await _analyzeWithAi();
       return;
     }
+    setState(() {
+      _phase = _Phase.analyzing;
+      _error = null;
+    });
+
+    final onDevice = await _detectOnDevice(image);
+    if (!mounted) return;
+    if (onDevice != null && !onDevice.needsFullAnalysis) {
+      _showOnDevice(onDevice);
+      return;
+    }
+
+    if (ref.read(foodVisionRepositoryProvider) != null) {
+      await _analyzeWithAi();
+      return;
+    }
+    // Tanpa server (Mode Demo / belum terhubung): tampilkan yang dikenali saja.
+    if (onDevice != null && onDevice.items.isNotEmpty) {
+      _showOnDevice(onDevice);
+      return;
+    }
+    setState(() {
+      _phase = _Phase.error;
+      final reason = onDevice == null
+          ? 'Pengenal makanan di perangkat belum tersedia di sini.'
+          : onDevice.mixedDishes.isNotEmpty
+              ? '${onDevice.mixedDishes.join(', ')} perlu dirinci oleh AI di server.'
+              : 'Makanan di foto ini belum dikenali di perangkat.';
+      _error = ref.read(demoModeProvider)
+          ? '$reason Analisis AI lengkap belum tersedia di Mode Demo.'
+          : '$reason Server belum terhubung, coba lagi nanti.';
+    });
+  }
+
+  /// Null jika model di perangkat tidak tersedia atau gagal.
+  Future<OnDeviceDetection?> _detectOnDevice(Uint8List image) async {
+    final detector = ref.read(onDeviceFoodDetectorProvider);
+    if (detector == null) return null;
+    try {
+      return await detector.detect(image);
+    } catch (error) {
+      debugPrint('Deteksi di perangkat gagal: $error');
+      return null;
+    }
+  }
+
+  void _showOnDevice(OnDeviceDetection result) {
+    final detection = result.toFoodDetection();
+    setState(() {
+      _source = _Source.onDevice;
+      _detection = detection;
+      _items = [
+        for (final item in detection.items)
+          _ItemState(item, _foodsById[item.foodId], useMatch: true),
+      ];
+      _phase = _Phase.result;
+    });
+  }
+
+  /// Analisis lengkap oleh AI di server (porsi & rincian lauk).
+  Future<void> _analyzeWithAi() async {
+    final image = _image;
+    final repository = ref.read(foodVisionRepositoryProvider);
+    if (image == null || repository == null) return;
     setState(() {
       _phase = _Phase.analyzing;
       _error = null;
@@ -112,6 +189,7 @@ class _FoodPhotoScreenState extends ConsumerState<FoodPhotoScreen> {
       final detection = await repository.analyze(image, _mediaType, note: _noteController.text);
       if (!mounted) return;
       setState(() {
+        _source = _Source.ai;
         _detection = detection;
         _items = [
           for (final item in detection.items)
@@ -289,7 +367,8 @@ class _FoodPhotoScreenState extends ConsumerState<FoodPhotoScreen> {
         const _Tip(icon: Icons.restaurant_rounded, text: 'Sendok atau tangan di foto membantu AI menebak ukuran porsi.'),
         const SizedBox(height: 8),
         Text(
-          'Foto dikirim ke server PureFit untuk dianalisis dan tidak disimpan.',
+          'Makanan umum dikenali langsung di perangkatmu. Jika belum dikenali, foto '
+          'dikirim ke server PureFit untuk dianalisis AI dan tidak disimpan.',
           style: theme.textTheme.bodySmall,
         ),
       ],
@@ -384,7 +463,13 @@ class _FoodPhotoScreenState extends ConsumerState<FoodPhotoScreen> {
                   style: theme.textTheme.titleMedium,
                 ),
               ),
-              const Icon(Icons.auto_awesome_rounded, size: 18, color: AppColors.coach),
+              Icon(
+                _source == _Source.onDevice
+                    ? Icons.offline_bolt_rounded
+                    : Icons.auto_awesome_rounded,
+                size: 18,
+                color: AppColors.coach,
+              ),
             ],
           ),
           if (detection.notes.isNotEmpty) ...[
@@ -400,13 +485,21 @@ class _FoodPhotoScreenState extends ConsumerState<FoodPhotoScreen> {
                 onChanged: () => setState(() {}),
               ),
             ),
+          if (_source == _Source.onDevice) ...[
+            _FullAnalysisCard(
+              onAnalyze: ref.watch(foodVisionRepositoryProvider) == null ? null : _analyzeWithAi,
+            ),
+            const SizedBox(height: 14),
+          ],
           const SizedBox(height: 4),
           Text('Waktu makan', style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),
           MealTypeSelector(value: _mealType, onChanged: (v) => setState(() => _mealType = v)),
           const SizedBox(height: 12),
           Text(
-            'Estimasi AI bisa meleset. Periksa dan sesuaikan porsinya sebelum menyimpan.',
+            _source == _Source.onDevice
+                ? 'Pengenalan otomatis bisa keliru. Periksa makanan dan porsinya sebelum menyimpan.'
+                : 'Estimasi AI bisa meleset. Periksa dan sesuaikan porsinya sebelum menyimpan.',
             style: theme.textTheme.bodySmall,
           ),
         ],
@@ -581,6 +674,56 @@ class _DetectedItemCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Ajakan analisis AI lengkap di bawah hasil deteksi di perangkat.
+class _FullAnalysisCard extends StatelessWidget {
+  /// Null jika server tidak tersedia (misalnya Mode Demo).
+  final VoidCallback? onAnalyze;
+
+  const _FullAnalysisCard({required this.onAnalyze});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: AppColors.coach.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.coach.withValues(alpha: 0.22)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.offline_bolt_rounded, size: 18, color: AppColors.coach),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('Dikenali di perangkat', style: theme.textTheme.titleSmall),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            onAnalyze == null
+                ? 'Porsi memakai ukuran standar. Analisis AI lengkap (porsi & lauk) butuh akun dan internet.'
+                : 'Porsi memakai ukuran standar. Mau porsi dan lauk yang lebih rinci?',
+            style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
+          ),
+          if (onAnalyze != null) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: onAnalyze,
+              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+              label: const Text('Analisis lengkap dengan AI'),
+            ),
+          ],
+        ],
       ),
     );
   }

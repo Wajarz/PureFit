@@ -1,0 +1,18 @@
+{
+  "_comment": "Pemetaan kelas dataset -> id makanan PureFit (lib/features/food_database/data/indonesian_food_data.dart). food_id null = hidangan campuran; aplikasi mengarahkan ke analisis AI lengkap.",
+  "classes": {
+    "Ayam": {"food_id": "ayam_goreng", "label": "Ayam goreng"},
+    "Burger": {"food_id": "burger", "label": "Burger"},
+    "French Fries": {"food_id": "kentang_goreng", "label": "Kentang goreng"},
+    "Gado-gado": {"food_id": "gado_gado", "label": "Gado-gado"},
+    "Ikan": {"food_id": "ikan_kembung_goreng", "label": "Ikan goreng"},
+    "Mie Goreng": {"food_id": "mie_goreng", "label": "Mi goreng"},
+    "Nasi Goreng": {"food_id": "nasi_goreng", "label": "Nasi goreng"},
+    "Nasi Padang": {"food_id": null, "label": "Nasi padang", "mixed_dish": true},
+    "Pizza": {"food_id": "pizza", "label": "Pizza"},
+    "Rawon": {"food_id": "rawon", "label": "Rawon"},
+    "Rendang": {"food_id": "rendang", "label": "Rendang"},
+    "Sate": {"food_id": "sate_ayam", "label": "Sate"},
+    "Soto": {"food_id": "soto_ayam", "label": "Soto"}
+  }
+}

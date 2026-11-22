@@ -45,6 +45,9 @@ dependencies:
   intl: ^0.20.3
   http: ^1.6.0
   image_picker: ^1.2.4
+  # Deteksi makanan di perangkat (model ONNX, lihat ml/food_detector).
+  flutter_onnxruntime: ^1.9.0
+  image: ^4.13.1
   
 
 dev_dependencies:
@@ -71,6 +74,11 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/models/food_detector.onnx
+    - assets/models/food_detector_labels.json
+    - assets/models/THIRD_PARTY_NOTICES.txt
 
   # To add assets to your application, add an assets section, like this:
   # assets:
