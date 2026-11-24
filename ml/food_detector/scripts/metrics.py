@@ -24,6 +24,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import yolo_data  # noqa: E402
+from app_rules import AppRules  # noqa: E402
 from postprocess import Detection  # noqa: E402
 
 
@@ -86,20 +87,24 @@ def coco_map(
 def image_level(
     samples: list[yolo_data.Sample],
     predictions: list[list[Detection]],
-    app_threshold: float,
+    app_threshold: float | AppRules,
 ) -> dict[str, float]:
+    """`app_threshold`: satu threshold untuk semua kelas, atau AppRules (threshold per
+    kelas + aturan hidangan komposit, sama dengan aplikasi)."""
+    rules = app_threshold if isinstance(app_threshold, AppRules) else AppRules(float(app_threshold))
     correct = detected = correct_confident = positives = 0
     negatives = negative_confident = 0
     for sample, dets in zip(samples, predictions):
         truth = {b.cls for b in sample.boxes}
-        confident = [d for d in dets if d.score >= app_threshold]
+        confident = rules.apply(dets)
         if not truth:
             negatives += 1
             if confident:
                 negative_confident += 1
             continue
         positives += 1
-        if dets and dets[0].label in truth:
+        ranked = rules.apply(dets, confident_only=False)
+        if ranked and ranked[0].label in truth:
             correct += 1
         if confident:
             detected += 1
@@ -130,7 +135,7 @@ def source_of(sample: yolo_data.Sample) -> str:
 def image_level_by_source(
     samples: list[yolo_data.Sample],
     predictions: list[list[Detection]],
-    app_threshold: float,
+    app_threshold: float | AppRules,
 ) -> dict[str, dict[str, float]]:
     groups: dict[str, tuple[list, list]] = {}
     for sample, dets in zip(samples, predictions):

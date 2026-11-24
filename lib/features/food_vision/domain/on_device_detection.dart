@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:purefit/features/food_database/domain/food_item.dart';
 import 'package:purefit/features/food_vision/domain/food_detection.dart';
 import 'package:purefit/features/food_vision/domain/food_detector_postprocess.dart';
@@ -59,8 +61,45 @@ class OnDeviceItem {
   });
 }
 
-/// Terjemahkan deteksi mentah: ambil yang yakin (≥ threshold model), satu per
-/// kelas, lalu cocokkan ke database makanan PureFit lewat `food_id`.
+/// Porsi luas box [part] yang berada di dalam box [whole].
+double insideFraction(RawDetection part, RawDetection whole) {
+  final ix = math.max(0.0, math.min(part.x1, whole.x1) - math.max(part.x0, whole.x0));
+  final iy = math.max(0.0, math.min(part.y1, whole.y1) - math.max(part.y0, whole.y0));
+  final area = (part.x1 - part.x0) * (part.y1 - part.y0);
+  return area > 0 ? ix * iy / area : 0;
+}
+
+/// Komponen (nasi/telur/tahu/tempe) yang box-nya sebagian besar di dalam hidangan
+/// komposit yang yakin tidak ditampilkan terpisah.
+const componentInsideFraction = 0.6;
+
+/// Deteksi yang dianggap yakin oleh aplikasi, sama dengan
+/// `AppRules.apply` di `ml/food_detector/scripts/app_rules.py`: satu per kelas
+/// (skor menurun), skor ≥ threshold kelasnya, dan komponen (nasi/telur/tahu/tempe)
+/// yang sebagian besar berada di dalam hidangan komposit yang yakin dibuang
+/// (mis. telur di atas nasi goreng tidak menggantikan atau ditambahkan ke hidangannya).
+List<RawDetection> confidentDetections(List<RawDetection> detections, FoodDetectorSpec spec) {
+  final confident = [
+    for (final detection in bestPerLabel(detections))
+      if (detection.label >= 0 &&
+          detection.label < spec.numClasses &&
+          detection.score >= spec.thresholdFor(detection.label))
+        detection,
+  ];
+  final composites = [
+    for (final detection in confident)
+      if (spec.classes[detection.label].composite) detection,
+  ];
+  return [
+    for (final detection in confident)
+      if (!(spec.classes[detection.label].component &&
+          composites.any((dish) => insideFraction(detection, dish) >= componentInsideFraction)))
+        detection,
+  ];
+}
+
+/// Terjemahkan deteksi mentah ([confidentDetections]) ke makanan PureFit lewat
+/// `food_id`; hidangan campuran dikumpulkan terpisah untuk analisis AI.
 OnDeviceDetection interpretDetections(
   List<RawDetection> detections,
   FoodDetectorSpec spec,
@@ -68,9 +107,7 @@ OnDeviceDetection interpretDetections(
 ) {
   final items = <OnDeviceItem>[];
   final mixed = <String>[];
-  for (final detection in bestPerLabel(detections)) {
-    if (detection.score < spec.threshold) continue;
-    if (detection.label < 0 || detection.label >= spec.numClasses) continue;
+  for (final detection in confidentDetections(detections, spec)) {
     final cls = spec.classes[detection.label];
     if (cls.mixedDish) {
       mixed.add(cls.label);

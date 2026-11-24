@@ -80,8 +80,8 @@ class OnnxFoodDetector implements FoodDetector {
         boxes: _toDoubles(await boxes.asFlattenedList()),
         numQueries: spec.numQueries,
         numClasses: spec.numClasses,
-        // Ambil sedikit di bawah threshold; penyaringan akhir di interpret.
-        threshold: spec.threshold * 0.5,
+        // Ambil sedikit di bawah threshold terendah; penyaringan akhir di interpret.
+        threshold: spec.minThreshold * 0.5,
         topK: 50,
       );
       return interpretDetections(detections, spec, _foodsById);

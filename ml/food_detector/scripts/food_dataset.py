@@ -70,9 +70,11 @@ def to_pixel_tensor(image: np.ndarray) -> torch.Tensor:
 
 
 class YoloDetectionDataset(Dataset):
-    def __init__(self, samples: list[yolo_data.Sample], train: bool):
+    def __init__(self, samples: list[yolo_data.Sample], train: bool, class_masks: list | None = None):
+        """`class_masks[i]`: tensor (jumlah kelas,) 1 = kelas dilabeli di foto i, 0 = tidak diketahui."""
         self.samples = samples
         self.transform = build_transform(train)
+        self.class_masks = class_masks
 
     def __len__(self) -> int:
         return len(self.samples)
@@ -87,6 +89,8 @@ class YoloDetectionDataset(Dataset):
             "class_labels": torch.tensor(list(out["class_labels"]), dtype=torch.long),
             "boxes": torch.tensor(np.asarray(out["bboxes"], dtype=np.float32).reshape(-1, 4)),
         }
+        if self.class_masks is not None:
+            target["class_mask"] = self.class_masks[index]
         return to_pixel_tensor(out["image"]), target, index
 
 

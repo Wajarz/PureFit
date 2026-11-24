@@ -4,6 +4,7 @@
 
 Menulis:
     postprocess.json   logits/boxes acak + hasil postprocess Python
+    app_rules.json     deteksi acak + spesifikasi kelas + hasil AppRules.apply Python
     preprocess.png     gambar sintetis (gradien + blok warna)
     preprocess.json    statistik tensor Python (resize cv2 seperti training)
 """
@@ -20,7 +21,8 @@ from PIL import Image
 os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from food_dataset import INPUT_SIZE, build_transform  # noqa: E402
-from postprocess import postprocess  # noqa: E402
+from app_rules import AppRules  # noqa: E402
+from postprocess import Detection, postprocess  # noqa: E402
 
 
 def postprocess_fixture(out: Path) -> None:
@@ -47,6 +49,40 @@ def postprocess_fixture(out: Path) -> None:
         "cases": cases,
     }
     (out / "postprocess.json").write_text(json.dumps(data), encoding="utf-8")
+
+
+def app_rules_fixture(out: Path) -> None:
+    """Threshold per kelas + aturan hidangan komposit (sama dengan confidentDetections di Dart)."""
+    rng = np.random.default_rng(11)
+    classes = [
+        {"index": 0, "name": "Nasi Goreng", "composite": True, "threshold": 0.4},
+        {"index": 1, "name": "Soto", "composite": True},
+        {"index": 2, "name": "Ayam"},
+        {"index": 3, "name": "Nasi Putih", "component": True, "threshold": 0.6},
+        {"index": 4, "name": "Telur Ceplok", "component": True},
+        {"index": 5, "name": "Tempe", "component": True, "threshold": 0.3},
+    ]
+    spec = {"threshold": 0.5, "classes": classes}
+    rules = AppRules(0.5, {c["index"]: c["threshold"] for c in classes if "threshold" in c},
+                     frozenset(c["index"] for c in classes if c.get("composite")),
+                     frozenset(c["index"] for c in classes if c.get("component")))
+    cases = []
+    for _ in range(40):
+        dets = []
+        for _ in range(int(rng.integers(1, 9))):
+            x0, y0 = rng.uniform(0, 0.7, size=2)
+            w, h = rng.uniform(0.05, 0.6, size=2)
+            dets.append(Detection(int(rng.integers(0, len(classes))), float(rng.uniform(0.2, 1.0)),
+                                  float(x0), float(y0), float(min(x0 + w, 1)), float(min(y0 + h, 1))))
+        if rng.uniform() < 0.5:  # komponen di dalam hidangan komposit
+            dets.append(Detection(0, float(rng.uniform(0.3, 0.9)), 0.1, 0.1, 0.9, 0.9))
+            dets.append(Detection(int(rng.integers(3, 6)), float(rng.uniform(0.3, 1.0)), 0.3, 0.3, 0.6, 0.6))
+        dets.sort(key=lambda d: -d.score)
+        cases.append({
+            "detections": [d.__dict__ for d in dets],
+            "expected": [d.__dict__ for d in rules.apply(dets)],
+        })
+    (out / "app_rules.json").write_text(json.dumps({"spec": spec, "cases": cases}), encoding="utf-8")
 
 
 def preprocess_fixture(out: Path) -> None:
@@ -80,6 +116,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     postprocess_fixture(out)
     preprocess_fixture(out)
+    app_rules_fixture(out)
     print("fixture ditulis ke", out.resolve())
 
 

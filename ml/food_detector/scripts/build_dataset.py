@@ -47,6 +47,10 @@ NEW_CLASSES = ["Nasi Putih", "Tempe", "Tahu", "Telur Ceplok", "Telur Rebus", "Te
 CLASSES = OLD_CLASSES + NEW_CLASSES
 C = {name: i for i, name in enumerate(CLASSES)}
 DROP = "drop"  # seluruh foto dibuang
+# Sumber yang hanya melabeli sebagian kelas. Foto indofood memperlihatkan nasi/telur/tahu/
+# tempe tanpa label; untuk kelas itu foto indofood tidak boleh dianggap "tidak ada"
+# (train.py menutup loss klasifikasinya). Sumber lain dilabeli lengkap untuk 19 kelas.
+PARTIAL_LABELS = {"indofood": OLD_CLASSES}
 
 LICENSES = {
     "indofood": "MIT (anotasi: github.com/justwriteandtest/indonesian-food-detection-dataset-YOLO-; "
@@ -433,6 +437,7 @@ def main() -> None:
         f"nc: {len(CLASSES)}\nnames: {json.dumps(CLASSES, ensure_ascii=False)}\n", encoding="utf-8")
     manifest = {
         "classes": CLASSES,
+        "partial_labels": {k: v for k, v in PARTIAL_LABELS.items() if k in w.counts},
         "sources": {
             source: {
                 "images": dict(w.counts[source]),

@@ -36,6 +36,21 @@ FoodDetectorSpec _spec({double threshold = 0.5}) => FoodDetectorSpec.fromJson({
 RawDetection _det(int label, double score) =>
     RawDetection(label: label, score: score, x0: 0.1, y0: 0.1, x1: 0.9, y1: 0.9);
 
+/// Kelas dengan threshold per kelas & aturan hidangan komposit.
+FoodDetectorSpec _staplesSpec() => FoodDetectorSpec.fromJson({
+      'version': 'test',
+      'threshold': 0.7,
+      'classes': [
+        {'index': 0, 'name': 'Nasi Goreng', 'label': 'Nasi goreng', 'food_id': 'nasi_goreng', 'composite': true, 'threshold': 0.45},
+        {'index': 1, 'name': 'Telur Ceplok', 'label': 'Telur ceplok', 'food_id': 'telur_ceplok', 'component': true},
+        {'index': 2, 'name': 'Nasi Putih', 'label': 'Nasi putih', 'food_id': 'nasi_putih', 'component': true, 'threshold': 0.55},
+        {'index': 3, 'name': 'Sate', 'label': 'Sate', 'food_id': 'sate_ayam'},
+      ],
+    });
+
+RawDetection _box(int label, double score, double x0, double y0, double x1, double y1) =>
+    RawDetection(label: label, score: score, x0: x0, y0: y0, x1: x1, y1: y1);
+
 void main() {
   group('postprocessDetections (harus sama dengan Python)', () {
     final fixture = _fixture('postprocess.json');
@@ -112,6 +127,90 @@ void main() {
         }),
         throwsFormatException,
       );
+    });
+  });
+
+  group('threshold per kelas', () {
+    test('dibaca dari label; kelas tanpa threshold memakai threshold global', () {
+      final spec = _staplesSpec();
+      expect(spec.threshold, 0.7);
+      expect(spec.thresholdFor(0), 0.45);
+      expect(spec.thresholdFor(1), 0.7);
+      expect(spec.thresholdFor(99), 0.7);
+      expect(spec.minThreshold, 0.45);
+      expect(spec.classes[0].composite, isTrue);
+      expect(spec.classes[1].component, isTrue);
+      expect(spec.classes[3].composite || spec.classes[3].component, isFalse);
+    });
+
+    test('file label lama (tanpa threshold per kelas) tetap terbaca', () {
+      final spec = _spec(threshold: 0.6);
+      expect(spec.thresholdFor(0), 0.6);
+      expect(spec.minThreshold, 0.6);
+      expect(spec.classes.any((c) => c.composite || c.component || c.threshold != null), isFalse);
+    });
+
+    test('skor di bawah threshold global tetap tampil jika threshold kelasnya lebih rendah', () {
+      final result = interpretDetections(
+        [_det(0, 0.5), _det(3, 0.6)],
+        _staplesSpec(),
+        _foodsById,
+      );
+      expect(result.items.map((i) => i.food.id), ['nasi_goreng']);
+    });
+  });
+
+  group('aturan hidangan komposit', () {
+    test('telur di atas nasi goreng yang yakin tidak ditampilkan terpisah', () {
+      final result = interpretDetections(
+        [_box(1, 0.9, 0.4, 0.4, 0.6, 0.6), _box(0, 0.6, 0.1, 0.1, 0.9, 0.9)],
+        _staplesSpec(),
+        _foodsById,
+      );
+      expect(result.items.map((i) => i.food.id), ['nasi_goreng']);
+    });
+
+    test('komponen di luar hidangan, atau hidangan yang tidak yakin → komponen tetap tampil', () {
+      final outside = interpretDetections(
+        [_box(2, 0.9, 0.0, 0.0, 0.3, 0.3), _box(0, 0.8, 0.4, 0.4, 1.0, 1.0)],
+        _staplesSpec(),
+        _foodsById,
+      );
+      expect(outside.items.map((i) => i.food.id), ['nasi_putih', 'nasi_goreng']);
+
+      final unsureDish = interpretDetections(
+        [_box(1, 0.9, 0.4, 0.4, 0.6, 0.6), _box(0, 0.4, 0.1, 0.1, 0.9, 0.9)],
+        _staplesSpec(),
+        _foodsById,
+      );
+      expect(unsureDish.items.map((i) => i.food.id), ['telur_ceplok']);
+    });
+
+    test('sama dengan AppRules Python (fixture)', () {
+      final fixture = _fixture('app_rules.json');
+      final spec = FoodDetectorSpec.fromJson(fixture['spec'] as Map<String, dynamic>);
+      final cases = fixture['cases'] as List;
+      expect(cases, isNotEmpty);
+      for (final raw in cases.cast<Map<String, dynamic>>()) {
+        RawDetection parse(Object? d) {
+          final m = d! as Map<String, dynamic>;
+          return RawDetection(
+            label: (m['label'] as num).toInt(),
+            score: (m['score'] as num).toDouble(),
+            x0: (m['x0'] as num).toDouble(),
+            y0: (m['y0'] as num).toDouble(),
+            x1: (m['x1'] as num).toDouble(),
+            y1: (m['y1'] as num).toDouble(),
+          );
+        }
+
+        final actual = confidentDetections([for (final d in raw['detections'] as List) parse(d)], spec);
+        final expected = [for (final d in raw['expected'] as List) parse(d)];
+        expect(actual.map((d) => d.label), expected.map((d) => d.label));
+        for (var i = 0; i < expected.length; i++) {
+          expect(actual[i].score, closeTo(expected[i].score, 1e-12));
+        }
+      }
     });
   });
 

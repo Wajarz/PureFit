@@ -5,7 +5,9 @@ Contoh (dari folder ml/food_detector):
         --model ustc-community/dfine-small-coco --epochs 36 --out runs/dfine-s
 
 Menambah kelas ke model yang sudah ada (indeks kelas lama tetap sama):
-    .venv/Scripts/python -I scripts/train.py --dataset data/merged         --model ustc-community/dfine-small-coco --init-from runs/dfine-s/best --epochs 18 --out runs/dfine-s-19
+    .venv/Scripts/python -I scripts/train.py --dataset data/merged \
+        --model ustc-community/dfine-small-coco --init-from runs/dfine-s/best \
+        --oversample indofood=2 --epochs 16 --out runs/dfine-s-19
 
 Hasil:
     runs/<nama>/best/         checkpoint terbaik (bobot EMA) format Hugging Face
@@ -45,6 +47,8 @@ def parse_args() -> argparse.Namespace:
                         "Baris kepala klasifikasi untuk kelas yang namanya sama disalin; kelas baru mulai dari nol.")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--epochs", type=int, default=36)
+    p.add_argument("--oversample", action="append", default=[], metavar="SUMBER=K",
+                   help="Ulangi foto train dari sumber ini K kali per epoch (mis. indofood=2)")
     p.add_argument("--batch", type=int, default=8)
     p.add_argument("--lr", type=float, default=1e-4)
     p.add_argument("--backbone-lr", type=float, default=2e-5)
@@ -81,6 +85,70 @@ def param_groups(model, lr: float, backbone_lr: float, weight_decay: float):
          "weight_decay": weight_decay if decay else 0.0}
         for (part, decay), params in groups.items() if params
     ]
+
+
+def install_masked_vfl_loss() -> None:
+    """Loss klasifikasi (varifocal) yang menghormati `class_mask` per foto.
+
+    Sumber yang hanya melabeli sebagian kelas (lihat build_dataset.PARTIAL_LABELS)
+    tidak boleh mengajari model bahwa kelas yang tidak dilabeli = latar. Untuk tiap
+    foto, suku loss (query, kelas) dengan class_mask 0 dibuang. Berlaku untuk output
+    utama, lapisan bantu, encoder, dan denoising (semuanya memakai `targets` yang
+    sama). Tanpa `class_mask` perilakunya sama persis dengan transformers 5.24.
+    """
+    import torch.nn.functional as F
+    from transformers.loss import loss_rt_detr as lr
+
+    original = lr.RTDetrLoss.loss_labels_vfl
+    if getattr(original, "_purefit_masked", False):
+        return
+
+    def loss_labels_vfl(self, outputs, targets, indices, num_boxes, log=True):
+        if not targets or "class_mask" not in targets[0]:
+            return original(self, outputs, targets, indices, num_boxes, log)
+        idx = self._get_source_permutation_idx(indices)
+        src_boxes = outputs["pred_boxes"][idx]
+        target_boxes = torch.cat([t["boxes"][i] for t, (_, i) in zip(targets, indices)], dim=0)
+        ious, _ = lr.box_iou(lr.center_to_corners_format(src_boxes.detach()),
+                             lr.center_to_corners_format(target_boxes))
+        ious = torch.diag(ious)
+        src_logits = outputs["logits"]
+        dtype = src_logits.dtype
+        target_classes_original = torch.cat([t["class_labels"][i] for t, (_, i) in zip(targets, indices)])
+        target_classes = torch.full(src_logits.shape[:2], self.num_classes, dtype=torch.int64,
+                                    device=src_logits.device)
+        target_classes[idx] = target_classes_original
+        target = F.one_hot(target_classes, num_classes=self.num_classes + 1)[..., :-1]
+        target_score_original = torch.zeros_like(target_classes, dtype=dtype)
+        target_score_original[idx] = ious.to(dtype)
+        target_score = target_score_original.unsqueeze(-1) * target
+        pred_score = F.sigmoid(src_logits.detach())
+        weight = (self.alpha * pred_score.pow(self.gamma) * (1 - target) + target_score).to(dtype)
+        loss = F.binary_cross_entropy_with_logits(src_logits, target_score, weight=weight, reduction="none")
+        mask = torch.stack([t["class_mask"] for t in targets]).to(device=loss.device, dtype=loss.dtype)
+        loss = loss * mask[:, None, :]
+        loss = loss.mean(1).sum() * src_logits.shape[1] / num_boxes
+        return {"loss_vfl": loss}
+
+    loss_labels_vfl._purefit_masked = True
+    lr.RTDetrLoss.loss_labels_vfl = loss_labels_vfl
+
+
+def class_masks_for(samples, dataset: Path, names: list[str]):
+    """Mask kelas per foto dari <dataset>/sources.json ("partial_labels"); None jika tidak ada."""
+    sources_file = dataset / "sources.json"
+    if not sources_file.exists():
+        return None
+    partial = json.loads(sources_file.read_text(encoding="utf-8")).get("partial_labels") or {}
+    if not partial:
+        return None
+    masks = {}
+    for source, labelled in partial.items():
+        m = torch.zeros(len(names))
+        m[[names.index(n) for n in labelled]] = 1
+        masks[source] = m
+    full = torch.ones(len(names))
+    return [masks.get(metrics.source_of(s), full) for s in samples]
 
 
 @torch.no_grad()
@@ -150,6 +218,15 @@ def main() -> None:
     train_samples = yolo_data.load_split(args.dataset, "train")
     val_samples = yolo_data.load_split(args.dataset, "valid")
     test_samples = yolo_data.load_split(args.dataset, "test")
+    for spec in args.oversample:
+        source, times = spec.split("=")
+        extra = [s for s in train_samples if metrics.source_of(s) == source]
+        train_samples = train_samples + extra * (int(times) - 1)
+    class_masks = class_masks_for(train_samples, args.dataset, names)
+    if class_masks is not None:
+        install_masked_vfl_loss()
+        partial = sum(int(m.sum().item()) < len(names) for m in class_masks)
+        print(f"loss klasifikasi ditutup untuk kelas tak berlabel di {partial} foto train")
     # Foto tanpa label tetap dipakai (contoh negatif), tapi beri tahu.
     print(f"train={len(train_samples)} valid={len(val_samples)} test={len(test_samples)} kelas={names}")
 
@@ -167,7 +244,7 @@ def main() -> None:
     ema = ModelEmaV3(model, decay=0.9995, use_warmup=True)
 
     loader = DataLoader(
-        YoloDetectionDataset(train_samples, train=True),
+        YoloDetectionDataset(train_samples, train=True, class_masks=class_masks),
         batch_size=args.batch, shuffle=True, drop_last=True,
         num_workers=args.workers, persistent_workers=args.workers > 0,
         pin_memory=True, collate_fn=collate,

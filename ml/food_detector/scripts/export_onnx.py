@@ -217,6 +217,8 @@ def main() -> None:
                 "label": class_map[name]["label"],
                 "food_id": class_map[name]["food_id"],
                 "mixed_dish": bool(class_map[name].get("mixed_dish", False)),
+                "composite": bool(class_map[name].get("composite", False)),
+                "component": bool(class_map[name].get("component", False)),
             }
             for i, name in enumerate(names)
         ],

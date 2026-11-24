@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from app_rules import AppRules  # noqa: E402  (hanya numpy)
 from postprocess import postprocess  # noqa: E402
 
 SPLITS = ("valid", "test")
@@ -44,20 +45,29 @@ def dump(dataset: Path, out: Path) -> None:
     print("disimpan", out, {k: v.shape for k, v in arrays.items()})
 
 
-def evaluate(model: str, inputs: Path, threshold: float) -> None:
+def evaluate(model: str, inputs: Path, threshold: float, labels: Path | None = None) -> None:
+    """Dengan --labels: aturan aplikasi (threshold per kelas + komposit) di threshold
+    yang dipakai; baris sweep lain memakai satu threshold untuk semua kelas."""
     import onnxruntime as ort
 
     session = ort.InferenceSession(model, providers=["CPUExecutionProvider"])
     data = np.load(inputs)
     truths = json.loads(str(data["truths"]))
+    base = AppRules.from_labels(labels) if labels else AppRules(threshold)
     for split in SPLITS:
         images = data[f"img_{split}"]
-        tops = []
+        all_dets = []
         for i in range(len(images)):
             pixels = images[i].transpose(2, 0, 1)[None].astype(np.float32) / 255.0
             logits, boxes = session.run(["logits", "pred_boxes"], {"pixel_values": pixels})
-            dets = postprocess(logits[0], boxes[0], threshold=0.0, top_k=1)
-            tops.append((dets[0].label, dets[0].score))
+            all_dets.append(postprocess(logits[0], boxes[0], threshold=0.01))
+        if labels:
+            app_row(split, all_dets, truths[split], base)
+        tops = []
+        for dets in all_dets:
+            ranked = base.with_thresholds(1.1).apply(dets, confident_only=False)
+            top = ranked[0] if ranked else dets[0]
+            tops.append((top.label, top.score))
         positives = [(top, truth) for top, truth in zip(tops, truths[split]) if truth]
         negatives = [top for top, truth in zip(tops, truths[split]) if not truth]
         n = max(len(positives), 1)
@@ -73,17 +83,34 @@ def evaluate(model: str, inputs: Path, threshold: float) -> None:
                   f"precision={right / max(len(confident), 1):.3f}{neg_text}{mark}")
 
 
+def app_row(split: str, all_dets, truths, rules: AppRules) -> None:
+    positives = negatives = right = shown = neg_shown = 0
+    for dets, truth in zip(all_dets, truths):
+        confident = rules.apply(dets)
+        if not truth:
+            negatives += 1
+            neg_shown += bool(confident)
+            continue
+        positives += 1
+        if confident:
+            shown += 1
+            right += confident[0].label in set(truth)
+    print(f"   aturan aplikasi ({split}): coverage={shown / max(positives, 1):.3f} "
+          f"precision={right / max(shown, 1):.3f} negatif_yakin={neg_shown / max(negatives, 1):.3f}")
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("mode", choices=["dump", "eval"])
     p.add_argument("a")
     p.add_argument("b")
     p.add_argument("--threshold", type=float, default=0.5)
+    p.add_argument("--labels", type=Path, help="food_detector_labels.json (aturan aplikasi)")
     args = p.parse_args()
     if args.mode == "dump":
         dump(Path(args.a), Path(args.b))
     else:
-        evaluate(args.a, Path(args.b), args.threshold)
+        evaluate(args.a, Path(args.b), args.threshold, args.labels)
 
 
 if __name__ == "__main__":
