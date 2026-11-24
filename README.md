@@ -28,18 +28,19 @@ npx supabase login
 ```
 
 ```powershell
-npx supabase link --project-ref mwhodzwlierppceoilwe
+npx supabase link --project-ref razejygemethrskkymlz
 ```
 
 ### 1. Database (tabel, RLS, seed makanan)
 
 ```powershell
-npx supabase db push
+npx supabase db push --remote
 ```
 
-Menjalankan `supabase/migrations/`:
+(Supabase CLI 3 menulis ke server lokal kecuali diberi `--remote`.) Menjalankan `supabase/migrations/`:
 - `20261118000000_purefit_core_schema.sql` — `profiles`, `food_items`, `food_logs`, `weight_logs`, `chat_messages`, `ai_usage_logs` + Row Level Security (user hanya bisa akses datanya sendiri) + trigger pembuat profil saat user mendaftar.
 - `20261118000100_seed_food_items.sql` — 151 makanan bawaan. File ini **dibuat otomatis**; kalau data di `lib/features/food_database/data/indonesian_food_data.dart` diubah, jalankan `dart run tool/generate_food_seed.dart` lalu `db push` lagi.
+- `20261124000000_explicit_api_grants.sql` — hak akses tabel untuk user yang login (hanya operasi yang diizinkan RLS; tanpa akses anonim). Wajib: project Supabase baru tidak lagi memberi hak ini otomatis, tanpanya aplikasi mendapat "permission denied".
 
 ### 2. API key Claude (hanya di server, hanya untuk AI Coach)
 
@@ -78,7 +79,7 @@ io.supabase.purefit://login-callback/
 
 **Google Sign-In:**
 1. Google Cloud Console → *APIs & Services → Credentials* → buat **OAuth client ID** tipe *Web application*.
-2. *Authorized redirect URI*: `https://mwhodzwlierppceoilwe.supabase.co/auth/v1/callback`
+2. *Authorized redirect URI*: `https://razejygemethrskkymlz.supabase.co/auth/v1/callback`
 3. Supabase → *Authentication → Providers → Google* → aktifkan, isi Client ID & Client Secret.
 
 Deep link sudah dikonfigurasi di `android/app/src/main/AndroidManifest.xml` dan `ios/Runner/Info.plist` (skema `io.supabase.purefit`).
