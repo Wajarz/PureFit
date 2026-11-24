@@ -1,16 +1,14 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { HttpError } from "./http.ts";
 
-export type AiUsageKind = "chat" | "vision";
+/** Jenis pemakaian AI di server. Hanya chat AI Coach (teks); pengenalan foto
+ * makanan berjalan di perangkat (model D-FINE), tidak memakai AI di server. */
+export type AiUsageKind = "chat";
 
 /** Batas default per jam; bisa diubah lewat Supabase secrets. */
-export function hourlyLimit(kind: AiUsageKind): number {
-  const envName = kind === "chat"
-    ? "AI_CHAT_HOURLY_LIMIT"
-    : "AI_VISION_HOURLY_LIMIT";
-  const fallback = kind === "chat" ? 30 : 15;
-  const value = Number(Deno.env.get(envName));
-  return Number.isFinite(value) && value > 0 ? value : fallback;
+export function hourlyLimit(_kind: AiUsageKind): number {
+  const value = Number(Deno.env.get("AI_CHAT_HOURLY_LIMIT"));
+  return Number.isFinite(value) && value > 0 ? value : 30;
 }
 
 /**

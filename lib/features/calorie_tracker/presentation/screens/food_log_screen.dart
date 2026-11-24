@@ -349,7 +349,7 @@ class _MealSection extends StatelessWidget {
                               if (entry.source == 'ai_photo')
                                 Padding(
                                   padding: const EdgeInsets.only(right: 4),
-                                  child: Icon(Icons.auto_awesome_rounded,
+                                  child: Icon(Icons.photo_camera_outlined,
                                       size: 14, color: AppColors.coach),
                                 ),
                               Flexible(

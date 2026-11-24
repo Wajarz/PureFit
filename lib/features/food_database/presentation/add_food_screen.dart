@@ -232,7 +232,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                 child: _ActionCard(
                   icon: Icons.photo_camera_rounded,
                   title: 'Foto makanan',
-                  subtitle: 'Deteksi otomatis AI',
+                  subtitle: 'Dikenali langsung di HP',
                   gradient: AppColors.coachGradient,
                   onTap: _openPhoto,
                 ),

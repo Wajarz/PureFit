@@ -8,6 +8,7 @@ import 'package:purefit/features/ai_coach/domain/offline_coach.dart';
 import 'package:purefit/features/ai_coach/presentation/chat_provider.dart';
 import 'package:purefit/features/ai_coach/presentation/widgets/formatted_message.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
+import 'package:purefit/features/food_database/domain/food_item.dart';
 import 'package:purefit/features/food_vision/domain/food_detection.dart';
 
 import '../../helpers/fakes.dart';
@@ -122,41 +123,25 @@ void main() {
   });
 
   group('FoodDetection', () {
-    test('parse hasil vision dan skala porsi', () {
-      final detection = FoodDetection.fromJson({
-        'is_food': true,
-        'notes': 'Porsi diperkirakan dari ukuran piring.',
-        'items': [
-          {
-            'name': 'Nasi putih',
-            'portion_description': '1 centong',
-            'estimated_grams': 150,
-            'calories': 270,
-            'protein_g': 4.5,
-            'carbs_g': 60,
-            'fat_g': 0.5,
-            'confidence': 'tinggi',
-          },
-          {
-            'name': '',
-            'estimated_grams': -5,
-            'calories': 'abc',
-            'confidence': 'pasti',
-          },
-        ],
-      });
-      expect(detection.isFood, isTrue);
-      expect(detection.items.length, 2);
-      expect(detection.items.first.nutritionFor(75).calories, closeTo(135, 0.01));
-      expect(detection.items[1].name, 'Makanan');
-      expect(detection.items[1].estimatedGrams, 100);
-      expect(detection.items[1].confidence, 'sedang');
+    const nasi = DetectedFood(
+      name: 'Nasi putih',
+      portionDescription: '1 porsi',
+      estimatedGrams: 150,
+      nutrition: NutritionValues(calories: 270, protein: 4.5, carbs: 60, fat: 0.5),
+      confidence: 'tinggi',
+      foodId: 'nasi_putih',
+    );
+
+    test('porsi diubah → gizi ikut berubah', () {
+      expect(nasi.nutritionFor(75).calories, closeTo(135, 0.01));
+      const detection = FoodDetection(isFood: true, items: [nasi], notes: '');
       expect(detection.total.calories, closeTo(270, 0.01));
     });
 
-    test('bukan makanan jika daftar kosong', () {
-      final detection = FoodDetection.fromJson({'is_food': true, 'items': [], 'notes': ''});
+    test('tanpa item bukan makanan', () {
+      const detection = FoodDetection(isFood: false, items: [], notes: '');
       expect(detection.isFood, isFalse);
+      expect(detection.total.calories, 0);
     });
   });
 }

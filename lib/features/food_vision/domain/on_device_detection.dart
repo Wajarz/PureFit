@@ -15,11 +15,12 @@ class OnDeviceDetection {
 
   const OnDeviceDetection({required this.items, required this.mixedDishes});
 
-  /// Perlu dianalisis AI lengkap: tidak ada yang dikenali, atau ada hidangan
-  /// campuran yang harus dirinci per komponen.
-  bool get needsFullAnalysis => items.isEmpty || mixedDishes.isNotEmpty;
+  /// Pengguna perlu memilih sendiri dari database makanan: tidak ada yang
+  /// dikenali, atau ada hidangan campuran (mis. nasi padang) yang lauknya
+  /// harus dipilih satu per satu.
+  bool get needsManualPick => items.isEmpty || mixedDishes.isNotEmpty;
 
-  /// Bentuk yang sama dengan hasil AI supaya layar & alur simpan dipakai ulang.
+  /// Bentuk yang dipakai layar foto & alur simpan.
   /// Porsi memakai porsi standar database PureFit.
   FoodDetection toFoodDetection() {
     return FoodDetection(
@@ -37,11 +38,11 @@ class OnDeviceDetection {
       ],
       notes: mixedDishes.isEmpty
           ? 'Dikenali langsung di perangkat. Porsi memakai ukuran standar, sesuaikan sebelum menyimpan.'
-          : 'Terlihat ${mixedDishes.join(', ')}. Gunakan analisis AI lengkap untuk merinci lauknya.',
+          : 'Terlihat ${mixedDishes.join(', ')}. Tambahkan lauknya dari database makanan.',
     );
   }
 
-  /// Skor model → label keyakinan yang sama dengan hasil AI.
+  /// Skor model → label keyakinan yang ditampilkan.
   static String confidenceLabel(double score) {
     if (score >= 0.8) return 'tinggi';
     if (score >= 0.6) return 'sedang';
@@ -99,7 +100,8 @@ List<RawDetection> confidentDetections(List<RawDetection> detections, FoodDetect
 }
 
 /// Terjemahkan deteksi mentah ([confidentDetections]) ke makanan PureFit lewat
-/// `food_id`; hidangan campuran dikumpulkan terpisah untuk analisis AI.
+/// `food_id`; hidangan campuran dikumpulkan terpisah supaya pengguna memilih
+/// lauknya dari database makanan.
 OnDeviceDetection interpretDetections(
   List<RawDetection> detections,
   FoodDetectorSpec spec,

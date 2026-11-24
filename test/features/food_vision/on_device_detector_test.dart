@@ -223,20 +223,20 @@ void main() {
       );
       expect(result.items.map((i) => i.food.id), ['nasi_goreng', 'sate_ayam']);
       expect(result.mixedDishes, isEmpty);
-      expect(result.needsFullAnalysis, isFalse);
+      expect(result.needsManualPick, isFalse);
     });
 
-    test('hidangan campuran → perlu analisis AI lengkap', () {
+    test('hidangan campuran → pilih lauk dari database', () {
       final result = interpretDetections([_det(1, 0.9), _det(0, 0.8)], _spec(), _foodsById);
       expect(result.mixedDishes, ['Nasi padang']);
       expect(result.items, hasLength(1));
-      expect(result.needsFullAnalysis, isTrue);
+      expect(result.needsManualPick, isTrue);
     });
 
-    test('tidak ada yang yakin → perlu analisis AI lengkap', () {
+    test('tidak ada yang yakin → pilih dari database', () {
       final result = interpretDetections([_det(0, 0.4)], _spec(), _foodsById);
       expect(result.items, isEmpty);
-      expect(result.needsFullAnalysis, isTrue);
+      expect(result.needsManualPick, isTrue);
     });
 
     test('toFoodDetection memakai porsi & gizi standar database', () {

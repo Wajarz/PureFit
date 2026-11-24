@@ -1,16 +1,17 @@
 # Detektor makanan di perangkat (D-FINE)
 
 Model computer vision yang mengenali makanan Indonesia **langsung di HP**
-(tanpa internet, tanpa biaya AI per foto). Dipakai di layar *Foto Makanan*
-bersama AI Claude di server:
+(tanpa internet, tanpa biaya per foto). Ini satu-satunya pengenal foto di
+aplikasi: tidak ada model AI di server untuk foto (Claude tidak dipakai untuk
+computer vision). Di layar *Foto Makanan*:
 
-1. Foto diproses model ini dulu (±0,2–2 detik).
-2. Jika makanan dikenali dengan yakin → hasil langsung tampil, porsi & gizi
-   memakai porsi standar database PureFit (TKPI). Pengguna bisa menekan
-   **Analisis lengkap dengan AI** untuk porsi dan rincian lauk.
-3. Jika model ragu, atau melihat hidangan campuran (nasi padang) → foto
-   otomatis dianalisis Claude di server (seperti sebelumnya).
-4. Di Mode Demo / tanpa server, hanya langkah 1–2 yang tersedia.
+1. Foto diproses model ini di perangkat (±0,2–2 detik); foto tidak dikirim ke
+   mana pun.
+2. Makanan yang dikenali dengan yakin langsung tampil; porsi & gizi memakai
+   porsi standar database PureFit (TKPI), pengguna menyesuaikan porsinya.
+3. Jika model ragu, atau melihat hidangan campuran (nasi padang) → layar
+   "Belum dikenali" dengan tombol **Cari di database**: pengguna memilih
+   makanannya dari database makanan PureFit.
 
 ## Model & lisensi
 
@@ -54,7 +55,7 @@ aplikasi.
 
 - 13 kelas lama (indeks 0–12, tidak berubah): Ayam goreng, Burger, Kentang
   goreng, Gado-gado, Ikan goreng, Mi goreng, Nasi goreng, **Nasi padang**
-  (hidangan campuran → selalu ke AI), Pizza, Rawon, Rendang, Sate, Soto.
+  (hidangan campuran → pengguna memilih lauknya dari database), Pizza, Rawon, Rendang, Sate, Soto.
 - 6 kelas baru (indeks 13–18): **Nasi putih**, **Tempe** (→ `tempe_goreng`),
   **Tahu** (→ `tahu_goreng`), **Telur ceplok/goreng**, **Telur rebus**,
   **Telur dadar**.
@@ -65,8 +66,8 @@ jenisnya sebelum menyimpan.
 
 Belum ada: sayur, sambal, telur balado/orak-arik, telur puyuh, dan ratusan
 makanan lain. Makanan di luar daftar sebaiknya tidak ditebak dengan yakin
-(model kini dilatih dengan contoh "makanan lain", lihat Hasil) dan akan
-dianalisis AI di server.
+(model kini dilatih dengan contoh "makanan lain", lihat Hasil); pengguna lalu
+memilihnya dari database makanan.
 
 ## Hasil
 
@@ -139,7 +140,7 @@ valid):
 | `telurdadar_001` (telur dadar) | Rendang 0,57 (salah) | belum dikenali (telur dadar 0,59) | belum dikenali (telur dadar 0,67 < 0,80) |
 | `tahu-goreng_003` (tahu goreng) | Gado-gado 0,83 (salah) | belum dikenali (tahu 0,14) | belum dikenali (tahu tidak masuk 3 teratas) |
 
-"Belum dikenali" = foto diteruskan ke analisis AI (Claude).
+"Belum dikenali" = pengguna memilih makanannya dari database makanan.
 
 ### Kelas baru: split test gabungan
 
@@ -160,7 +161,7 @@ AI walaupun tebakan teratasnya sering benar.
 ### "Makanan lain" & makanan pokok: sebelum vs sesudah
 
 Porsi foto yang **langsung ditebak dengan yakin tetapi salah** (aplikasi
-menampilkan makanan yang salah tanpa bertanya ke AI), split test gabungan
+langsung menampilkan makanan yang salah), split test gabungan
 (`scripts/false_confident.py`):
 
 | Kelompok foto | Model lama (t=0,5) | **Model sekarang** |
@@ -187,7 +188,7 @@ piring putih; sumber & gaya foto ini tidak ada di data training):
 
 Artinya: nasi putih dikenali dengan baik di foto baru, telur dadar/ceplok
 sebagian; **tempe, tahu, dan telur rebus belum**, tetapi model lebih sering
-ragu (→ AI) daripada salah.
+ragu (→ pilih dari database) daripada salah.
 
 ### Threshold
 
@@ -201,7 +202,7 @@ per kelas terlalu sedikit.
 
 Di `assets/models/food_detector_labels.json`: `threshold` (global, untuk
 hidangan) dan `threshold` per kelas untuk komponen; turunkan untuk lebih jarang
-ke AI, tapi lebih sering salah yakin.
+ke database, tapi lebih sering salah yakin.
 
 Verifikasi ekspor:
 
@@ -298,7 +299,7 @@ Dart agar Python & Dart tetap sama:
   file label, kalau tidak ada threshold global); komponen (`component`: nasi
   putih, tempe, tahu, telur) yang ≥ 60% luasnya di dalam hidangan komposit
   yang yakin (`composite`: nasi goreng, nasi padang, gado-gado, soto, rawon, mi
-  goreng) tidak ditampilkan terpisah. Foto tanpa deteksi yakin → AI di server.
+  goreng) tidak ditampilkan terpisah. Foto tanpa deteksi yakin → pengguna memilih dari database.
   File label lama tanpa threshold per kelas tetap terbaca (threshold global).
 - **Label sebagian (partial labels)**: foto indofood hanya melabeli 13 kelas
   lama, padahal sering memperlihatkan nasi/telur/tahu/tempe. `build_dataset.py`

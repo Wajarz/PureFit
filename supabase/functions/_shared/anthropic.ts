@@ -3,7 +3,7 @@ import { HttpError } from "./http.ts";
 
 export { Anthropic };
 
-/** Model Claude yang dipakai untuk chat dan analisis foto. */
+/** Model Claude yang dipakai untuk chat AI Coach (teks saja; foto makanan dikenali di perangkat). */
 export const CLAUDE_MODEL = "claude-opus-5-5";
 
 /**
