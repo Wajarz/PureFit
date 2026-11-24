@@ -110,7 +110,10 @@ Mi goreng 0,92 (0,90) · Nasi goreng 0,93 (0,98) · Nasi padang 0,93 (0,97) ·
 Pizza 0,98 (0,98) · Rawon 0,94 (0,95) · Rendang 0,95 (0,92) · Sate 0,74 (0,80) ·
 Soto 0,88 (0,94).
 
-**Target kelas lama belum tercapai.** Top-1 91,2% tidak bergantung threshold
+**Target kelas lama belum tercapai; trade-off ini diterima (24-11-2026):**
+sedikit lebih lemah di 13 hidangan lama dibanding model develop, ditukar
+dengan jauh lebih sedikit tebakan yakin yang salah untuk makanan lain dan
+dikenalinya nasi putih/telur. Top-1 91,2% tidak bergantung threshold
 (3 foto kurang dari 93%); sisa kesalahannya kebanyakan hidangan yang memang
 berisi komponen kelas baru dan skornya rendah (gado-gado dengan telur, nasi
 padang dengan nasi) atau kebingungan antar-hidangan lama. Coverage tinggi
