@@ -1,6 +1,6 @@
 {
   "model": "D-FINE small (Apache-2.0), fine-tuned untuk makanan Indonesia (19 kelas), int8 dinamis (MatMul)",
-  "version": "2026.11.24",
+  "version": "2026.11.25",
   "input": {
     "name": "pixel_values",
     "size": 640,
@@ -13,7 +13,7 @@
     "boxes": "pred_boxes",
     "num_queries": 300
   },
-  "threshold": 0.6,
+  "threshold": 0.7,
   "classes": [
     {
       "index": 0,
@@ -140,7 +140,7 @@
       "mixed_dish": false,
       "composite": false,
       "component": true,
-      "threshold": 0.8
+      "threshold": 0.85
     },
     {
       "index": 14,
@@ -150,7 +150,7 @@
       "mixed_dish": false,
       "composite": false,
       "component": true,
-      "threshold": 0.8
+      "threshold": 0.85
     },
     {
       "index": 15,
@@ -160,7 +160,7 @@
       "mixed_dish": false,
       "composite": false,
       "component": true,
-      "threshold": 0.8
+      "threshold": 0.85
     },
     {
       "index": 16,
@@ -170,7 +170,7 @@
       "mixed_dish": false,
       "composite": false,
       "component": true,
-      "threshold": 0.8
+      "threshold": 0.85
     },
     {
       "index": 17,
@@ -180,7 +180,7 @@
       "mixed_dish": false,
       "composite": false,
       "component": true,
-      "threshold": 0.8
+      "threshold": 0.85
     },
     {
       "index": 18,
@@ -190,7 +190,7 @@
       "mixed_dish": false,
       "composite": false,
       "component": true,
-      "threshold": 0.8
+      "threshold": 0.85
     }
   ]
 }

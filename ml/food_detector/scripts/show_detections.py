@@ -33,7 +33,7 @@ def main() -> None:
         dets = detector.detect(image, threshold=0.01)
         shown = rules.apply(dets)
         top3 = best_per_label(dets)[:3]
-        shown_text = ", ".join(f"{names[d.label]} {d.score:.2f}" for d in shown) or "belum dikenali (-> AI)"
+        shown_text = ", ".join(f"{names[d.label]} {d.score:.2f}" for d in shown) or "belum dikenali (-> cari di database)"
         print(f"{image.name}\n   tampil: {shown_text}\n   top-3 : "
               + ", ".join(f"{names[d.label]} {d.score:.2f}" for d in top3))
 

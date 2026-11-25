@@ -24,7 +24,7 @@ computer vision). Di layar *Foto Makanan*:
 | Nasi putih, telur dadar/ceplok/rebus (foto HP) | [FoodBD](https://doi.org/10.17632/xh3ghf3jbg.2) (Mendeley Data) | CC BY 4.0 |
 | Nasi, telur ceplok/rebus + contoh negatif | [Central Asian Food Scenes Dataset](https://github.com/IS2AI/Central_Asian_Food_Scenes_Dataset) (ISSAI) | CC BY 4.0 |
 | Nasi, tempe, tahu, telur (foto satu hidangan) + contoh negatif | [Indonesia Food v1](https://universe.roboflow.com/yolo-obopn/indonesia-food-tjvly/dataset/1) (Roboflow, yolo-obopn), diekspor manual karena perlu login | CC BY 4.0 |
-| Contoh negatif: bakso, pempek | [Indonesian Food Image](https://doi.org/10.17632/vtjd68bmwt.1) (Mendeley Data) | CC BY 4.0 |
+| Nasi goreng, rendang, soto, rawon, sate, gado-gado (box otomatis) + contoh negatif: bakso, pempek | [Indonesian Food Image](https://doi.org/10.17632/vtjd68bmwt.1) (Mendeley Data) | CC BY 4.0 |
 | Contoh negatif: makanan khas Bangka Belitung | [Dataset Makanan Khas Daerah Kep. Bangka Belitung](https://doi.org/10.17632/mxcd27nh33.1) (Mendeley Data) | CC BY 4.0 |
 | Hanya evaluasi (tidak untuk training) | [LeFood-Set](https://doi.org/10.17632/cchsk79jkt.1) (Mendeley Data) | CC BY 4.0 |
 
@@ -71,160 +71,200 @@ memilihnya dari database makanan.
 
 ## Hasil
 
-Model di aplikasi: D-FINE small 19 kelas, dilatih 16 epoch dari checkpoint
-13 kelas sebelumnya (`--init-from`, baris kepala klasifikasi kelas lama
-disalin), foto indofood diambil 2× per epoch (`--oversample indofood=2`), dan
-loss klasifikasi kelas baru **ditutup** untuk foto indofood (lihat Detail
-teknis). Checkpoint terbaik epoch 10, 81 menit di RTX 3050; diekspor ke ONNX
-**int8** (26 MB). Semua angka diukur dengan file ONNX yang sama dengan di
-aplikasi dan dengan aturan aplikasi (`scripts/app_rules.py` =
-`confidentDetections` di Dart): threshold hidangan **0,60**, threshold
-komponen (nasi putih/tempe/tahu/telur) **0,80**, dan komponen di dalam
-hidangan komposit yang yakin tidak ditampilkan terpisah. Threshold dipilih di
-split valid; angka dilaporkan di split test yang tidak dipakai untuk training
-maupun memilih checkpoint/threshold.
+Model di aplikasi (versi 2026.11.25): D-FINE small 19 kelas, resep sama dengan
+versi sebelumnya (2026.11.24): 16 epoch dari checkpoint 13 kelas
+(`--init-from`, baris kepala klasifikasi kelas lama disalin), foto indofood
+diambil 2× per epoch (`--oversample indofood=2`), loss klasifikasi kelas yang
+tidak dilabeli sebuah sumber **ditutup** (lihat Detail teknis). Bedanya hanya
+data: **+1.030 foto train hidangan** dari "Indonesian Food Image" (nasi
+goreng 245, rendang 185, soto/rawon/sate/gado-gado masing-masing 150), dengan
+box otomatis (`scripts/pseudo_label_folders.py`: kelas dari nama folder,
+posisi dari model versi sebelumnya, hanya foto dengan skor box ≥ 0,25; dicek
+visual dengan lembar kontak). Di foto itu hanya hidangan utama yang diberi
+box, jadi lauk/pendamping yang mungkin terlihat (ayam, ikan, sate, nasi,
+telur, tempe, tahu, kentang; untuk rendang juga nasi padang) tidak diberi
+sinyal, sedangkan hidangan mirip lain tetap belajar "bukan ini". Alasannya:
+di versi sebelumnya nasi goreng hanya punya ±80 foto train dan sering hampir
+seri dengan rendang/nasi padang (foto nasi goreng pengguna: 0,38 vs 0,35 vs
+0,30).
+
+Checkpoint terbaik epoch 10, 100 menit di RTX 3050; diekspor ke ONNX **int8**
+(26 MB). Semua angka diukur dengan file ONNX yang sama dengan di aplikasi dan
+dengan aturan aplikasi (`scripts/app_rules.py` = `confidentDetections` di
+Dart): threshold hidangan **0,70**, threshold komponen (nasi putih/tempe/
+tahu/telur) **0,85**, komponen di dalam hidangan komposit yang yakin tidak
+ditampilkan terpisah. Cara memilih threshold: lihat bagian Threshold.
 
 Data gabungan (`data/merged`, dibuat `build_dataset.py`):
 
 | Split | Foto berlabel | Foto "makanan lain" (negatif) |
 |---|---|---|
-| train | 2.361 (indofood 1.000, FoodBD 537, MBG 333, CAFSD 300, Indonesia Food 191) | 830 |
-| valid | 349 | 180 |
-| test | 328 (indofood 125, FoodBD 78, Indonesia Food 70, CAFSD 40, MBG 15) | 230 |
+| train | 3.391 (indofood 1.000, Indonesian Food Image 1.030, FoodBD 537, MBG 333, CAFSD 300, Indonesia Food 191) | 830 |
+| valid | 583 (+234 Indonesian Food Image) | 180 |
+| test | 539 (328 sama dengan versi sebelumnya + 211 Indonesian Food Image) | 230 (sama) |
 
-Foto valid/test "Indonesia Food" yang hampir identik dengan foto lain di
-train/valid (9 foto) dibuang otomatis.
+Split train/valid/test sumber lama **tidak berubah** (diperiksa per nama
+file). Anti-bocor: foto Indonesian Food Image yang hampir identik (dHash ≤ 4
+bit) dengan foto valid/test mana pun dibuang dari semua split, dan foto
+valid/test-nya yang hampir identik dengan foto train/valid mana pun juga
+dibuang (56 foto).
 
-### Kelas lama (13 kelas): 125 foto test indofood yang sama dengan sebelumnya
+### Sebelum vs sesudah: split test gabungan (539 foto berlabel, 230 negatif)
 
-| Metrik | Model lama 13 kelas (develop, t=0,5) | 19 kelas versi sebelumnya (t=0,75) | **Model sekarang** | Target |
+| Metrik | Versi sebelumnya (0,60 / 0,80) | **Sekarang (0,70 / 0,85)** |
+|---|---|---|
+| Tebakan teratas benar (top-1) | 86,8% | **91,1%** |
+| Foto dianggap yakin (coverage) | 76,1% | **80,1%** |
+| Benar di antara yang yakin | 94,1% | **96,1%** |
+| Langsung salah (berlabel) | 4,5% | **3,2%** |
+| **Makanan lain salah-yakin** (230) | **7,8%** | 11,7% |
+| mAP@50 / mAP@50:95 | 0,764 / 0,681 | **0,787 / 0,697** |
+
+Per hidangan yang ditambah fotonya (top-1 / benar & yakin):
+
+| Hidangan (foto test) | Versi sebelumnya | **Sekarang** |
+|---|---|---|
+| Nasi goreng (45) | 84% / 82% (3× dikira mi goreng) | **100% / 100%** |
+| Rendang (41) | 76% / 63% | **93% / 88%** |
+| Rawon (47) | 89% / 79% | **98% / 96%** |
+| Soto (50) | 92% / 84% | **96% / 96%** |
+| Sate (48) | 96% / 83% | **98% / 94%** |
+| Gado-gado (36) | 83% / 58% | **89% / 81%** |
+
+Sebagian foto test Indonesian Food Image dipilih karena model versi
+sebelumnya sudah menemukan hidangannya (skor ≥ 0,25), jadi tabel di atas
+sedikit menguntungkan model sebelumnya untuk sumber itu. Uji yang
+sebaliknya: **foto "sulit"** = 958 foto folder yang TIDAK dipakai sama sekali
+(skor model sebelumnya < 0,25; `build_dataset.py --idfood-hard`, box = seluruh
+gambar, isinya apa adanya dari web termasuk foto kemasan/kolase):
+
+| Foto sulit | Versi sebelumnya | **Sekarang** |
+|---|---|---|
+| Top-1 (958) | 3,7% | **41,1%** |
+| Foto dianggap yakin | 15,0% | **48,6%** |
+| Benar di antara yang yakin | 0% | **63,9%** |
+| Top-1 nasi goreng (220) / rendang (82) | 1% / 5% | **57% / 30%** |
+
+Harga yang dibayar: **lebih banyak "makanan lain" ditebak dengan yakin**
+(7,8% → 11,7% = 18 → 27 dari 230 foto; kebanyakan dikira gado-gado/soto),
+dipilih sadar demi mengenali nasi goreng dkk. (lihat Threshold):
+
+| Makanan lain (tidak ada di daftar kelas) | Versi sebelumnya | **Sekarang** |
+|---|---|---|
+| bakso & pempek (30) | 13,3% | 16,7% |
+| bakso, capcay, sayur sop, donat, dll. dari Indonesia Food (54) | 5,6% | 9,3% |
+| khas Bangka Belitung (26) | 0,0% | 11,5% |
+| hidangan Asia Tengah (80) | 13,8% | 17,5% |
+| makanan Bangladesh tanpa nasi/telur (40) | 0,0% | 0,0% |
+
+(Model 13 kelas lama di develop: 78,7% dari 230 foto ini salah-yakin.)
+
+### Kelas lama: benchmark lama (125 foto test indofood)
+
+| Metrik | Model lama 13 kelas (develop, t=0,5) | Versi sebelumnya | **Sekarang** | Target |
 |---|---|---|---|---|
-| Tebakan teratas benar (top-1) | 93,6% | 92,0% | **91,2%** | ≥ 93% |
-| Foto dianggap yakin (coverage) | 99,2% | 85,6% | **94,4%** | ≥ ±97% |
-| Benar di antara yang yakin | 94,4% | 95,3% | **93,2%** | ≥ ±94% |
-| mAP@50 / mAP@50:95 | 0,921 / 0,819 | 0,877 / 0,787 | **0,887 / 0,799** | |
-| AP@50 Nasi goreng | 0,98 | 0,84 | **0,93** | ≥ 0,95 |
+| Tebakan teratas benar (top-1) | 93,6% | 91,2% | **89,6%** | ≥ 93% |
+| Foto dianggap yakin (coverage) | 99,2% | 94,4% | **90,4%** | ≥ ±97% |
+| Benar di antara yang yakin | 94,4% | 93,2% | **93,8%** | ≥ ±94% |
+| mAP@50 / mAP@50:95 | 0,921 / 0,819 | 0,887 / 0,799 | **0,885 / 0,797** | |
+| AP@50 Nasi goreng | 0,98 | 0,93 | **0,87** (5 foto) | ≥ 0,95 |
 
-AP@50 per kelas lama, sekarang (lama): Ayam 0,94 (1,00) · Burger 0,87 (0,91) ·
-Kentang goreng 0,69 (0,72) · Gado-gado 0,78 (0,92) · Ikan 1,00 (0,98) ·
-Mi goreng 0,92 (0,90) · Nasi goreng 0,93 (0,98) · Nasi padang 0,93 (0,97) ·
-Pizza 0,98 (0,98) · Rawon 0,94 (0,95) · Rendang 0,95 (0,92) · Sate 0,74 (0,80) ·
-Soto 0,88 (0,94).
+Di benchmark kecil ini model sekarang 2 foto lebih sedikit benar (ayam & ikan
+goreng masing-masing 1 foto) dan sedikit lebih jarang yakin. Target kelas
+lama belum tercapai, sama seperti versi sebelumnya (trade-off diterima
+24-11-2026). AP@50 per kelas lama, sekarang: Ayam 0,93 · Burger 0,88 ·
+Kentang goreng 0,70 · Gado-gado 0,79 · Ikan 0,98 · Mi goreng 0,90 ·
+Nasi goreng 0,87 · Nasi padang 0,93 · Pizza 0,97 · Rawon 0,94 · Rendang 0,91 ·
+Sate 0,80 · Soto 0,90.
 
-**Target kelas lama belum tercapai; trade-off ini diterima (24-11-2026):**
-sedikit lebih lemah di 13 hidangan lama dibanding model develop, ditukar
-dengan jauh lebih sedikit tebakan yakin yang salah untuk makanan lain dan
-dikenalinya nasi putih/telur. Top-1 91,2% tidak bergantung threshold
-(3 foto kurang dari 93%); sisa kesalahannya kebanyakan hidangan yang memang
-berisi komponen kelas baru dan skornya rendah (gado-gado dengan telur, nasi
-padang dengan nasi) atau kebingungan antar-hidangan lama. Coverage tinggi
-model lama datang dari sifatnya yang yakin terhadap hampir semua foto: ia
-juga menebak dengan yakin 78,7% foto "makanan lain". Gambaran di test jika
-threshold hidangan diubah (**hanya ilustrasi**; threshold tetap dipilih di
-valid):
+### Foto demo
 
-| Threshold hidangan (komponen 0,80) | Kelas lama: coverage | Kelas lama: presisi | Makanan lain salah-yakin |
+| Foto | Model lama 13 kelas | Versi sebelumnya | **Sekarang** |
 |---|---|---|---|
-| 0,40 | 98,4% | 92,7% | 15,2% |
-| 0,45 | 97,6% | 92,6% | 13,0% |
-| 0,50 | 96,0% | 93,3% | 11,7% |
-| **0,60 (dipakai)** | **94,4%** | **93,2%** | **7,8%** |
-| 0,70 | 90,4% | 93,8% | 7,0% |
-
-### Empat foto demo
-
-| Foto (split test) | Model lama 13 kelas | 19 kelas versi sebelumnya | **Model sekarang** |
-|---|---|---|---|
-| `Nasi Goreng_043` (nasi goreng + ayam goreng) | Ayam goreng 0,89 + Nasi goreng 0,85 | belum dikenali (Ayam 0,25) | **Ayam goreng 0,78**; nasi goreng hanya 0,23 (dikira nasi putih 0,73, di bawah 0,80) |
-| `nasi_004` (nasi putih) | Nasi goreng 0,62 (salah) | Nasi putih 0,89 | **Nasi putih 0,87** |
-| `telurdadar_001` (telur dadar) | Rendang 0,57 (salah) | belum dikenali (telur dadar 0,59) | belum dikenali (telur dadar 0,67 < 0,80) |
-| `tahu-goreng_003` (tahu goreng) | Gado-gado 0,83 (salah) | belum dikenali (tahu 0,14) | belum dikenali (tahu tidak masuk 3 teratas) |
+| Foto nasi goreng pengguna (nasi goreng, ikan, kerupuk) | – | belum dikenali (Nasi goreng 0,38, Rendang 0,35, Nasi padang 0,30) | **Nasi goreng 0,75** (Rendang 0,48) |
+| Foto pengguna: nasi putih, ikan, telur dadar | – | belum dikenali (nasi putih 0,75 < 0,80) | **Nasi putih 0,90** |
+| `Nasi Goreng_043` (nasi goreng + ayam goreng) | Ayam goreng 0,89 + Nasi goreng 0,85 | Ayam goreng 0,78 | belum dikenali (Ayam goreng 0,54) |
+| `nasi_004` (nasi putih) | Nasi goreng 0,62 (salah) | Nasi putih 0,87 | **Nasi putih 0,91** |
+| `telurdadar_001` (telur dadar) | Rendang 0,57 (salah) | belum dikenali (0,67) | belum dikenali (telur dadar 0,46) |
+| `tahu-goreng_003` (tahu goreng) | Gado-gado 0,83 (salah) | belum dikenali | belum dikenali (tahu 0,39 = tempe 0,39) |
 
 "Belum dikenali" = pengguna memilih makanannya dari database makanan.
 
-### Kelas baru: split test gabungan
+### Kelas baru (komponen): split test gabungan
 
 | Kelas | AP@50 | Foto satu-makanan: top-1 | Benar & yakin |
 |---|---|---|---|
 | Nasi putih (51 foto) | 0,94 | 98% | 96% |
-| Telur dadar (35) | 0,92 | 89% | 60% |
-| Telur ceplok (25) | 0,70 | 80% | 44% |
-| Telur rebus (22) | **0,25** | 59% | 5% |
-| Tempe (6) | 0,57 | 100% | 0% |
-| Tahu (6) | **0,34** | 67% | 0% |
+| Telur dadar (35) | 0,90 | 86% | 51% |
+| Telur ceplok (25) | 0,69 | 80% | 40% |
+| Telur rebus (22) | **0,32** | 68% | 5% |
+| Tempe (6) | 0,78 | 100% | 0% |
+| Tahu (6) | **0,29** | 83% | 0% |
 
-Keseluruhan (328 foto berlabel): top-1 86,9%, mAP@50 0,741, foto yakin
-75,0%, benar di antara yang yakin 93,5%. Komponen butuh skor 0,80, jadi
-tempe, tahu, telur rebus, dan sebagian telur dadar/ceplok masih diteruskan ke
-AI walaupun tebakan teratasnya sering benar.
-
-### "Makanan lain" & makanan pokok: sebelum vs sesudah
-
-Porsi foto yang **langsung ditebak dengan yakin tetapi salah** (aplikasi
-langsung menampilkan makanan yang salah), split test gabungan
-(`scripts/false_confident.py`):
-
-| Kelompok foto | Model lama (t=0,5) | **Model sekarang** |
-|---|---|---|
-| Makanan lain, tidak ada di daftar kelas (230) | 78,7% | **7,8%** |
-| · bakso & pempek (30) | 83,3% | 13,3% |
-| · bakso, capcay, sayur sop, donat, dll. dari Indonesia Food (54) | 81,5% | 5,6% |
-| · khas Bangka Belitung (26) | 88,5% | 0,0% |
-| · hidangan Asia Tengah (80) | 76,2% | 13,8% |
-| · makanan Bangladesh tanpa nasi/telur (40) | 70,0% | 0,0% |
-| Hanya nasi putih/telur/tempe/tahu (151) | 82,1% (nasi putih → "Nasi goreng", "Nasi padang", "Rawon") | **4,6%** (benar & yakin: 57,0%) |
+Komponen butuh skor 0,85, jadi tempe, tahu, telur rebus, dan sebagian telur
+dadar/ceplok masih "belum dikenali" walaupun tebakan teratasnya sering benar.
 
 Uji independen dengan **LeFood-Set** (foto rumah sakit, satu hidangan di
 piring putih; sumber & gaya foto ini tidak ada di data training):
 
-| Foto LeFood | Lama: salah-yakin | Sekarang: benar-yakin | Sekarang: salah-yakin |
-|---|---|---|---|
-| Nasi putih (78) | 97% (60× "Nasi goreng") | **99%** | 0% |
-| Telur mata sapi (20) | 35% | 35% | 0% |
-| Telur bumbu bali (21) | 38% | 0% | 0% |
-| Tempe goreng/bacem (34) | 82% | 0% | 15% |
-| Tahu goreng/bulat/kecap (31) | 58% | 0% | 13% |
-| Sayur, sup, perkedel, kroket, dll. (92) | 60% | – | 9% |
+| Foto LeFood | Versi sebelumnya: benar-yakin / salah-yakin | **Sekarang** |
+|---|---|---|
+| Nasi putih (78) | 99% / 0% | 92% / 0% |
+| Telur mata sapi (20) | 35% / 0% | 15% / 0% |
+| Telur bumbu bali (21) | 0% / 0% | 0% / 0% |
+| Tempe goreng/bacem (34) | 0% / 15% | 0% / 15% |
+| Tahu goreng/bulat/kecap (31) | 0% / 13% | 0% / 3% |
+| Sayur, sup, perkedel, kroket, dll. (92) | – / 9% | – / 10% |
 
-Artinya: nasi putih dikenali dengan baik di foto baru, telur dadar/ceplok
-sebagian; **tempe, tahu, dan telur rebus belum**, tetapi model lebih sering
-ragu (→ pilih dari database) daripada salah.
+Artinya: nasi putih dikenali dengan baik di foto baru, telur sebagian;
+**tempe, tahu, dan telur rebus belum**, tetapi model lebih sering ragu
+(→ pilih dari database) daripada salah.
 
 ### Threshold
 
-Dipilih di split valid dengan aturan aplikasi (`evaluate_onnx.py --per-group`):
-pasangan (threshold hidangan, threshold komponen) dengan coverage valid
-tertinggi yang presisinya ≥ 90% dan porsi foto "makanan lain" yang dianggap
-yakin ≤ 10% → **0,60 / 0,80** (valid: coverage 78,5%, presisi 93,8%, makanan
-lain yakin 9,4%). Threshold per kelas yang dipilih kelas demi kelas sempat
-dicoba, tetapi overfit (presisi valid 96,5% → test 90,9%) karena foto valid
-per kelas terlalu sedikit.
+Prosedur biasa (`evaluate_onnx.py --per-group --max-negative-rate 0.1`,
+dipilih di valid) memberi **0,75 / 0,70** (hidangan / komponen); di test
+hasilnya makanan lain salah-yakin 13,9% dan LeFood negatif 16,3%, lebih buruk
+dari versi sebelumnya. Karena itu threshold dibandingkan di valid, test, dan
+LeFood sekaligus (`exports/` tidak di-commit; tabel di bawah dari test) dan
+**dipilih pemilik produk: 0,70 / 0,85** (25-11-2026), supaya foto nasi goreng
+pengguna (0,748) dikenali. Karena test & LeFood ikut dilihat saat memilih,
+angka test di atas sedikit optimistis.
+
+| Hidangan / komponen | Coverage | Presisi | Makanan lain salah-yakin | LeFood negatif | Foto nasi goreng pengguna |
+|---|---|---|---|---|---|
+| Versi sebelumnya 0,60 / 0,80 | 76,1% | 94,1% | 7,8% | 8,7% | tidak |
+| 0,75 / 0,70 (prosedur biasa) | 82,7% | 96,0% | 13,9% | 16,3% | tidak (0,748) |
+| **0,70 / 0,85 (dipakai)** | **80,1%** | **96,1%** | **11,7%** | **9,8%** | **ya** |
+| 0,80 / 0,85 (lebih ketat) | 76,4% | 97,3% | 9,1% | 7,6% | tidak |
+| 0,85 / 0,85 | 73,7% | 97,7% | 5,7% | 6,5% | tidak |
 
 Di `assets/models/food_detector_labels.json`: `threshold` (global, untuk
-hidangan) dan `threshold` per kelas untuk komponen; turunkan untuk lebih jarang
-ke database, tapi lebih sering salah yakin.
+hidangan) dan `threshold` per kelas untuk komponen; naikkan untuk lebih jarang
+salah yakin, tapi lebih sering pengguna mencari sendiri di database.
 
 Verifikasi ekspor:
 
 - ONNX vs PyTorch (12 foto): semua deteksi ≥ 0,05 cocok, selisih skor
-  ≤ 9,0e-5.
+  ≤ 8,0e-6.
 - ONNX Runtime 1.28 (versi Android/iOS) vs 1.32: model float32 identik
-  (selisih skor 2,0e-5). Skor int8 bergeser ≤ 0,05 (kernel int8 berbeda)
-  tanpa deteksi hilang; dengan aturan aplikasi di test: coverage 74,7% vs
-  75,0%, presisi 93,5% vs 93,5%, top-1 87,2% vs 86,9%, makanan lain yakin
-  9,1% vs 7,8% (3 foto dari 230) (`scripts/eval_on_ort.py --labels`).
-- float32 vs int8 (test, aturan yang sama): top-1 87,2% vs 86,9%, mAP@50
-  0,750 vs 0,741, presisi 94,3% vs 93,5%.
+  (20 foto, selisih skor 2,7e-6). Skor int8 sedikit bergeser (kernel int8
+  berbeda); dengan aturan aplikasi di test: coverage 80,5% vs 80,1%, presisi
+  96,1% vs 96,1%, top-1 91,8% vs 91,1%, makanan lain yakin 12,2% vs 11,7%
+  (1 foto dari 230) (`scripts/eval_on_ort.py --labels`).
+- float32 vs int8 (test, aturan yang sama): top-1 90,5% vs 91,1%, mAP@50
+  0,783 vs 0,787, presisi 96,3% vs 96,1%.
 
 **Batasan penting.** Sebagian besar foto test berasal dari sumber yang sama
-dengan data training. Hasil LeFood di atas menunjukkan foto dari sumber baru
-bisa jauh lebih sulit, terutama untuk tempe, tahu, dan telur rebus. Pengguna
-selalu memeriksa hasil sebelum menyimpan.
+dengan data training, dan box Indonesian Food Image dibuat otomatis (sebagian
+kecil hanya menutupi sebagian hidangan). Foto sulit & LeFood di atas
+menunjukkan foto dari sumber baru bisa jauh lebih sulit. Pengguna selalu
+memeriksa hasil sebelum menyimpan.
 
 ## Menjalankan ulang
 
 Semua perintah dari folder `ml/food_detector`, Python 3.12, GPU NVIDIA
-(training ±45 menit untuk model 13 kelas + ±80 menit untuk 19 kelas di RTX 3050
+(training ±45 menit untuk model 13 kelas + ±100 menit untuk 19 kelas di RTX 3050
 6 GB; CPU bisa, tapi sangat lambat).
 
 ```powershell
@@ -234,21 +274,28 @@ py -3.12 -m venv .venv
 ```
 
 ```powershell
-# 0. Unduh data (±1 GB, tanpa akun; "Indonesia Food" diekspor manual ke data/raw/rf-indofood) lalu gabungkan
+# 0. Unduh data (±1 GB, tanpa akun; "Indonesia Food" diekspor manual ke data/raw/rf-indofood) lalu gabungkan.
+#    data_sources/idfood_boxes.json (box otomatis foto Indonesian Food Image) sudah di-commit; untuk membuatnya ulang
+#    dengan model lain: .venv/Scripts/python -I -X utf8 scripts/pseudo_label_folders.py --model MODEL.int8.onnx --raw data/raw --out data_sources/idfood_boxes.json
 .venv/Scripts/python -I scripts/fetch_sources.py --raw data/raw
 .venv/Scripts/python -I scripts/build_dataset.py --raw data/raw --out data/merged
 .venv/Scripts/python -I scripts/build_dataset.py --raw data/raw --out data/eval-lefood --lefood
+.venv/Scripts/python -I scripts/build_dataset.py --raw data/raw --out data/eval-idfood-hard --idfood-hard data/merged
 # 1. Cek dataset
 .venv/Scripts/python -I scripts/dataset_stats.py data/merged
 # 2a. Model 13 kelas (titik awal; hanya indofood)
 .venv/Scripts/python -I scripts/train.py --dataset data/raw/indofood-yolo --model ustc-community/dfine-small-coco --epochs 36 --out runs/dfine-s
 # 2b. Model 19 kelas, mulai dari 2a (checkpoint terbaik: runs/dfine-s-19/best).
-#     data/merged/sources.json menandai indofood sebagai "partial_labels" -> loss kelas baru ditutup untuk foto indofood
+#     data/merged/sources.json menandai indofood & idfood-* sebagai "partial_labels" -> loss kelas yang tidak dilabeli ditutup
 .venv/Scripts/python -I scripts/train.py --dataset data/merged --model ustc-community/dfine-small-coco --init-from runs/dfine-s/best --oversample indofood=2 --epochs 16 --out runs/dfine-s-19
 # 3. Ekspor ONNX + verifikasi vs PyTorch (+ versi int8)
 .venv/Scripts/python -I -X utf8 scripts/export_onnx.py --checkpoint runs/dfine-s-19/best --dataset data/merged --out exports --int8
 # 4. Evaluasi file ONNX & pilih threshold hidangan/komponen di split valid, laporan di split test (per sumber & per kelas)
 .venv/Scripts/python -I -X utf8 scripts/evaluate_onnx.py --model exports/food_detector.int8.onnx --dataset data/merged --max-negative-rate 0.1 --per-group --labels exports/food_detector_labels.json --out exports/eval_report.json
+#    (versi ini: threshold lalu diubah manual di food_detector_labels.json ke hidangan 0.7 / komponen 0.85, lihat "Threshold";
+#    laporan dengan threshold dari file label: tambahkan --rules exports/food_detector_labels.json tanpa --per-group/--labels)
+#    foto sulit Indonesian Food Image (tidak dipakai training)
+.venv/Scripts/python -I -X utf8 scripts/evaluate_onnx.py --model exports/food_detector.int8.onnx --dataset data/eval-idfood-hard --pick-threshold-on test --report-on test --rules exports/food_detector_labels.json
 #    kelas lama di benchmark lama (125 foto test indofood) dengan threshold yang sama
 .venv/Scripts/python -I -X utf8 scripts/evaluate_onnx.py --model exports/food_detector.int8.onnx --dataset data/raw/indofood-yolo --rules exports/food_detector_labels.json
 # 5. Tebakan salah-yakin sebelum/sesudah (untuk "sebelum": model & file label lama)
@@ -261,8 +308,8 @@ py -3.12 -m venv .venv-ort128
 .venv-ort128/Scripts/python -I scripts/check_ort_compat.py check exports/food_detector.int8.onnx exports/ref.npz
 #    (int8: skor bisa bergeser ±0,04 antar versi sehingga tertulis "BEDA"; pastikan akurasinya sama:)
 .venv/Scripts/python -I scripts/eval_on_ort.py dump data/merged exports/eval_inputs.npz
-.venv-ort128/Scripts/python -I scripts/eval_on_ort.py eval exports/food_detector.int8.onnx exports/eval_inputs.npz --threshold 0.6 --labels exports/food_detector_labels.json
-.venv/Scripts/python -I scripts/eval_on_ort.py eval exports/food_detector.int8.onnx exports/eval_inputs.npz --threshold 0.6 --labels exports/food_detector_labels.json
+.venv-ort128/Scripts/python -I scripts/eval_on_ort.py eval exports/food_detector.int8.onnx exports/eval_inputs.npz --threshold 0.7 --labels exports/food_detector_labels.json
+.venv/Scripts/python -I scripts/eval_on_ort.py eval exports/food_detector.int8.onnx exports/eval_inputs.npz --threshold 0.7 --labels exports/food_detector_labels.json
 #    contoh: apa yang tampil di aplikasi untuk foto tertentu
 .venv/Scripts/python -I -X utf8 scripts/show_detections.py --model exports/food_detector.int8.onnx --labels exports/food_detector_labels.json FOTO.jpg
 # 7. Salin ke aplikasi
@@ -306,6 +353,9 @@ Dart agar Python & Dart tetap sama:
   mencatatnya di `sources.json`, dan `train.py` menutup suku loss klasifikasi
   (varifocal) kelas baru untuk foto itu, di semua keluaran (utama, lapisan
   bantu, encoder, denoising). Tanpa mask, loss identik dengan transformers 5.24.
+  Foto Indonesian Food Image (`idfood-*`) juga memakai mask: semua kelas
+  dilabeli kecuali lauk/pendamping (ayam, ikan, sate, kentang, nasi putih,
+  tempe, tahu, telur; rendang juga nasi padang).
 - **Contoh negatif**: foto tanpa makanan PureFit disimpan dengan file label
   kosong; D-FINE belajar dari situ bahwa tidak ada objek (semua query =
   latar). Metrik top-1/presisi hanya menghitung foto berlabel; foto negatif

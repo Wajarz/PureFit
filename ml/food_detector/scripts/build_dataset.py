@@ -2,6 +2,7 @@
 
     .venv/Scripts/python -I scripts/build_dataset.py --raw data/raw --out data/merged
     .venv/Scripts/python -I scripts/build_dataset.py --raw data/raw --out data/eval-lefood --lefood
+    .venv/Scripts/python -I scripts/build_dataset.py --raw data/raw --out data/eval-idfood-hard --idfood-hard data/merged
 
 Unduh sumbernya dulu dengan scripts/fetch_sources.py. Hasil:
     <out>/data.yaml                 19 kelas; 0-12 = indofood-yolo (indeks TIDAK berubah)
@@ -114,6 +115,23 @@ IDFOOD_NEGATIVES = {
     "pempek": {"take": 96, "skip": {2, 3, 7, 14, 25, 36, 39, 43, 49, 57, 68, 69, 76, 77, 78, 92, 93}},
 }
 BANGKA_NEGATIVES = {"martabak bangka": 30, "otak-otak": 30, "sambelingkung": 30, "bong li piang": 30, "Rusip": 30}
+
+# --- Positif dari "Indonesian Food Image" (foto per folder, box otomatis) ---------
+# Kelas dari nama folder, posisi box dari model sebelumnya (scripts/pseudo_label_folders.py ->
+# data_sources/idfood_boxes.json). Tujuannya variasi foto hidangan yang tadinya sedikit
+# (Nasi Goreng ~80 foto train, Rendang ~75), terutama supaya Nasi Goreng tidak hampir seri
+# dengan Rendang/Nasi Padang. Hanya hidangan utama yang diberi box; lauk/pendamping yang
+# bisa ikut terlihat (ayam, ikan, sate, nasi, telur, tempe, tahu, kentang) tidak diberi
+# sinyal (partial label), sedangkan hidangan lain yang mirip (Rendang, Nasi Padang, ...)
+# tetap belajar "bukan ini".
+IDFOOD_POSITIVES = {"nasi_goreng": 260, "rendang": 240, "soto": 150, "rawon": 150, "sate": 150,
+                    "gado_gado": 150}  # folder -> maks. foto train
+IDFOOD_EVAL_CAP = 40  # maks. foto per folder di valid dan di test
+# Box dengan skor model < 0,25 sering hanya menutupi sebagian hidangan, piring samping, atau
+# foto kemasan (diperiksa di lembar kontak), jadi foto seperti itu tidak dipakai.
+IDFOOD_MIN_SCORE = 0.25
+IDFOOD_COMPANIONS = {"Ayam", "Ikan", "Sate", "French Fries", *NEW_CLASSES}
+IDFOOD_EXTRA_UNLABELED = {"rendang": {"Nasi Padang"}}  # rendang sering disajikan sebagai nasi padang
 
 # --- LeFood-Set (hanya evaluasi; foto satu hidangan, tanpa box) --------------------
 LEFOOD_POSITIVE = {"001": "Nasi Putih", "015": "Telur Ceplok", "028": "Tempe", "029": "Tempe", "025": "Tahu",
@@ -378,6 +396,73 @@ def add_rfindo(w: Writer, raw: Path) -> None:
     print(f"rf-indofood: {dropped} foto valid/test duplikat dibuang")
 
 
+def idfood_source(folder: str) -> str:
+    return "idfood-" + folder.replace("_", "-")
+
+
+def add_idfood_positives(w: Writer, raw: Path) -> None:
+    """Foto hidangan dari "Indonesian Food Image" dengan box otomatis. Dipanggil paling akhir.
+
+    Anti-bocor: foto yang hampir sama dengan foto valid/test mana pun dibuang (semua split),
+    dan foto valid/test baru yang hampir sama dengan foto train/valid mana pun juga dibuang.
+    """
+    boxes_file = ROOT / "data_sources" / "idfood_boxes.json"
+    if not boxes_file.exists():
+        print("PERINGATAN: data_sources/idfood_boxes.json tidak ada (jalankan pseudo_label_folders.py), dilewati")
+        return
+    data = json.loads(boxes_file.read_text(encoding="utf-8"))
+    folders = {f: c for f, c in data["classes"].items() if f in IDFOOD_POSITIVES}
+    boxes = data["boxes"]
+    existing = {split: [dhash(p) for p in (w.out / split / "images").iterdir()] for split in ("train", "valid", "test")}
+    eval_hashes = np.stack(existing["valid"] + existing["test"])
+
+    def near(h: np.ndarray, pool: np.ndarray | list) -> bool:
+        if isinstance(pool, list):
+            if not pool:
+                return False
+            pool = np.stack(pool)
+        return bool((pool != h).sum(1).min() <= DUPLICATE_MAX_BITS)
+
+    candidates: dict[str, list] = collections.defaultdict(list)  # split -> [(folder, name, path, hash, boxes)]
+    for folder, cls_name in folders.items():
+        files = sorted(k for k in boxes if k.startswith(folder + "/") and max(b[4] for b in boxes[k]) >= IDFOOD_MIN_SCORE)
+        random.Random(0).shuffle(files)
+        for key in files:
+            path = raw / "idfood" / key
+            name = f"{folder}_{path.stem}".replace(" ", "-")
+            rows = [(C[cls_name], tuple(b[:4])) for b in boxes[key]]
+            candidates[split_of(name)].append((folder, name, path, dhash(path), rows))
+    dropped = collections.Counter()
+    train_pool = existing["train"] + existing["valid"]
+    taken = collections.Counter()
+    for folder, name, path, h, rows in candidates["train"]:
+        if taken[folder] >= IDFOOD_POSITIVES[folder]:
+            continue
+        if near(h, eval_hashes):
+            dropped["mirip_valid_test"] += 1
+            continue
+        w.add(idfood_source(folder), "train", name, path, rows)
+        train_pool.append(h)
+        taken[folder] += 1
+    train_hashes = np.stack(train_pool)
+    for split in ("valid", "test"):
+        kept: list[np.ndarray] = []
+        for folder, name, path, h, rows in candidates[split]:
+            if taken[(folder, split)] >= IDFOOD_EVAL_CAP:
+                continue
+            if near(h, eval_hashes) or near(h, train_hashes) or near(h, kept):
+                dropped[f"{split}_duplikat"] += 1
+                continue
+            w.add(idfood_source(folder), split, name, path, rows)
+            kept.append(h)
+            taken[(folder, split)] += 1
+        eval_hashes = np.concatenate([eval_hashes, np.stack(kept)]) if kept else eval_hashes
+    for folder, cls_name in folders.items():
+        unlabeled = (IDFOOD_COMPANIONS | IDFOOD_EXTRA_UNLABELED.get(folder, set())) - {cls_name}
+        PARTIAL_LABELS[idfood_source(folder)] = [c for c in CLASSES if c not in unlabeled]
+    print(f"idfood positif: dibuang {dict(dropped)}")
+
+
 def add_folder_negatives(w: Writer, source: str, folder: Path, take: int, skip=frozenset()) -> None:
     files = sorted(p for p in folder.iterdir() if p.suffix.lower() in yolo_data.IMAGE_SUFFIXES)
     random.Random(0).shuffle(files)
@@ -410,17 +495,47 @@ def build_lefood(w: Writer, raw: Path) -> None:
                 w.add("neg-lefood", "test", path.stem, path, [])
 
 
+def build_idfood_hard(w: Writer, raw: Path, merged: Path) -> None:
+    """Set evaluasi "sulit": foto folder idfood yang TIDAK dipakai (model lama tidak yakin, skor < 0,25).
+
+    Tanpa box (box = seluruh gambar), jadi hanya metrik tingkat-foto (jawaban pertama aplikasi
+    benar/salah, yakin/tidak). Foto yang hampir sama dengan foto mana pun di <merged> dibuang.
+    Isinya apa adanya dari web: sebagian foto kemasan, kolase, atau hidangan kecil di pojok.
+    """
+    data = json.loads((ROOT / "data_sources" / "idfood_boxes.json").read_text(encoding="utf-8"))
+    used = {k for k, rows in data["boxes"].items() if max(r[4] for r in rows) >= IDFOOD_MIN_SCORE}
+    seen = np.stack([dhash(p) for split in ("train", "valid", "test") for p in (merged / split / "images").iterdir()])
+    kept: list[np.ndarray] = []
+    for folder, cls_name in data["classes"].items():
+        for path in sorted((raw / "idfood" / folder).iterdir()):
+            if f"{folder}/{path.name}" in used or path.suffix.lower() not in yolo_data.IMAGE_SUFFIXES:
+                continue
+            try:
+                h = dhash(path)
+            except Exception:  # noqa: BLE001 - file rusak dari web scraping
+                continue
+            if (seen != h).sum(1).min() <= DUPLICATE_MAX_BITS or (kept and (np.stack(kept) != h).sum(1).min() <= DUPLICATE_MAX_BITS):
+                continue
+            kept.append(h)
+            w.add(idfood_source(folder), "test", f"{folder}_{path.stem}".replace(" ", "-"), path,
+                  [(C[cls_name], (0.5, 0.5, 1.0, 1.0))])
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--raw", type=Path, default=ROOT / "data" / "raw")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--lefood", action="store_true", help="Buat set evaluasi LeFood saja")
+    p.add_argument("--idfood-hard", type=Path, metavar="MERGED",
+                   help="Buat set evaluasi foto idfood yang tidak dipakai (dedupe terhadap dataset MERGED)")
     args = p.parse_args()
     if args.out.exists():
         shutil.rmtree(args.out)
     w = Writer(args.out)
     if args.lefood:
         build_lefood(w, args.raw)
+    elif args.idfood_hard:
+        build_idfood_hard(w, args.raw, args.idfood_hard)
     else:
         add_indofood(w, args.raw)
         add_mbg(w, args.raw)
@@ -431,6 +546,7 @@ def main() -> None:
         for cls, take in BANGKA_NEGATIVES.items():
             add_folder_negatives(w, "neg-bangka", args.raw / "bangka" / cls, take)
         add_rfindo(w, args.raw)
+        add_idfood_positives(w, args.raw)
 
     (args.out / "data.yaml").write_text(
         "train: ../train/images\nval: ../valid/images\ntest: ../test/images\n\n"
@@ -442,7 +558,7 @@ def main() -> None:
             source: {
                 "images": dict(w.counts[source]),
                 "objects": dict(w.objects[source]),
-                "license": LICENSES[source.removeprefix("neg-")],
+                "license": LICENSES[source.removeprefix("neg-").split("-")[0]],
             }
             for source in sorted(w.counts)
         },

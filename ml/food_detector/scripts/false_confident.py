@@ -11,7 +11,7 @@ Foto dikelompokkan menjadi:
 
 "Salah-yakin" = deteksi teratas >= threshold, tetapi kelasnya tidak ada di
 foto (untuk foto negatif: deteksi yakin apa pun). Inilah kasus yang membuat
-aplikasi langsung menampilkan makanan yang salah tanpa bertanya ke AI.
+aplikasi langsung menampilkan makanan yang salah (user harus mengoreksinya).
 "Benar-yakin" = deteksi teratas >= threshold dan kelasnya ada di foto.
 Foto satu-makanan juga dirangkum per kelas (`kelas/<nama>`).
 Jumlah kelas model dibaca dari keluaran `logits`, jadi model lama (13 kelas)

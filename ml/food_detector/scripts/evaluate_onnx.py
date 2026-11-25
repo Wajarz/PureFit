@@ -18,8 +18,9 @@ Threshold dipilih di split validasi:
   porsi negatif-yakinnya <= --max-negative-rate. (Threshold per kelas yang dipilih
   kelas demi kelas terbukti overfit: sampel valid per kelas terlalu kecil.)
   Ditulis sebagai threshold global = hidangan, threshold per kelas = komponen.
-Foto di bawah threshold diarahkan aplikasi ke analisis AI (Claude), jadi threshold
-tinggi = lebih jarang salah, tapi lebih sering memanggil AI. Angka akhir dilaporkan
+Foto di bawah threshold ditampilkan aplikasi sebagai "belum dikenali" (user memilih dari
+database makanan), jadi threshold tinggi = lebih jarang salah, tapi lebih sering user
+harus mencari sendiri. Angka akhir dilaporkan
 di split test yang tidak dipakai untuk memilih, juga per sumber data (awalan nama
 file, lihat build_dataset.py) dan per kelas.
 """
