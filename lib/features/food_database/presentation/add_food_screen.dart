@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/food_database/data/indonesian_food_data.dart';
@@ -12,7 +11,6 @@ import 'package:purefit/features/food_database/presentation/food_providers.dart'
 import 'package:purefit/features/food_database/presentation/widgets/food_portion_sheet.dart';
 import 'package:purefit/features/food_database/presentation/widgets/manual_food_sheet.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
-import 'package:purefit/features/food_vision/presentation/food_photo_screen.dart';
 
 /// Layar pencarian database makanan untuk mencatat makan.
 class AddFoodScreen extends ConsumerStatefulWidget {
@@ -159,12 +157,6 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     }
   }
 
-  void _openPhoto() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => FoodPhotoScreen(mealType: _mealType)),
-    );
-  }
-
   void _showAdded(String name, String mealType) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -226,27 +218,11 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _ActionCard(
-                  icon: Icons.photo_camera_rounded,
-                  title: 'Foto makanan',
-                  subtitle: 'Dikenali langsung di HP',
-                  gradient: AppColors.coachGradient,
-                  onTap: _openPhoto,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _ActionCard(
-                  icon: Icons.edit_note_rounded,
-                  title: 'Input manual',
-                  subtitle: 'Isi kalori sendiri',
-                  onTap: _manualEntry,
-                ),
-              ),
-            ],
+          _ActionCard(
+            icon: Icons.edit_note_rounded,
+            title: 'Input manual',
+            subtitle: 'Isi kalori sendiri',
+            onTap: _manualEntry,
           ),
           const SizedBox(height: 18),
           if (!hasQuery) ...[
@@ -344,7 +320,6 @@ class _ActionCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
-  final Gradient? gradient;
   final VoidCallback onTap;
 
   const _ActionCard({
@@ -352,22 +327,18 @@ class _ActionCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.gradient,
   });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final onGradient = gradient != null;
-    final foreground = onGradient ? Colors.white : scheme.onSurface;
     return Material(
       color: Colors.transparent,
       child: Ink(
         decoration: BoxDecoration(
-          gradient: gradient,
-          color: onGradient ? null : scheme.surface,
+          color: scheme.surface,
           borderRadius: BorderRadius.circular(20),
-          border: onGradient ? null : Border.all(color: scheme.outlineVariant),
+          border: Border.all(color: scheme.outlineVariant),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
@@ -376,18 +347,18 @@ class _ActionCard extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                Icon(icon, color: onGradient ? Colors.white : scheme.primary, size: 26),
+                Icon(icon, color: scheme.primary, size: 26),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: foreground)),
+                      Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: scheme.onSurface)),
                       Text(
                         subtitle,
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: onGradient ? Colors.white70 : scheme.onSurfaceVariant,
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ],

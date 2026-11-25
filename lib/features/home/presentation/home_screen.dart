@@ -134,12 +134,6 @@ class HomeTab extends ConsumerWidget {
                     onTap: () => FoodLogScreen.openAddFood(context),
                   ),
                   _QuickAction(
-                    icon: Icons.photo_camera_rounded,
-                    label: 'Foto AI',
-                    color: AppColors.coach,
-                    onTap: () => FoodLogScreen.openPhoto(context),
-                  ),
-                  _QuickAction(
                     icon: Icons.monitor_weight_rounded,
                     label: 'Timbang',
                     color: AppColors.weight,

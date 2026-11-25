@@ -1,8 +1,10 @@
 # PureFit
 
-Aplikasi kesehatan untuk masyarakat Indonesia: tracking kalori, database makanan Indonesia, deteksi makanan dari foto (model di perangkat, tanpa server), AI Coach diet & fitness, prediksi berat badan, dan tracking olahraga.
+Aplikasi kesehatan untuk masyarakat Indonesia: tracking kalori, database makanan Indonesia, AI Coach diet & fitness, prediksi berat badan, dan tracking olahraga.
 
-**Stack:** Flutter + Riverpod · Supabase (Auth, PostgreSQL + RLS, Edge Functions) · Claude API untuk chat AI Coach saja (lewat Edge Function, API key tidak pernah ada di aplikasi) · pengenalan foto makanan memakai model D-FINE di perangkat (`ml/food_detector`), bukan Claude.
+**Stack:** Flutter + Riverpod · Supabase (Auth, PostgreSQL + RLS, Edge Functions) · Claude API untuk chat AI Coach saja (lewat Edge Function, API key tidak pernah ada di aplikasi).
+
+> Fitur foto makanan (computer vision) **dihapus** (25-11-2026) dan akan dibangun ulang dari awal. Versi terakhirnya (detektor D-FINE di perangkat, `ml/food_detector`, `lib/features/food_vision`) masih ada di riwayat git, commit `45f8b57`. Catatan makan lama dengan sumber `ai_photo` tetap tampil dengan ikon kamera.
 
 ---
 
@@ -14,7 +16,6 @@ Aplikasi kesehatan untuk masyarakat Indonesia: tracking kalori, database makanan
 | **Onboarding quiz** | 9–10 langkah: persetujuan data kesehatan → nama → jenis kelamin → usia → tinggi & berat → tujuan → target berat & waktu → aktivitas → preferensi/alergi/kondisi → ringkasan (BMI, BMR, TDEE, target kalori, makro). Ada guardrail: laju maks 1 kg/minggu, target berat min. BMI 17,5, kalori min. 1200/1500 kkal. |
 | **Database makanan** | 151 makanan Indonesia bawaan (offline) berbasis TKPI & referensi gizi umum, pencarian toleran ejaan (`nasgor`, `mie/mi`, `indomie`), kategori, porsi/gram, makanan buatan sendiri ("Makananku"), produk kemasan via Open Food Facts, riwayat "Terakhir dicatat". |
 | **AI Coach (Claude)** | Chat streaming, tahu konteks user (profil, target, catatan makan 7 hari, tren berat), riwayat tersimpan, rate limit per user, guardrails (bukan pengganti dokter, batas kalori minimum, deteksi tanda gangguan makan, anti prompt injection). Fallback jawaban offline jika server tidak terjangkau. |
-| **Foto makanan (di perangkat)** | Kamera/galeri → model D-FINE di HP mengenali 19 makanan (13 hidangan + nasi putih, tempe, tahu, telur) tanpa internet → porsi standar database, user mengoreksi porsi (slider) → simpan ke catatan. Belum dikenali (atau nasi padang) → user memilih dari database makanan. Foto tidak pernah dikirim ke server. Detail: `ml/food_detector/README.md`. |
 | **Desain** | Tema Material 3 baru (light/dark), progress ring bergradien, Beranda, Catat Makanan, Profil, AI Coach, dan layar auth didesain ulang. |
 
 ---
@@ -45,7 +46,7 @@ npx supabase db push --remote
 ### 2. API key Claude (hanya di server, hanya untuk AI Coach)
 
 Opsional: tanpa key, AI Coach memakai jawaban offline dan fitur lain tetap jalan.
-Foto makanan tidak memakai Claude. Buat API key di [console.anthropic.com](https://console.anthropic.com), lalu:
+Buat API key di [console.anthropic.com](https://console.anthropic.com), lalu:
 
 ```powershell
 npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-xxxxx
@@ -104,7 +105,7 @@ flutter run --dart-define=SUPABASE_URL=https://xxx.supabase.co --dart-define=SUP
 
 > Constraint SDK di `pubspec.yaml` adalah `^3.12.0` (Flutter 3.44+). Sebelumnya `^3.13.5`, yang membuat `pub get` gagal di Flutter 3.44.
 
-Tanpa Edge Function yang ter-deploy, aplikasi tetap jalan: AI Coach memakai jawaban offline sederhana. Foto makanan selalu dikenali di perangkat (tidak butuh server).
+Tanpa Edge Function yang ter-deploy, aplikasi tetap jalan: AI Coach memakai jawaban offline sederhana.
 
 ---
 
@@ -114,7 +115,7 @@ Tanpa Edge Function yang ter-deploy, aplikasi tetap jalan: AI Coach memakai jawa
 flutter test
 ```
 
-Mencakup: rumus kalori & prediksi berat, integritas database makanan (nilai gizi & konsistensi kalori vs makro), mesin pencarian, parser Open Food Facts, parser SSE streaming, guardrails AI, `ChatNotifier` (streaming, fallback offline, rate limit), detektor makanan di perangkat (pra-proses & post-processing sama dengan Python, threshold per kelas, aturan hidangan komposit), validator auth, aturan onboarding, sinkronisasi catatan makan, dan widget test alur login → onboarding → beranda → logout.
+Mencakup: rumus kalori & prediksi berat, integritas database makanan (nilai gizi & konsistensi kalori vs makro), mesin pencarian, parser Open Food Facts, parser SSE streaming, guardrails AI, `ChatNotifier` (streaming, fallback offline, rate limit), validator auth, aturan onboarding, sinkronisasi catatan makan, dan widget test alur login → onboarding → beranda → logout.
 
 ---
 
@@ -129,7 +130,6 @@ lib/
     profile/       model profil, repository, layar profil
     food_database/ data makanan, pencarian, layar Tambah Makanan
     calorie_tracker/ catatan makan harian, air minum
-    food_vision/   foto makanan → deteksi di perangkat (D-FINE, ONNX)
     ai_coach/      chat streaming, fallback offline
     weight_prediction/, workout_tracker/, meal_plan/, gamification/, home/
 supabase/

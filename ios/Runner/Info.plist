@@ -35,10 +35,6 @@
 			</array>
 		</dict>
 	</array>
-	<key>NSCameraUsageDescription</key>
-	<string>PureFit memakai kamera untuk memotret makanan agar AI bisa memperkirakan kalorinya.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>PureFit membutuhkan akses galeri untuk memilih foto makanan yang ingin dianalisis.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

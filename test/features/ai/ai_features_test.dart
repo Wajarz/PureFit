@@ -8,8 +8,6 @@ import 'package:purefit/features/ai_coach/domain/offline_coach.dart';
 import 'package:purefit/features/ai_coach/presentation/chat_provider.dart';
 import 'package:purefit/features/ai_coach/presentation/widgets/formatted_message.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
-import 'package:purefit/features/food_database/domain/food_item.dart';
-import 'package:purefit/features/food_vision/domain/food_detection.dart';
 
 import '../../helpers/fakes.dart';
 
@@ -119,29 +117,6 @@ void main() {
       final last = container.read(chatProvider).messages.last;
       expect(last.isError, isTrue);
       expect(last.content, contains('Batas 30'));
-    });
-  });
-
-  group('FoodDetection', () {
-    const nasi = DetectedFood(
-      name: 'Nasi putih',
-      portionDescription: '1 porsi',
-      estimatedGrams: 150,
-      nutrition: NutritionValues(calories: 270, protein: 4.5, carbs: 60, fat: 0.5),
-      confidence: 'tinggi',
-      foodId: 'nasi_putih',
-    );
-
-    test('porsi diubah → gizi ikut berubah', () {
-      expect(nasi.nutritionFor(75).calories, closeTo(135, 0.01));
-      const detection = FoodDetection(isFood: true, items: [nasi], notes: '');
-      expect(detection.total.calories, closeTo(270, 0.01));
-    });
-
-    test('tanpa item bukan makanan', () {
-      const detection = FoodDetection(isFood: false, items: [], notes: '');
-      expect(detection.isFood, isFalse);
-      expect(detection.total.calories, 0);
     });
   });
 }

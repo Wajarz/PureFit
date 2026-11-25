@@ -47,3 +47,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Sisa lokal detektor makanan lama (kodenya sudah dihapus dari git): dataset unduhan,
+# hasil training, dan lingkungan Python. Boleh dihapus dari disk.
+ml/food_detector/
