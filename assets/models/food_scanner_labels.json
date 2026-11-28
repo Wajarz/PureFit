@@ -1,0 +1,477 @@
+{
+ "description": "Pemindai makanan PureFit: 62 makanan + piring/mangkuk (skala porsi). Model int8.",
+ "model": "RF-DETR-Seg Small (Apache-2.0), dilatih ulang pada foto makanan; berjalan di perangkat",
+ "input": {
+  "name": "input",
+  "size": 384,
+  "mean": [
+   0.485,
+   0.456,
+   0.406
+  ],
+  "std": [
+   0.229,
+   0.224,
+   0.225
+  ]
+ },
+ "outputs": {
+  "boxes": "dets",
+  "logits": "labels",
+  "masks": "masks",
+  "num_queries": 100,
+  "num_logits": 65,
+  "mask_size": 96
+ },
+ "threshold": 0.75,
+ "min_score": 0.3,
+ "container_score": 0.4,
+ "classes": [
+  {
+   "index": 0,
+   "label": "Nasi putih",
+   "food_id": "nasi_putih",
+   "kind": "food",
+   "ref_ratio": 0.31233
+  },
+  {
+   "index": 1,
+   "label": "Nasi goreng",
+   "food_id": "nasi_goreng",
+   "kind": "food",
+   "ref_ratio": 0.61689
+  },
+  {
+   "index": 2,
+   "label": "Nasi kuning",
+   "food_id": "nasi_kuning",
+   "kind": "food",
+   "ref_ratio": 0.0
+  },
+  {
+   "index": 3,
+   "label": "Nasi padang",
+   "food_id": "nasi_padang",
+   "kind": "food",
+   "ref_ratio": 0.85556
+  },
+  {
+   "index": 4,
+   "label": "Lontong",
+   "food_id": "lontong",
+   "kind": "food",
+   "ref_ratio": 0.0976
+  },
+  {
+   "index": 5,
+   "label": "Bubur ayam",
+   "food_id": "bubur_ayam",
+   "kind": "food",
+   "ref_ratio": 0.55224
+  },
+  {
+   "index": 6,
+   "label": "Mi goreng",
+   "food_id": "mie_goreng",
+   "kind": "food",
+   "ref_ratio": 0.54623
+  },
+  {
+   "index": 7,
+   "label": "Mi ayam",
+   "food_id": "mie_ayam",
+   "kind": "food",
+   "ref_ratio": 0.53483
+  },
+  {
+   "index": 8,
+   "label": "Bihun",
+   "food_id": "bihun",
+   "kind": "food",
+   "ref_ratio": 0.22709
+  },
+  {
+   "index": 9,
+   "label": "Roti",
+   "food_id": "roti_tawar",
+   "kind": "food",
+   "ref_ratio": 0.44333
+  },
+  {
+   "index": 10,
+   "label": "Kentang goreng",
+   "food_id": "kentang_goreng",
+   "kind": "food",
+   "ref_ratio": 0.67
+  },
+  {
+   "index": 11,
+   "label": "Spaghetti",
+   "food_id": "spaghetti",
+   "kind": "food",
+   "ref_ratio": 0.62804
+  },
+  {
+   "index": 12,
+   "label": "Burger",
+   "food_id": "burger",
+   "kind": "food",
+   "ref_ratio": 0.61238
+  },
+  {
+   "index": 13,
+   "label": "Pizza",
+   "food_id": "pizza",
+   "kind": "food",
+   "ref_ratio": 0.68849
+  },
+  {
+   "index": 14,
+   "label": "Ayam goreng",
+   "food_id": "ayam_goreng",
+   "kind": "food",
+   "ref_ratio": 0.19869
+  },
+  {
+   "index": 15,
+   "label": "Ayam bakar",
+   "food_id": "ayam_bakar",
+   "kind": "food",
+   "ref_ratio": 0.17188
+  },
+  {
+   "index": 16,
+   "label": "Opor ayam",
+   "food_id": "opor_ayam",
+   "kind": "food",
+   "ref_ratio": 0.46281
+  },
+  {
+   "index": 17,
+   "label": "Rendang",
+   "food_id": "rendang",
+   "kind": "food",
+   "ref_ratio": 0.25185
+  },
+  {
+   "index": 18,
+   "label": "Steak",
+   "food_id": "steak_sapi",
+   "kind": "food",
+   "ref_ratio": 0.64599
+  },
+  {
+   "index": 19,
+   "label": "Sate",
+   "food_id": "sate_ayam",
+   "kind": "food",
+   "ref_ratio": 0.09486
+  },
+  {
+   "index": 20,
+   "label": "Bakso",
+   "food_id": "bakso",
+   "kind": "food",
+   "ref_ratio": 0.06633
+  },
+  {
+   "index": 21,
+   "label": "Soto",
+   "food_id": "soto_ayam",
+   "kind": "food",
+   "ref_ratio": 0.72147
+  },
+  {
+   "index": 22,
+   "label": "Rawon",
+   "food_id": "rawon",
+   "kind": "food",
+   "ref_ratio": 0.62752
+  },
+  {
+   "index": 23,
+   "label": "Gudeg",
+   "food_id": "gudeg",
+   "kind": "food",
+   "ref_ratio": 0.62463
+  },
+  {
+   "index": 24,
+   "label": "Ikan goreng",
+   "food_id": "ikan_kembung_goreng",
+   "kind": "food",
+   "ref_ratio": 0.43902
+  },
+  {
+   "index": 25,
+   "label": "Ikan bakar",
+   "food_id": "ikan_nila_bakar",
+   "kind": "food",
+   "ref_ratio": 0.52791
+  },
+  {
+   "index": 26,
+   "label": "Udang",
+   "food_id": "udang_goreng_tepung",
+   "kind": "food",
+   "ref_ratio": 0.06804
+  },
+  {
+   "index": 27,
+   "label": "Telur ceplok",
+   "food_id": "telur_ceplok",
+   "kind": "food",
+   "ref_ratio": 0.3433
+  },
+  {
+   "index": 28,
+   "label": "Telur dadar",
+   "food_id": "telur_dadar",
+   "kind": "food",
+   "ref_ratio": 0.19202
+  },
+  {
+   "index": 29,
+   "label": "Telur rebus",
+   "food_id": "telur_rebus",
+   "kind": "food",
+   "ref_ratio": 0.09606
+  },
+  {
+   "index": 30,
+   "label": "Telur balado",
+   "food_id": "telur_balado",
+   "kind": "food",
+   "ref_ratio": 0.076
+  },
+  {
+   "index": 31,
+   "label": "Tempe goreng",
+   "food_id": "tempe_goreng",
+   "kind": "food",
+   "ref_ratio": 0.08081
+  },
+  {
+   "index": 32,
+   "label": "Tempe orek",
+   "food_id": "tempe_orek",
+   "kind": "food",
+   "ref_ratio": 0.0887
+  },
+  {
+   "index": 33,
+   "label": "Tahu goreng",
+   "food_id": "tahu_goreng",
+   "kind": "food",
+   "ref_ratio": 0.08248
+  },
+  {
+   "index": 34,
+   "label": "Perkedel",
+   "food_id": "perkedel",
+   "kind": "food",
+   "ref_ratio": 0.23047
+  },
+  {
+   "index": 35,
+   "label": "Bakwan",
+   "food_id": "bakwan",
+   "kind": "food",
+   "ref_ratio": 0.2456
+  },
+  {
+   "index": 36,
+   "label": "Nugget",
+   "food_id": "nugget_ayam",
+   "kind": "food",
+   "ref_ratio": 0.13734
+  },
+  {
+   "index": 37,
+   "label": "Sosis",
+   "food_id": "sosis_ayam",
+   "kind": "food",
+   "ref_ratio": 0.06669
+  },
+  {
+   "index": 38,
+   "label": "Pempek",
+   "food_id": "pempek",
+   "kind": "food",
+   "ref_ratio": 0.13546
+  },
+  {
+   "index": 39,
+   "label": "Siomay",
+   "food_id": "siomay",
+   "kind": "food",
+   "ref_ratio": 0.07173
+  },
+  {
+   "index": 40,
+   "label": "Batagor",
+   "food_id": "batagor",
+   "kind": "food",
+   "ref_ratio": 0.83136
+  },
+  {
+   "index": 41,
+   "label": "Martabak telur",
+   "food_id": "martabak_telur",
+   "kind": "food",
+   "ref_ratio": 0.17174
+  },
+  {
+   "index": 42,
+   "label": "Martabak manis",
+   "food_id": "martabak_manis",
+   "kind": "food",
+   "ref_ratio": 0.24422
+  },
+  {
+   "index": 43,
+   "label": "Donat",
+   "food_id": "donat",
+   "kind": "food",
+   "ref_ratio": 0.1388
+  },
+  {
+   "index": 44,
+   "label": "Biskuit",
+   "food_id": "biskuit",
+   "kind": "food",
+   "ref_ratio": 0.50483
+  },
+  {
+   "index": 45,
+   "label": "Kerupuk",
+   "food_id": "kerupuk",
+   "kind": "food",
+   "ref_ratio": 0.16444
+  },
+  {
+   "index": 46,
+   "label": "Gado-gado",
+   "food_id": "gado_gado",
+   "kind": "food",
+   "ref_ratio": 0.77358
+  },
+  {
+   "index": 47,
+   "label": "Capcay",
+   "food_id": "capcay",
+   "kind": "food",
+   "ref_ratio": 0.56213
+  },
+  {
+   "index": 48,
+   "label": "Tumis kangkung",
+   "food_id": "tumis_kangkung",
+   "kind": "food",
+   "ref_ratio": 0.55897
+  },
+  {
+   "index": 49,
+   "label": "Terong balado",
+   "food_id": "terong_balado",
+   "kind": "food",
+   "ref_ratio": 0.53728
+  },
+  {
+   "index": 50,
+   "label": "Lalapan",
+   "food_id": "lalapan",
+   "kind": "food",
+   "ref_ratio": 0.08493
+  },
+  {
+   "index": 51,
+   "label": "Brokoli",
+   "food_id": "brokoli_rebus",
+   "kind": "food",
+   "ref_ratio": 0.05169
+  },
+  {
+   "index": 52,
+   "label": "Buncis",
+   "food_id": "tumis_buncis",
+   "kind": "food",
+   "ref_ratio": 0.08415
+  },
+  {
+   "index": 53,
+   "label": "Bayam",
+   "food_id": "sayur_bening",
+   "kind": "food",
+   "ref_ratio": 0.58343
+  },
+  {
+   "index": 54,
+   "label": "Sambal",
+   "food_id": "sambal",
+   "kind": "food",
+   "ref_ratio": 0.50439
+  },
+  {
+   "index": 55,
+   "label": "Apel",
+   "food_id": "apel",
+   "kind": "food",
+   "ref_ratio": 0.26516
+  },
+  {
+   "index": 56,
+   "label": "Pisang",
+   "food_id": "pisang",
+   "kind": "food",
+   "ref_ratio": 0.41128
+  },
+  {
+   "index": 57,
+   "label": "Jeruk",
+   "food_id": "jeruk",
+   "kind": "food",
+   "ref_ratio": 0.0
+  },
+  {
+   "index": 58,
+   "label": "Stroberi",
+   "food_id": "stroberi",
+   "kind": "food",
+   "ref_ratio": 0.0
+  },
+  {
+   "index": 59,
+   "label": "Nanas",
+   "food_id": "nanas",
+   "kind": "food",
+   "ref_ratio": 0.12509
+  },
+  {
+   "index": 60,
+   "label": "Kiwi",
+   "food_id": "kiwi",
+   "kind": "food",
+   "ref_ratio": 0.16781
+  },
+  {
+   "index": 61,
+   "label": "Alpukat",
+   "food_id": "alpukat",
+   "kind": "food",
+   "ref_ratio": 0.03641
+  },
+  {
+   "index": 62,
+   "label": "Piring",
+   "food_id": "",
+   "kind": "plate"
+  },
+  {
+   "index": 63,
+   "label": "Mangkuk",
+   "food_id": "",
+   "kind": "bowl"
+  }
+ ]
+}

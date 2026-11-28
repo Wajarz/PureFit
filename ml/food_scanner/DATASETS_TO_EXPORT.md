@@ -1,0 +1,36 @@
+# Dataset Roboflow yang perlu diekspor (manual, akun Roboflow gratis)
+
+Semua dataset di bawah berlisensi **CC BY 4.0** (wajib atribusi, sudah diurus di
+aplikasi) atau **Public Domain / CC0**. Tidak ada yang AGPL/GPL/non-komersial.
+
+Cara ekspor (sama seperti "Indonesia Food" sebelumnya), untuk tiap tautan:
+
+1. Buka tautannya (versi dataset sudah benar di tautan).
+2. Klik **Download Dataset**.
+3. Format: **YOLOv8** (kalau ada pilihan "YOLOv8 Oriented Bounding Boxes", jangan yang itu).
+4. Pilih **Download zip to computer**, lalu **Continue**.
+5. Simpan semua zip ke satu folder, misalnya `C:\Users\user\Documents\PureFit\roboflow\`
+   (nama file biarkan apa adanya).
+
+Kalau satu dataset gagal/terlalu lama, lewati saja. Urutan = paling penting dulu.
+
+| # | Dataset | Foto | Isi (contoh kelas) | Lisensi |
+|---|---|---|---|---|
+| 1 | [Indonesian Food Detection v2](https://universe.roboflow.com/food-detection-detr/indonesian-food-detection/dataset/2) | 8.956 | nasi goreng, nasi putih, tahu goreng, telur goreng, telur rebus, tempe goreng, burger | CC BY 4.0 |
+| 2 | [CalorEase v1](https://universe.roboflow.com/bangkit-feldj/calorease/dataset/1) | 4.240 | ayam goreng, mie ayam, nasi putih, pempek, rendang, sambal, sate, soto, tahu, tempe | CC0 |
+| 3 | [Indonesian Food (a) v8](https://universe.roboflow.com/a-gsuxa/indonesian-food-cd2d4/dataset/8) | 3.720 | ayam goreng, bakso, capcay, ikan goreng, mie/nasi goreng, nasi putih, pempek, rendang, sate, ... | CC BY 4.0 |
+| 4 | [Food Detection (FONA) v10](https://universe.roboflow.com/fona/food-detection-yvcmw/dataset/10) | 3.581 | ayam bakar/goreng, bakso, bakwan, batagor, bihun, capcay, gado-gado, kerupuk, opor ayam, perkedel, ... | Public Domain |
+| 5 | [Food (USU) v1](https://universe.roboflow.com/universitas-sumatera-utara-h9u4i/food-0yybl/dataset/1) | 3.132 | ayam, bakso, bakwan, batagor, bayam, bihun, capcay, daun singkong, ikan, kerupuk, ... | CC BY 4.0 |
+| 6 | [SnapCal v6](https://universe.roboflow.com/snapcal-4vbih/snapcal-3lsxh/dataset/6) | ±4.800 | puluhan olahan ayam (bacem, bakar, goreng, balado, katsu, ...), acar, ... | CC BY 4.0 |
+| 7 | [Food (hujan rintik) v1](https://universe.roboflow.com/hujan-rintik-makeup-vcz1h/food-5ayb7/dataset/1) | 2.421 | bakso, donat, kentang goreng, nasi putih, nugget, perkedel, rendang, telur balado, ... | CC BY 4.0 |
+| 8 | [indonesian food-2000 v2](https://universe.roboflow.com/binuspat-thesis/indonesian-food-2000/dataset/2) | 2.228 | ayam goreng, nasi putih, sambal, tahu goreng, tempe goreng | CC BY 4.0 |
+| 9 | [Food Detection (NutreecyAi) v2](https://universe.roboflow.com/nutreecyai/food-detection-fwxla/dataset/2) | 1.925 | ayam goreng, bakso, bakwan, bubur ayam, nasi, sambal, sate, ... + **piring, mangkuk** | CC BY 4.0 |
+| 10 | [Indonesian Food (Jenny) v1](https://universe.roboflow.com/jenny-cfchd/indonesian-food-gahjm/dataset/1) | 1.228 | batagor, bubur ayam, cakwe, dadar gulung, klepon, lontong sayur, martabak manis, pecel lele, risol, ... | CC BY 4.0 |
+| 11 | [FOOD (makanan daerah) v2](https://universe.roboflow.com/makanandaerah/food-v66yo/dataset/2) | 1.017 | ayam betutu, ayam taliwang, coto, empal gentong, gudeg, kerak telor, papeda, pempek, rawon, ... | CC BY 4.0 |
+| 12 | [indonesian combination food v13](https://universe.roboflow.com/machinelearning-4tyun/indonesian-combination-food/dataset/13) | ±780 | ayam bakar, bakso, bihun, capcay, kerupuk, lalapan, lontong, ... (piring campuran) | CC BY 4.0 |
+| 13 | [Food Calories v3](https://universe.roboflow.com/object-detection-uhizj/food-calories/dataset/3) | 1.000 | ayam/ikan/mie/nasi goreng, nasi putih, rendang, terong balado, tumis kangkung, ... | Public Domain |
+| 14 | [INDONESIAN FOODS (Bahar) v1](https://universe.roboflow.com/bahar-fqhjo/indonesian-foods-vov87/dataset/1) | 1.167 | dada/paha ayam, nasi, sate, tahu, tempe | CC BY 4.0 |
+
+Lisensi dicek di halaman masing-masing dataset pada 25-11-2026. Foto yang sama
+di beberapa dataset akan dibuang otomatis (dHash), dan foto evaluasi tidak
+akan bocor ke training.

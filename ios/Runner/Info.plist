@@ -35,6 +35,10 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>PureFit memakai kamera untuk memotret makanan; makanan dikenali dan kalorinya dihitung langsung di HP.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>PureFit membutuhkan akses galeri untuk memilih foto makanan yang ingin dipindai.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

@@ -11,6 +11,7 @@ import 'package:purefit/features/food_database/presentation/food_providers.dart'
 import 'package:purefit/features/food_database/presentation/widgets/food_portion_sheet.dart';
 import 'package:purefit/features/food_database/presentation/widgets/manual_food_sheet.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
+import 'package:purefit/features/food_scanner/presentation/food_scan_screen.dart';
 
 /// Layar pencarian database makanan untuk mencatat makan.
 class AddFoodScreen extends ConsumerStatefulWidget {
@@ -218,11 +219,28 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          _ActionCard(
-            icon: Icons.edit_note_rounded,
-            title: 'Input manual',
-            subtitle: 'Isi kalori sendiri',
-            onTap: _manualEntry,
+          Row(
+            children: [
+              Expanded(
+                child: _ActionCard(
+                  icon: Icons.document_scanner_rounded,
+                  title: 'Pindai foto',
+                  subtitle: 'Kalori langsung terhitung',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => FoodScanScreen(mealType: _mealType)),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _ActionCard(
+                  icon: Icons.edit_note_rounded,
+                  title: 'Input manual',
+                  subtitle: 'Isi kalori sendiri',
+                  onTap: _manualEntry,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 18),
           if (!hasQuery) ...[

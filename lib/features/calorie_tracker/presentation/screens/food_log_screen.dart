@@ -7,6 +7,7 @@ import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.
 import 'package:purefit/features/calorie_tracker/presentation/widgets/water_card.dart';
 import 'package:purefit/features/food_database/presentation/add_food_screen.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
+import 'package:purefit/features/food_scanner/presentation/food_scan_screen.dart';
 
 class FoodLogScreen extends ConsumerWidget {
   const FoodLogScreen({super.key});
@@ -21,13 +22,30 @@ class FoodLogScreen extends ConsumerWidget {
     );
   }
 
+  static void openScan(BuildContext context, {String? mealType}) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FoodScanScreen(mealType: mealType ?? MealType.suggestedFor(DateTime.now())),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(trackingProvider);
     final notifier = ref.read(trackingProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Catat Makanan')),
+      appBar: AppBar(
+        title: const Text('Catat Makanan'),
+        actions: [
+          IconButton(
+            tooltip: 'Pindai makanan',
+            onPressed: () => openScan(context),
+            icon: const Icon(Icons.document_scanner_outlined),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: notifier.loadToday,
         child: ListView(

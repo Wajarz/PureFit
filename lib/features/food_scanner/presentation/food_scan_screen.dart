@@ -1,0 +1,808 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/core/widgets/app_widgets.dart';
+import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
+import 'package:purefit/features/food_database/domain/food_item.dart';
+import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
+import 'package:purefit/features/food_scanner/data/food_scanner.dart';
+import 'package:purefit/features/food_scanner/domain/scan_result.dart';
+
+/// Warna outline tiap makanan di foto (berurutan).
+const scanColors = [
+  Color(0xFF12A070),
+  Color(0xFFFF8A5B),
+  Color(0xFF4C8DF6),
+  Color(0xFFE5566B),
+  Color(0xFFF2A93B),
+  Color(0xFF7C5CFA),
+  Color(0xFF00B8C4),
+  Color(0xFFB36AE2),
+];
+
+enum _Phase { pick, scanning, result, empty, error }
+
+/// Pindai makanan: foto → model di HP menandai setiap makanan (outline),
+/// menaksir beratnya dari ukuran di piring, dan langsung menghitung kalori.
+///
+/// Tidak ada pencarian/penambahan makanan manual di layar ini: pengguna
+/// hanya bisa mengganti ke tebakan model berikutnya, menggeser porsi, atau
+/// menghapus item yang salah. Foto tidak pernah dikirim ke server.
+class FoodScanScreen extends ConsumerStatefulWidget {
+  final String mealType;
+
+  /// Untuk test / berbagi foto: langsung pindai foto ini.
+  final Uint8List? initialImage;
+
+  const FoodScanScreen({super.key, required this.mealType, this.initialImage});
+
+  @override
+  ConsumerState<FoodScanScreen> createState() => _FoodScanScreenState();
+}
+
+class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
+  final _picker = ImagePicker();
+  _Phase _phase = _Phase.pick;
+  Uint8List? _image;
+  ScanResult? _result;
+  List<ScanItem> _items = [];
+  late String _mealType = widget.mealType;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialImage;
+    if (initial != null) {
+      _image = initial;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scan());
+    }
+  }
+
+  Future<void> _pick(ImageSource source) async {
+    try {
+      final file = await _picker.pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      setState(() => _image = bytes);
+      await _scan();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _phase = _Phase.error;
+        _error = source == ImageSource.camera
+            ? 'Kamera tidak bisa dibuka. Pastikan izin kamera sudah diberikan.'
+            : 'Foto tidak bisa dibuka. Coba pilih foto lain.';
+      });
+    }
+  }
+
+  Future<void> _scan() async {
+    final image = _image;
+    if (image == null) return;
+    setState(() {
+      _phase = _Phase.scanning;
+      _error = null;
+    });
+    try {
+      final result = await ref.read(foodScannerProvider).scan(image);
+      if (!mounted) return;
+      setState(() {
+        _result = result;
+        _items = List.of(result.items);
+        _phase = result.items.isEmpty ? _Phase.empty : _Phase.result;
+      });
+    } on FoodScannerUnavailable catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _phase = _Phase.error;
+        _error = e.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _phase = _Phase.error;
+        _error = 'Foto ini tidak bisa dipindai. Coba foto lain.';
+      });
+    }
+  }
+
+  void _reset() => setState(() {
+    _phase = _Phase.pick;
+    _image = null;
+    _result = null;
+    _items = [];
+    _error = null;
+  });
+
+  NutritionValues get _total => _items.fold(NutritionValues.zero, (sum, item) => sum + item.nutrition);
+
+  void _save() {
+    if (_items.isEmpty) return;
+    final notifier = ref.read(trackingProvider.notifier);
+    for (final item in _items) {
+      final n = item.nutrition;
+      notifier.addFoodLog(
+        name: item.food.name,
+        calories: n.calories.round(),
+        protein: n.protein.round(),
+        carbs: n.carbs.round(),
+        fat: n.fat.round(),
+        mealType: _mealType,
+        amount: item.grams,
+        unit: item.food.unit,
+        foodItemId: item.food.id,
+        source: 'ai_photo',
+      );
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final count = _items.length;
+    final kcal = _total.calories;
+    Navigator.of(context).pop();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          '$count makanan (${formatThousands(kcal)} kkal) ditambahkan ke ${MealType.byKey(_mealType).label}.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openItem(int index) async {
+    final result = _result;
+    final spec = ref.read(foodScannerProvider).spec;
+    if (result == null) return;
+    final updated = await showModalBottomSheet<_ItemEdit>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _ItemSheet(item: _items[index], color: scanColors[index % scanColors.length]),
+    );
+    if (updated == null || !mounted) return;
+    setState(() {
+      if (updated.remove) {
+        _items.removeAt(index);
+        if (_items.isEmpty) _phase = _Phase.empty;
+        return;
+      }
+      var item = _items[index];
+      if (updated.food != null && updated.food!.id != item.food.id) {
+        item = spec == null
+            ? item.copyWith(food: updated.food, grams: updated.food!.servingSize)
+            : swapFood(item, updated.food!, spec, result.containers);
+      }
+      if (updated.grams != null) item = item.copyWith(grams: updated.grams);
+      _items[index] = item;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Pindai Makanan'),
+        actions: [
+          if (_phase != _Phase.pick && _phase != _Phase.scanning)
+            TextButton.icon(
+              onPressed: _reset,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Foto lain'),
+            ),
+        ],
+      ),
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        child: switch (_phase) {
+          _Phase.pick => _PickView(onPick: _pick),
+          _Phase.scanning => _ScanningView(image: _image!),
+          _Phase.result => _buildResult(context),
+          _Phase.empty => _MessageView(
+            key: const ValueKey('empty'),
+            image: _image,
+            icon: Icons.no_food_outlined,
+            title: 'Tidak ada makanan yang terdeteksi',
+            message: 'Pastikan makanan terlihat jelas dari atas dengan cahaya yang cukup, lalu coba lagi.',
+            onRetry: _reset,
+          ),
+          _Phase.error => _MessageView(
+            key: const ValueKey('error'),
+            image: _image,
+            icon: Icons.error_outline_rounded,
+            title: 'Belum bisa memindai',
+            message: _error ?? 'Terjadi kesalahan.',
+            onRetry: _reset,
+          ),
+        },
+      ),
+      bottomNavigationBar: _phase == _Phase.result ? _buildSaveBar(context) : null,
+    );
+  }
+
+  Widget _buildResult(BuildContext context) {
+    final theme = Theme.of(context);
+    final result = _result!;
+    final total = _total;
+    final anyGuess = _items.any((i) => !i.confident);
+    final anyStandard = _items.any((i) => !i.estimate.fromContainer);
+    return ListView(
+      key: const ValueKey('result'),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        ScanOverlayImage(
+          image: _image!,
+          width: result.imageWidth,
+          height: result.imageHeight,
+          items: _items,
+          onTapItem: _openItem,
+        ),
+        const SizedBox(height: 14),
+        _TotalCard(total: total, count: _items.length),
+        const SizedBox(height: 14),
+        Text('Makanan di foto', style: theme.textTheme.titleSmall),
+        const SizedBox(height: 6),
+        for (var i = 0; i < _items.length; i++)
+          _ItemTile(item: _items[i], color: scanColors[i % scanColors.length], onTap: () => _openItem(i)),
+        const SizedBox(height: 8),
+        Text(
+          [
+            'Berat ditaksir dari ukuran makanan dibanding piring/mangkuknya.',
+            if (anyStandard) 'Item bertanda "porsi standar" tidak punya piring sebagai patokan.',
+            if (anyGuess) 'Item bertanda "perkiraan" kurang pasti: ketuk untuk mengganti tebakan.',
+            'Ketuk makanan untuk mengubah porsi.',
+          ].join(' '),
+          style: theme.textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSaveBar(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MealTypeSelector(value: _mealType, onChanged: (v) => setState(() => _mealType = v)),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _items.isEmpty ? null : _save,
+                icon: const Icon(Icons.check_rounded),
+                label: Text('Simpan · ${formatThousands(_total.calories)} kkal'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Foto + outline berwarna tiap makanan + label nama & kalori.
+class ScanOverlayImage extends StatelessWidget {
+  final Uint8List image;
+  final int width;
+  final int height;
+  final List<ScanItem> items;
+  final ValueChanged<int>? onTapItem;
+
+  const ScanOverlayImage({
+    super.key,
+    required this.image,
+    required this.width,
+    required this.height,
+    required this.items,
+    this.onTapItem,
+  });
+
+  int? _hit(Offset local, Size size) {
+    if (size.isEmpty) return null;
+    int? best;
+    var bestArea = double.infinity;
+    for (var i = 0; i < items.length; i++) {
+      final d = items[i].detection;
+      final x = (local.dx / size.width * d.maskSize).floor().clamp(0, d.maskSize - 1);
+      final y = (local.dy / size.height * d.maskSize).floor().clamp(0, d.maskSize - 1);
+      if (d.mask[y * d.maskSize + x] != 0 && d.area < bestArea) {
+        best = i;
+        bestArea = d.area;
+      }
+    }
+    return best;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final aspect = (width > 0 && height > 0) ? width / height : 1.0;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: AspectRatio(
+        aspectRatio: aspect.clamp(0.5, 2.0),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final size = Size(constraints.maxWidth, constraints.maxHeight);
+            return GestureDetector(
+              onTapUp: onTapItem == null
+                  ? null
+                  : (details) {
+                      final hit = _hit(details.localPosition, size);
+                      if (hit != null) onTapItem!(hit);
+                    },
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.memory(image, fit: BoxFit.fill, gaplessPlayback: true),
+                  CustomPaint(painter: _MaskPainter(items)),
+                  for (var i = 0; i < items.length; i++)
+                    Positioned(
+                      left: (items[i].detection.x0 * size.width).clamp(4.0, size.width - 120),
+                      top: (items[i].detection.y0 * size.height).clamp(4.0, size.height - 28),
+                      child: _Label(item: items[i], color: scanColors[i % scanColors.length]),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _MaskPainter extends CustomPainter {
+  final List<ScanItem> items;
+  _MaskPainter(this.items);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var i = 0; i < items.length; i++) {
+      final d = items[i].detection;
+      final cw = size.width / d.maskSize, ch = size.height / d.maskSize;
+      final fill = Path();
+      for (var y = 0; y < d.maskSize; y++) {
+        var x = 0;
+        while (x < d.maskSize) {
+          if (d.mask[y * d.maskSize + x] == 0) {
+            x++;
+            continue;
+          }
+          final start = x;
+          while (x < d.maskSize && d.mask[y * d.maskSize + x] != 0) {
+            x++;
+          }
+          fill.addRect(Rect.fromLTRB(start * cw, y * ch, x * cw, (y + 1) * ch));
+        }
+      }
+      final color = scanColors[i % scanColors.length];
+      canvas.drawPath(fill, Paint()..color = color.withValues(alpha: 0.38));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MaskPainter old) => old.items != items;
+}
+
+class _Label extends StatelessWidget {
+  final ScanItem item;
+  final Color color;
+  const _Label({required this.item, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
+      child: Text(
+        '${item.food.name.split(' (').first} · ${formatThousands(item.nutrition.calories)} kkal',
+        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
+class _TotalCard extends StatelessWidget {
+  final NutritionValues total;
+  final int count;
+  const _TotalCard({required this.total, required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget macro(String label, double grams, Color color) => Expanded(
+      child: Column(
+        children: [
+          Text('${grams.round()} g', style: theme.textTheme.titleSmall?.copyWith(color: color)),
+          Text(label, style: theme.textTheme.bodySmall),
+        ],
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(gradient: AppColors.brandGradient, borderRadius: BorderRadius.circular(22)),
+      child: Column(
+        children: [
+          Text(
+            '${formatThousands(total.calories)} kkal',
+            style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+          ),
+          Text('$count makanan terdeteksi', style: const TextStyle(color: Colors.white70)),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(14)),
+            child: Row(
+              children: [
+                macro('Protein', total.protein, AppColors.protein),
+                macro('Karbo', total.carbs, AppColors.carbs),
+                macro('Lemak', total.fat, AppColors.fat),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ItemTile extends StatelessWidget {
+  final ScanItem item;
+  final Color color;
+  final VoidCallback onTap;
+  const _ItemTile({required this.item, required this.color, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      child: ListTile(
+        onTap: onTap,
+        leading: CircleAvatar(radius: 8, backgroundColor: color),
+        title: Text(item.food.name),
+        subtitle: Wrap(
+          spacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text('± ${formatThousands(item.grams)} ${item.food.unit}'),
+            if (!item.confident) const _Tag('perkiraan'),
+            if (!item.estimate.fromContainer) const _Tag('porsi standar'),
+          ],
+        ),
+        trailing: Text('${formatThousands(item.nutrition.calories)} kkal', style: theme.textTheme.titleSmall),
+      ),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  final String text;
+  const _Tag(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(8)),
+      child: Text(text, style: TextStyle(fontSize: 10.5, color: scheme.onSecondaryContainer)),
+    );
+  }
+}
+
+class _ItemEdit {
+  final FoodItem? food;
+  final double? grams;
+  final bool remove;
+  const _ItemEdit({this.food, this.grams, this.remove = false});
+}
+
+/// Ubah satu item: ganti ke tebakan model lain, geser porsi, atau hapus.
+class _ItemSheet extends StatefulWidget {
+  final ScanItem item;
+  final Color color;
+  const _ItemSheet({required this.item, required this.color});
+
+  @override
+  State<_ItemSheet> createState() => _ItemSheetState();
+}
+
+class _ItemSheetState extends State<_ItemSheet> {
+  late FoodItem _food = widget.item.food;
+  late double _grams = widget.item.grams;
+
+  double get _max => (widget.item.estimate.grams * 3).clamp(_food.servingSize * 2, 2000).toDouble();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final choices = [widget.item.food, ...widget.item.alternatives];
+    final nutrition = _food.nutritionFor(_grams);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(radius: 8, backgroundColor: widget.color),
+                const SizedBox(width: 10),
+                Expanded(child: Text(_food.name, style: theme.textTheme.titleLarge)),
+              ],
+            ),
+            if (choices.length > 1) ...[
+              const SizedBox(height: 14),
+              Text('Bukan ini? Pilih tebakan lain', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final f in choices)
+                    ChoiceChip(
+                      label: Text(f.name),
+                      selected: f.id == _food.id,
+                      onSelected: (_) => setState(() {
+                        // Pertahankan kelipatan porsi saat berganti makanan.
+                        _grams = (f.servingSize * (_grams / _food.servingSize)).roundToDouble();
+                        _food = f;
+                      }),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 14),
+            Text(
+              'Porsi: ${formatThousands(_grams)} ${_food.unit} · ${formatThousands(nutrition.calories)} kkal',
+              style: theme.textTheme.titleSmall,
+            ),
+            Slider(
+              value: _grams.clamp(5, _max).toDouble(),
+              min: 5,
+              max: _max,
+              divisions: ((_max - 5) / 5).round().clamp(1, 400),
+              label: '${formatThousands(_grams)} ${_food.unit}',
+              onChanged: (v) => setState(() => _grams = (v / 5).round() * 5.0),
+            ),
+            Text('1 porsi standar = ${_food.servingDescription}', style: theme.textTheme.bodySmall),
+            const SizedBox(height: 12),
+            OverflowBar(
+              alignment: MainAxisAlignment.spaceBetween,
+              overflowAlignment: OverflowBarAlignment.end,
+              overflowSpacing: 8,
+              children: [
+                TextButton.icon(
+                  onPressed: () => Navigator.pop(context, const _ItemEdit(remove: true)),
+                  icon: Icon(Icons.delete_outline_rounded, color: theme.colorScheme.error),
+                  label: Text('Hapus dari hasil', style: TextStyle(color: theme.colorScheme.error)),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(
+                    context,
+                    _ItemEdit(food: _food.id == widget.item.food.id ? null : _food, grams: _grams),
+                  ),
+                  child: const Text('Terapkan'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PickView extends StatelessWidget {
+  final ValueChanged<ImageSource> onPick;
+  const _PickView({required this.onPick});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListView(
+      key: const ValueKey('pick'),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(gradient: AppColors.coachGradient, borderRadius: BorderRadius.circular(28)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.document_scanner_rounded, color: Colors.white, size: 44),
+              const SizedBox(height: 12),
+              Text('Foto, langsung terhitung', style: theme.textTheme.titleLarge?.copyWith(color: Colors.white)),
+              const SizedBox(height: 4),
+              const Text(
+                'Setiap makanan di piring ditandai, beratnya ditaksir, dan kalorinya dihitung langsung di HP-mu.',
+                style: TextStyle(color: Colors.white70, height: 1.4),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: () => onPick(ImageSource.camera),
+                icon: const Icon(Icons.photo_camera_rounded),
+                label: const Text('Ambil foto'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => onPick(ImageSource.gallery),
+                icon: const Icon(Icons.photo_library_outlined),
+                label: const Text('Galeri'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Text('Tips agar hasilnya akurat', style: theme.textTheme.titleSmall),
+        const SizedBox(height: 8),
+        const _Tip(
+          icon: Icons.crop_free_rounded,
+          text: 'Foto dari atas, seluruh piring/mangkuk terlihat (dipakai sebagai patokan ukuran).',
+        ),
+        const _Tip(icon: Icons.wb_sunny_outlined, text: 'Cahaya terang, hindari bayangan.'),
+        const _Tip(icon: Icons.pan_tool_outlined, text: 'Makanan tidak tertutup tangan atau alat makan.'),
+        const SizedBox(height: 6),
+        Text('Foto diproses di perangkatmu dan tidak dikirim ke server.', style: theme.textTheme.bodySmall),
+      ],
+    );
+  }
+}
+
+class _Tip extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _Tip({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: AppColors.brand),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
+}
+
+class _ScanningView extends StatelessWidget {
+  final Uint8List image;
+  const _ScanningView({required this.image});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListView(
+      key: const ValueKey('scanning'),
+      padding: const EdgeInsets.all(20),
+      children: [
+        Stack(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Image.memory(image, height: 300, width: double.infinity, fit: BoxFit.cover),
+            ),
+            const Positioned.fill(child: _ScanLine()),
+          ],
+        ),
+        const SizedBox(height: 22),
+        Center(child: Text('Memindai makananmu…', style: theme.textTheme.titleMedium)),
+        const SizedBox(height: 6),
+        Center(
+          child: Text(
+            'Menandai makanan dan menghitung kalorinya di perangkat.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ScanLine extends StatefulWidget {
+  const _ScanLine();
+
+  @override
+  State<_ScanLine> createState() => _ScanLineState();
+}
+
+class _ScanLineState extends State<_ScanLine> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        color: Colors.black.withValues(alpha: 0.25),
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => Align(
+            alignment: Alignment(0, -1 + 2 * _controller.value),
+            child: Container(
+              height: 3,
+              margin: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(3),
+                boxShadow: [BoxShadow(color: AppColors.coach.withValues(alpha: 0.9), blurRadius: 16, spreadRadius: 4)],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MessageView extends StatelessWidget {
+  final Uint8List? image;
+  final IconData icon;
+  final String title;
+  final String message;
+  final VoidCallback onRetry;
+
+  const _MessageView({
+    super.key,
+    required this.image,
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        if (image != null)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: Image.memory(image!, height: 220, width: double.infinity, fit: BoxFit.cover),
+          ),
+        const SizedBox(height: 22),
+        Icon(icon, size: 40, color: theme.colorScheme.primary),
+        const SizedBox(height: 10),
+        Text(title, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 6),
+        Text(message, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+        const SizedBox(height: 18),
+        Center(
+          child: FilledButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.photo_camera_rounded),
+            label: const Text('Coba foto lain'),
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -1,0 +1,74 @@
+"""Fixture uji agar aturan Python (scan_rules.py) & Dart (food_scanner/domain) dijamin sama.
+
+    .venv/Scripts/python -I scripts/make_fixture.py ../../test/fixtures/food_scanner/rules.json
+
+Keluaran model acak (dengan beberapa query yang sengaja dibuat duplikat & berada di dalam piring)
++ hasil postprocess/porsi Python. Test Dart menjalankan kode aplikasi pada input yang sama.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import scan_rules as sr  # noqa: E402
+
+CLASSES = [
+    {"index": 0, "label": "Nasi putih", "food_id": "nasi_putih", "kind": "food", "ref_ratio": 0.22},
+    {"index": 1, "label": "Ayam goreng", "food_id": "ayam_goreng", "kind": "food", "ref_ratio": 0.12},
+    {"index": 2, "label": "Tempe goreng", "food_id": "tempe_goreng", "kind": "food", "ref_ratio": 0.05},
+    {"index": 3, "label": "Piring", "food_id": "", "kind": "plate"},
+    {"index": 4, "label": "Mangkuk", "food_id": "", "kind": "bowl"},
+]
+Q, L, M = 12, 6, 8
+
+
+def main() -> None:
+    out = Path(sys.argv[1])
+    rng = np.random.default_rng(3)
+    logits = rng.normal(-3, 1.5, (Q, L))
+    boxes = np.clip(rng.random((Q, 4)), 0.05, 0.95)
+    masks = rng.normal(-1, 1, (Q, M, M))
+    yy, xx = np.mgrid[0:M, 0:M]
+    # q0: piring besar; q1: nasi di dalam piring; q2: duplikat nasi; q3: ayam; q4: tempe kecil di luar piring
+    masks[0] = np.where((xx >= 1) & (xx <= 6) & (yy >= 1) & (yy <= 6), 4, -4)
+    masks[1] = np.where((xx >= 2) & (xx <= 4) & (yy >= 2) & (yy <= 4), 4, -4)
+    masks[2] = masks[1].copy()
+    masks[3] = np.where((xx >= 4) & (xx <= 5) & (yy >= 3) & (yy <= 5), 4, -4)
+    masks[4] = np.where((xx == 7) & (yy <= 1), 4, -4)
+    logits[0, 3] = 2.5
+    logits[1, 0], logits[1, 1] = 2.0, -0.5
+    logits[2, 0] = 1.0
+    logits[3, 1], logits[3, 2] = 0.3, -0.2
+    logits[4, 2] = 0.1
+    kinds = [c["kind"] for c in CLASSES]
+    dets = sr.postprocess(logits, boxes, masks, kinds, min_score=0.3, container_score=0.4)
+    foods = sr.load_foods()
+    items = sr.build_result(dets, CLASSES, foods, threshold=0.6)
+    fixture = {
+        "spec": {
+            "input": {"name": "input", "size": 384},
+            "outputs": {"boxes": "dets", "logits": "labels", "masks": "masks", "num_queries": Q, "num_logits": L,
+                        "mask_size": M},
+            "threshold": 0.6, "min_score": 0.3, "container_score": 0.4, "classes": CLASSES,
+        },
+        "logits": logits.flatten().round(6).tolist(),
+        "boxes": boxes.flatten().round(6).tolist(),
+        "masks": masks.flatten().round(6).tolist(),
+        "detections": [{"query": d.query, "class": d.cls, "score": round(d.score, 9), "pixels": d.pixels,
+                        "alternatives": [a for a, _ in d.alternatives]} for d in dets],
+        "items": [{"food_id": i.food_id, "grams": i.grams, "from_container": i.from_container,
+                   "confident": i.confident} for i in items],
+    }
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(fixture), encoding="utf-8")
+    print(f"{len(dets)} deteksi, {len(items)} item ->", out)
+    for i in items:
+        print(" ", i.food_id, i.grams, i.from_container, i.confident)
+
+
+if __name__ == "__main__":
+    main()

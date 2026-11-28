@@ -4,7 +4,7 @@ Aplikasi kesehatan untuk masyarakat Indonesia: tracking kalori, database makanan
 
 **Stack:** Flutter + Riverpod · Supabase (Auth, PostgreSQL + RLS, Edge Functions) · Claude API untuk chat AI Coach saja (lewat Edge Function, API key tidak pernah ada di aplikasi).
 
-> Fitur foto makanan (computer vision) **dihapus** (25-11-2026) dan akan dibangun ulang dari awal. Versi terakhirnya (detektor D-FINE di perangkat, `ml/food_detector`, `lib/features/food_vision`) masih ada di riwayat git, commit `45f8b57`. Catatan makan lama dengan sumber `ai_photo` tetap tampil dengan ikon kamera.
+> **Pindai foto makanan** dibangun ulang dari awal (29-11-2026): model RF-DETR-Seg yang dilatih sendiri berjalan **di HP**, menandai tiap makanan di foto lalu langsung menghitung gram & kalori. Foto tidak dikirim ke server. Model, data, dan hasil evaluasi: [`ml/food_scanner/README.md`](ml/food_scanner/README.md). Versi lama (D-FINE, `ml/food_detector`) ada di riwayat git, commit `45f8b57`.
 
 ---
 
@@ -14,7 +14,8 @@ Aplikasi kesehatan untuk masyarakat Indonesia: tracking kalori, database makanan
 |---|---|
 | **Login / Register / Logout** | Email + password (dengan validasi & indikator kekuatan password), Google Sign-In, lupa password, ubah password, logout. Session disimpan di Keychain/Keystore (`flutter_secure_storage`), bukan SharedPreferences. |
 | **Onboarding quiz** | 9–10 langkah: persetujuan data kesehatan → nama → jenis kelamin → usia → tinggi & berat → tujuan → target berat & waktu → aktivitas → preferensi/alergi/kondisi → ringkasan (BMI, BMR, TDEE, target kalori, makro). Ada guardrail: laju maks 1 kg/minggu, target berat min. BMI 17,5, kalori min. 1200/1500 kkal. |
-| **Database makanan** | 151 makanan Indonesia bawaan (offline) berbasis TKPI & referensi gizi umum, pencarian toleran ejaan (`nasgor`, `mie/mi`, `indomie`), kategori, porsi/gram, makanan buatan sendiri ("Makananku"), produk kemasan via Open Food Facts, riwayat "Terakhir dicatat". |
+| **Pindai foto makanan** | Tombol **Pindai** (Beranda, Catat Makanan, Tambah Makanan): ambil/pilih foto → tiap makanan diberi outline + nama, gram diperkirakan dari ukurannya di piring/mangkuk, total kalori & makro langsung tampil. Tebakan kurang yakin ditandai "perkiraan"; ketuk untuk memilih tebakan lain atau menggeser porsi. 62 makanan + piring/mangkuk, offline, di perangkat (ONNX Runtime). |
+| **Database makanan** | 156 makanan Indonesia bawaan (offline) berbasis TKPI & referensi gizi umum, pencarian toleran ejaan (`nasgor`, `mie/mi`, `indomie`), kategori, porsi/gram, makanan buatan sendiri ("Makananku"), produk kemasan via Open Food Facts, riwayat "Terakhir dicatat". |
 | **AI Coach (Claude)** | Chat streaming, tahu konteks user (profil, target, catatan makan 7 hari, tren berat), riwayat tersimpan, rate limit per user, guardrails (bukan pengganti dokter, batas kalori minimum, deteksi tanda gangguan makan, anti prompt injection). Fallback jawaban offline jika server tidak terjangkau. |
 | **Desain** | Tema Material 3 baru (light/dark), progress ring bergradien, Beranda, Catat Makanan, Profil, AI Coach, dan layar auth didesain ulang. |
 
@@ -40,8 +41,9 @@ npx supabase db push --remote
 
 (Supabase CLI 3 menulis ke server lokal kecuali diberi `--remote`.) Menjalankan `supabase/migrations/`:
 - `20261118000000_purefit_core_schema.sql` — `profiles`, `food_items`, `food_logs`, `weight_logs`, `chat_messages`, `ai_usage_logs` + Row Level Security (user hanya bisa akses datanya sendiri) + trigger pembuat profil saat user mendaftar.
-- `20261118000100_seed_food_items.sql` — 151 makanan bawaan. File ini **dibuat otomatis**; kalau data di `lib/features/food_database/data/indonesian_food_data.dart` diubah, jalankan `dart run tool/generate_food_seed.dart` lalu `db push` lagi.
+- `20261118000100_seed_food_items.sql` — 156 makanan bawaan. File ini **dibuat otomatis**; kalau data di `lib/features/food_database/data/indonesian_food_data.dart` diubah, jalankan `dart run tool/generate_food_seed.dart` lalu `db push` lagi.
 - `20261124000000_explicit_api_grants.sql` — hak akses tabel untuk user yang login (hanya operasi yang diizinkan RLS; tanpa akses anonim). Wajib: project Supabase baru tidak lagi memberi hak ini otomatis, tanpanya aplikasi mendapat "permission denied".
+- `20261125000000_reseed_food_items_scanner.sql` — seed ulang (upsert) untuk 5 makanan baru pemindai foto (telur balado, steak sapi, gudeg, nasi padang, kiwi) pada database yang sudah di-seed sebelumnya.
 
 ### 2. API key Claude (hanya di server, hanya untuk AI Coach)
 
@@ -115,7 +117,7 @@ Tanpa Edge Function yang ter-deploy, aplikasi tetap jalan: AI Coach memakai jawa
 flutter test
 ```
 
-Mencakup: rumus kalori & prediksi berat, integritas database makanan (nilai gizi & konsistensi kalori vs makro), mesin pencarian, parser Open Food Facts, parser SSE streaming, guardrails AI, `ChatNotifier` (streaming, fallback offline, rate limit), validator auth, aturan onboarding, sinkronisasi catatan makan, dan widget test alur login → onboarding → beranda → logout.
+Mencakup: rumus kalori & prediksi berat, integritas database makanan (nilai gizi & konsistensi kalori vs makro), mesin pencarian, parser Open Food Facts, parser SSE streaming, guardrails AI, `ChatNotifier` (streaming, fallback offline, rate limit), validator auth, aturan onboarding, sinkronisasi catatan makan, aturan pemindai foto (sama dengan Python, fixture `test/fixtures/food_scanner/rules.json`), dan widget test alur login → onboarding → beranda → logout.
 
 ---
 
@@ -129,6 +131,7 @@ lib/
     onboarding/    onboarding quiz
     profile/       model profil, repository, layar profil
     food_database/ data makanan, pencarian, layar Tambah Makanan
+    food_scanner/  pindai foto makanan (model ONNX di perangkat, aturan gram & kalori)
     calorie_tracker/ catatan makan harian, air minum
     ai_coach/      chat streaming, fallback offline
     weight_prediction/, workout_tracker/, meal_plan/, gamification/, home/
@@ -136,4 +139,6 @@ supabase/
   migrations/      skema + seed
   functions/       ai-coach, _shared (auth, rate limit, Claude untuk chat)
 tool/              generate_food_seed.dart
+ml/food_scanner/   data, latihan & ekspor model pemindai (Python, tidak ikut aplikasi)
+assets/models/     food_scanner.onnx + label + THIRD_PARTY_NOTICES.txt
 ```

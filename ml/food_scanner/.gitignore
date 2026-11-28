@@ -1,0 +1,9 @@
+.venv/
+data/
+exports/
+runs/
+weights/
+__pycache__/
+*.log
+*.err
+*.out

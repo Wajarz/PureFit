@@ -1,0 +1,267 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+import 'package:purefit/features/food_database/data/indonesian_food_data.dart';
+import 'package:purefit/features/food_scanner/data/food_scanner.dart';
+import 'package:purefit/features/food_scanner/data/scan_image.dart';
+import 'package:purefit/features/food_scanner/domain/scan_postprocess.dart';
+import 'package:purefit/features/food_scanner/domain/scan_result.dart';
+import 'package:purefit/features/food_scanner/domain/scanner_spec.dart';
+import 'package:purefit/features/food_scanner/presentation/food_scan_screen.dart';
+
+const _ms = 4; // ukuran mask uji
+
+ScannerSpec _spec({double threshold = 0.5, double minScore = 0.3}) => ScannerSpec.fromJson({
+  'input': {'name': 'input', 'size': 384},
+  'outputs': {
+    'boxes': 'dets',
+    'logits': 'labels',
+    'masks': 'masks',
+    'num_queries': 3,
+    'num_logits': 4,
+    'mask_size': _ms,
+  },
+  'threshold': threshold,
+  'min_score': minScore,
+  'container_score': 0.4,
+  'classes': [
+    {'index': 0, 'label': 'Nasi putih', 'food_id': 'nasi_putih', 'kind': 'food', 'ref_ratio': 0.25},
+    {'index': 1, 'label': 'Nasi goreng', 'food_id': 'nasi_goreng', 'kind': 'food', 'ref_ratio': 0.5},
+    {'index': 2, 'label': 'Piring', 'food_id': '', 'kind': 'plate'},
+  ],
+});
+
+double _logit(double p) => p <= 0 ? -20 : (p >= 1 ? 20 : math.log(p / (1 - p)));
+
+/// Bangun keluaran mentah: tiap query = (probabilitas per kelas, box cxcywh, mask 4x4).
+(List<double>, List<double>, List<double>) _outputs(List<(List<double>, List<double>, List<int>)> queries) {
+  final logits = <double>[], boxes = <double>[], masks = <double>[];
+  for (final (probs, box, mask) in queries) {
+    for (var c = 0; c < 4; c++) {
+      logits.add(_logit(c < probs.length ? probs[c] : 0.0));
+    }
+    boxes.addAll(box);
+    for (final m in mask) {
+      masks.add(m == 1 ? 3.0 : -3.0);
+    }
+  }
+  return (logits, boxes, masks);
+}
+
+const _plateMask = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+const _riceMask = [0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0];
+
+void main() {
+  final foods = {for (final f in indonesianFoods) f.id: f};
+
+  group('ScannerSpec', () {
+    test('membaca spesifikasi dan menolak indeks kelas tidak berurutan', () {
+      final spec = _spec();
+      expect(spec.classes.length, 3);
+      expect(spec.classes[2].isContainer, isTrue);
+      expect(spec.mean, [0.485, 0.456, 0.406]);
+      expect(
+        () => ScannerSpec.fromJson({
+          'input': {'name': 'i', 'size': 8},
+          'outputs': {'boxes': 'b', 'logits': 'l', 'masks': 'm', 'num_queries': 1, 'mask_size': 2},
+          'threshold': 0.5,
+          'classes': [
+            {'index': 1, 'label': 'x', 'food_id': 'x'},
+          ],
+        }),
+        throwsFormatException,
+      );
+    });
+  });
+
+  group('postprocessScan', () {
+    test('kelas terbaik per query, skor minimum, alternatif, box relatif', () {
+      final (l, b, m) = _outputs([
+        ([0.8, 0.3, 0.0], [0.5, 0.5, 0.5, 0.5], _riceMask), // nasi putih (alternatif: nasi goreng)
+        ([0.0, 0.0, 0.9], [0.5, 0.5, 1.0, 1.0], _plateMask), // piring
+        ([0.2, 0.1, 0.0], [0.2, 0.2, 0.1, 0.1], _riceMask), // terlalu rendah
+      ]);
+      final dets = postprocessScan(logits: l, boxes: b, masks: m, spec: _spec());
+      expect(dets.length, 2);
+      expect(dets.first.classIndex, 2); // skor tertinggi dulu
+      final rice = dets.firstWhere((d) => d.classIndex == 0);
+      expect(rice.score, closeTo(0.8, 1e-6));
+      expect(rice.alternatives.map((a) => a.$1), [0, 1]);
+      expect(rice.x0, closeTo(0.25, 1e-9));
+      expect(rice.x1, closeTo(0.75, 1e-9));
+      expect(rice.maskPixels, 4);
+      expect(rice.area, closeTo(0.25, 1e-9));
+      expect(rice.insideFraction(dets.first), 1.0);
+    });
+
+    test('duplikat (kelas sama, mask hampir sama) dibuang', () {
+      final (l, b, m) = _outputs([
+        ([0.9, 0.0, 0.0], [0.5, 0.5, 0.5, 0.5], _riceMask),
+        ([0.7, 0.0, 0.0], [0.5, 0.5, 0.5, 0.5], _riceMask),
+        ([0.0, 0.6, 0.0], [0.5, 0.5, 0.5, 0.5], _riceMask), // kelas lain: tetap
+      ]);
+      final dets = postprocessScan(logits: l, boxes: b, masks: m, spec: _spec());
+      expect(dets.map((d) => d.classIndex), [0, 1]);
+    });
+
+    test('bentuk keluaran salah -> FormatException', () {
+      expect(() => postprocessScan(logits: [0], boxes: [0], masks: [0], spec: _spec()), throwsFormatException);
+    });
+  });
+
+  group('porsi & hasil', () {
+    test('berat dari rasio luas makanan terhadap piring', () {
+      final (l, b, m) = _outputs([
+        ([0.9, 0.0, 0.0], [0.5, 0.5, 0.5, 0.5], _riceMask),
+        ([0.0, 0.0, 0.9], [0.5, 0.5, 1.0, 1.0], _plateMask),
+        ([0.0, 0.0, 0.0], [0.5, 0.5, 1.0, 1.0], _plateMask),
+      ]);
+      final spec = _spec();
+      final result = buildScanResult(postprocessScan(logits: l, boxes: b, masks: m, spec: spec), spec, foods);
+      expect(result.items.length, 1);
+      final item = result.items.single;
+      // nasi = 4/16 piring = 0,25 = refRatio -> tepat 1 porsi standar (150 g)
+      expect(item.estimate.fromContainer, isTrue);
+      expect(item.grams, 150);
+      expect(item.confident, isTrue);
+      expect(result.total.calories, closeTo(foods['nasi_putih']!.nutritionFor(150).calories, 1e-6));
+
+      // Ganti ke nasi goreng: refRatio 0,5 -> 0,5 porsi standar (250 g) = 125 g
+      final swapped = swapFood(item, foods['nasi_goreng']!, spec, result.containers);
+      expect(swapped.food.id, 'nasi_goreng');
+      expect(swapped.grams, 125);
+    });
+
+    test('tanpa piring -> porsi standar; skor di bawah threshold -> bukan "yakin"', () {
+      final (l, b, m) = _outputs([
+        ([0.4, 0.0, 0.0], [0.5, 0.5, 0.5, 0.5], _riceMask),
+        ([0.0, 0.0, 0.0], [0, 0, 0, 0], _riceMask),
+        ([0.0, 0.0, 0.0], [0, 0, 0, 0], _riceMask),
+      ]);
+      final spec = _spec();
+      final item = buildScanResult(
+        postprocessScan(logits: l, boxes: b, masks: m, spec: spec),
+        spec,
+        foods,
+      ).items.single;
+      expect(item.estimate.fromContainer, isFalse);
+      expect(item.grams, foods['nasi_putih']!.servingSize);
+      expect(item.confident, isFalse);
+    });
+
+    test('kelipatan porsi dibatasi', () {
+      final rice = foods['nasi_putih']!;
+      ScanDetection det(List<int> mask) => ScanDetection(
+        query: 0,
+        classIndex: 0,
+        score: 0.9,
+        alternatives: const [],
+        x0: 0,
+        y0: 0,
+        x1: 1,
+        y1: 1,
+        mask: Uint8List.fromList(mask),
+        maskSize: _ms,
+        maskPixels: mask.where((v) => v == 1).length,
+      );
+      final plate = det(_plateMask);
+      final tiny = det([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+      final cls = _spec().classes[0];
+      final e = estimatePortion(food: tiny, cls: cls, item: rice, containers: [plate]);
+      expect(e.factor, minPortionFactor);
+    });
+  });
+
+  test('aturan sama persis dengan Python (fixture make_fixture.py)', () {
+    final fx = jsonDecode(File('test/fixtures/food_scanner/rules.json').readAsStringSync()) as Map<String, dynamic>;
+    final spec = ScannerSpec.fromJson(fx['spec'] as Map<String, dynamic>);
+    List<double> list(String k) => [for (final v in fx[k] as List) (v as num).toDouble()];
+    final dets = postprocessScan(logits: list('logits'), boxes: list('boxes'), masks: list('masks'), spec: spec);
+    final expected = fx['detections'] as List;
+    expect(dets.length, expected.length);
+    for (var i = 0; i < dets.length; i++) {
+      final e = expected[i] as Map<String, dynamic>;
+      expect(dets[i].query, e['query']);
+      expect(dets[i].classIndex, e['class']);
+      expect(dets[i].score, closeTo((e['score'] as num).toDouble(), 1e-6));
+      expect(dets[i].maskPixels, e['pixels']);
+      expect(dets[i].alternatives.map((a) => a.$1).toList(), e['alternatives']);
+    }
+    final items = buildScanResult(dets, spec, foods).items;
+    final expectedItems = fx['items'] as List;
+    expect(items.length, expectedItems.length);
+    for (var i = 0; i < items.length; i++) {
+      final e = expectedItems[i] as Map<String, dynamic>;
+      expect(items[i].food.id, e['food_id']);
+      expect(items[i].grams, (e['grams'] as num).toDouble());
+      expect(items[i].estimate.fromContainer, e['from_container']);
+      expect(items[i].confident, e['confident']);
+    }
+  });
+
+  test('pra-proses: normalisasi mean/std per kanal', () {
+    final image = img.Image(width: 2, height: 1);
+    image.setPixelRgb(0, 0, 255, 0, 128);
+    image.setPixelRgb(1, 0, 0, 255, 0);
+    final t = normalizedTensor(image, mean: const [0.5, 0.5, 0.5], std: const [0.5, 0.5, 0.5]);
+    expect(t.length, 6);
+    expect(t[0], closeTo(1.0, 1e-6)); // R piksel 0
+    expect(t[1], closeTo(-1.0, 1e-6)); // R piksel 1
+    expect(t[3], closeTo(1.0, 1e-6)); // G piksel 1
+  });
+
+  testWidgets('layar pindai: hasil tampil, item bisa dihapus', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400); // HP: 360 × 800 dp
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final png = Uint8List.fromList(img.encodePng(img.Image(width: 8, height: 8)));
+    final spec = _spec();
+    final (l, b, m) = _outputs([
+      ([0.9, 0.2, 0.0], [0.5, 0.5, 0.5, 0.5], _riceMask),
+      ([0.0, 0.0, 0.9], [0.5, 0.5, 1.0, 1.0], _plateMask),
+      ([0.0, 0.0, 0.0], [0, 0, 0, 0], _riceMask),
+    ]);
+    final result = buildScanResult(
+      postprocessScan(logits: l, boxes: b, masks: m, spec: spec),
+      spec,
+      foods,
+      imageWidth: 8,
+      imageHeight: 8,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [foodScannerProvider.overrideWithValue(_FakeScanner(spec, result))],
+        child: MaterialApp(
+          home: FoodScanScreen(mealType: 'makan_siang', initialImage: png),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 makanan terdeteksi'), findsOneWidget);
+    expect(find.text('Nasi putih'), findsWidgets);
+    expect(find.textContaining('Simpan ·'), findsOneWidget);
+
+    await tester.tap(find.byType(ListTile).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Bukan ini? Pilih tebakan lain'), findsOneWidget);
+    await tester.tap(find.text('Hapus dari hasil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tidak ada makanan yang terdeteksi'), findsOneWidget);
+  });
+}
+
+class _FakeScanner implements FoodScanner {
+  @override
+  final ScannerSpec spec;
+  final ScanResult result;
+  _FakeScanner(this.spec, this.result);
+
+  @override
+  Future<ScanResult> scan(Uint8List imageBytes) async => result;
+}
