@@ -109,6 +109,19 @@ flutter run --dart-define=SUPABASE_URL=https://xxx.supabase.co --dart-define=SUP
 
 Tanpa Edge Function yang ter-deploy, aplikasi tetap jalan: AI Coach memakai jawaban offline sederhana.
 
+### Build rilis (ukuran kecil)
+
+APK debug ~190 MB (berisi semua jenis CPU + kode debug). Untuk dibagikan, build rilis per jenis CPU:
+
+```powershell
+flutter build apk --release --split-per-abi
+```
+
+Hasil di `build/app/outputs/flutter-apk/`: `app-arm64-v8a-release.apk` (~81 MB, hampir semua HP Android
+sekarang), `app-armeabi-v7a-release.apk` (~71 MB, HP lama 32-bit). Isi terbesar: model pemindai 33 MB
+dan ONNX Runtime 27 MB. Untuk Play Store pakai `flutter build appbundle`; Play Store otomatis mengirim
+hanya bagian yang cocok dengan HP pengguna.
+
 ---
 
 ## Test

@@ -90,7 +90,7 @@ Latihan 8 epoch (29-11-2026), RTX 3050 6 GB. Laporan lengkap: `exports/final/eva
 | box mAP 50:95 | 0,292 | 0,357 | 0,372 | **0,384** |
 | mask mAP 50:95 | 0,272 | 0,336 | 0,345 | **0,353** |
 
-Ekspor: int8 50 MB (fp32 136 MB); 95,5% deteksi sama kelas & mask dengan fp32 (median IoU mask 0,99),
+Ekspor: int8 38 MB (fp32 123 MB; doc_string jejak ekspor dibuang, -11 MB). Conv ikut int8 diuji: 33 MB tapi 3,6x lebih lambat & kesepakatan 93% -> tidak dipakai. 95,5% deteksi sama kelas & mask dengan fp32 (median IoU mask 0,99),
 CPU 148 ms vs 281 ms. Jalan di ONNX Runtime 1.28 (versi aplikasi).
 
 **Test (1.396 foto, aturan aplikasi):**

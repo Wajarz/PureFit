@@ -68,6 +68,16 @@ def check_graph(path: Path) -> dict:
     return {"inputs": ins, "outputs": outs, "opset": max(o.version for o in g.opset_import if o.domain in ("", "ai.onnx"))}
 
 
+def strip_docs(path: Path) -> None:
+    """Hapus doc_string node: jejak stack Python dari ekspor (~11 MB, berisi path lokal), tidak dipakai saat inferensi."""
+    import onnx
+
+    m = onnx.load(str(path))
+    for n in m.graph.node:
+        n.doc_string = ""
+    onnx.save(m, str(path))
+
+
 def quantize(fp32: Path, dst: Path) -> Path:
     from onnxruntime.quantization import QuantType, quantize_dynamic
 
@@ -235,6 +245,7 @@ def main() -> None:
     fp32 = args.out / "food_scanner.fp32.onnx"
     if not args.skip_export:
         fp32 = export_onnx(args.checkpoint, args.out)
+    strip_docs(fp32)
     shapes = check_graph(fp32)
     print("graf:", shapes, f"{fp32.stat().st_size / 1e6:.1f} MB", flush=True)
     num_logits = shapes["outputs"]["labels"][2]
