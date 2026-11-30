@@ -203,6 +203,7 @@ final recentFoodsProvider = FutureProvider.autoDispose<List<FoodEntry>>((ref) as
 
 class TrackingNotifier extends StateNotifier<TrackingState> {
   final FoodLogRepository? _repository;
+  int _localCount = 0; // jam saja bisa kembar saat menyimpan banyak makanan sekaligus
 
   TrackingNotifier(super.initialState, {this._repository});
 
@@ -244,7 +245,7 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
   }) {
     final now = DateTime.now();
     final entry = FoodEntry(
-      id: 'local-${now.microsecondsSinceEpoch}',
+      id: 'local-${now.microsecondsSinceEpoch}-${_localCount++}',
       name: name.trim().isEmpty ? 'Makanan' : name.trim(),
       calories: calories < 0 ? 0 : calories,
       protein: protein < 0 ? 0 : protein,

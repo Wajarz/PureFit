@@ -57,6 +57,16 @@ void main() {
       expect(notifier.state.waterMl, 250);
     });
 
+    test('Makanan yang ditambah bersamaan (hasil pindai) punya id berbeda', () {
+      final notifier = TrackingNotifier(TrackingState(date: DateTime.now()));
+
+      for (var i = 0; i < 50; i++) {
+        notifier.addFoodLog(name: 'Makanan $i', calories: 10, mealType: 'sarapan');
+      }
+
+      expect(notifier.state.foodLogs.map((e) => e.id).toSet().length, 50);
+    });
+
     test('Burned calories should increase remaining calories', () {
       final notifier = TrackingNotifier(TrackingState(date: DateTime.now()));
 
