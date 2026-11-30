@@ -54,6 +54,18 @@ class FoodPhoto extends StatelessWidget {
       height: height,
       fit: BoxFit.cover,
       excludeFromSemantics: true,
+      // Gagal dimuat (mis. versi web saat internet putus): ikon, bukan kotak galat.
+      errorBuilder: (context, _, _) => Container(
+        width: width ?? double.infinity,
+        height: height,
+        alignment: Alignment.center,
+        color: Theme.of(context).colorScheme.surfaceContainerHigh,
+        child: Icon(
+          Icons.restaurant_rounded,
+          size: 22,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
       // Foto kecil: simpan di memori seukuran tampilannya saja.
       cacheWidth: width == null
           ? null
@@ -71,8 +83,13 @@ class PlatePhoto extends StatelessWidget {
   const PlatePhoto.bubur({super.key, required this.size}) : _file = 'plate_bubur';
 
   @override
-  Widget build(BuildContext context) =>
-      Image.asset('$_dir/$_file.webp', width: size, height: size, excludeFromSemantics: true);
+  Widget build(BuildContext context) => Image.asset(
+    '$_dir/$_file.webp',
+    width: size,
+    height: size,
+    excludeFromSemantics: true,
+    errorBuilder: (_, _, _) => SizedBox.square(dimension: size),
+  );
 }
 
 /// Foto sebagai latar. Beri [scrim] di belakang teks putih agar tetap terbaca.
@@ -99,7 +116,8 @@ class PhotoBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      image: DecorationImage(image: AssetImage(asset), fit: BoxFit.cover),
+      color: const Color(0xFF3A423A), // terlihat bila fotonya gagal dimuat
+      image: DecorationImage(image: AssetImage(asset), fit: BoxFit.cover, onError: (_, _) {}),
     ),
     child: child,
   );
