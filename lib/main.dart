@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/config/app_config.dart';
 import 'package:purefit/core/supabase/secure_session_storage.dart';
 import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/core/theme/theme_mode_provider.dart';
 import 'package:purefit/features/ai_coach/presentation/ai_coach_screen.dart';
 import 'package:purefit/features/auth/presentation/auth_gate.dart';
 import 'package:purefit/features/calorie_tracker/presentation/screens/food_log_screen.dart';
@@ -33,10 +34,16 @@ Future<void> main() async {
     debugPrint('Supabase gagal diinisialisasi: $error');
   }
 
-  runApp(const ProviderScope(child: PureFitApp()));
+  final themeMode = await ThemeModeNotifier.load();
+  runApp(
+    ProviderScope(
+      overrides: [themeModeProvider.overrideWith((ref) => ThemeModeNotifier(themeMode))],
+      child: const PureFitApp(),
+    ),
+  );
 }
 
-/// Lisensi model pemindai makanan & datasetnya (Apache-2.0 / MIT / CC BY 4.0) font Rubik (OFL 1.1),
+/// Lisensi model pemindai makanan & datasetnya (Apache-2.0 / MIT / CC BY 4.0), font Rubik (OFL 1.1),
 /// dan foto makanan (CC0 / CC BY) tampil di halaman lisensi aplikasi (Profil → Tentang → Lihat lisensi).
 void _registerLicenses() {
   LicenseRegistry.addLicense(() async* {
@@ -49,17 +56,25 @@ void _registerLicenses() {
   });
 }
 
-class PureFitApp extends StatelessWidget {
+class PureFitApp extends ConsumerWidget {
   const PureFitApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp(
       title: 'PureFit',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.system,
+      themeMode: ref.watch(themeModeProvider),
+      // Ikon jam/baterai mengikuti tema aplikasi, yang bisa berbeda dari tema HP
+      // (layar tanpa AppBar tidak mengaturnya sendiri).
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: Theme.of(context).brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+        child: child!,
+      ),
       home: const AuthGate(),
       routes: {
         '/food': (_) => const FoodLogScreen(),

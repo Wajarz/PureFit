@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/core/theme/theme_mode_provider.dart';
 import 'package:purefit/core/demo/demo_mode.dart';
 import 'package:purefit/features/auth/domain/app_user.dart';
 import 'package:purefit/features/auth/domain/auth_validators.dart';
@@ -51,6 +52,8 @@ class ProfileScreen extends ConsumerWidget {
               );
             },
           ),
+          const SizedBox(height: 16),
+          const _AppearanceCard(),
           const SizedBox(height: 16),
           _SettingsCard(
             onEdit: () => _openEditSheet(context, ref, profile),
@@ -609,6 +612,47 @@ class _StreakBox extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AppearanceCard extends ConsumerWidget {
+  const _AppearanceCard();
+
+  static const _options = [
+    (ThemeMode.system, 'Ikut HP', Icons.brightness_auto_outlined),
+    (ThemeMode.light, 'Terang', Icons.light_mode_outlined),
+    (ThemeMode.dark, 'Gelap', Icons.dark_mode_outlined),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selected = ref.watch(themeModeProvider);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Tampilan', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final (mode, label, icon) in _options)
+                  ChoiceChip(
+                    avatar: Icon(icon, size: 18),
+                    label: Text(label),
+                    selected: selected == mode,
+                    showCheckmark: false,
+                    onSelected: (_) => ref.read(themeModeProvider.notifier).select(mode),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

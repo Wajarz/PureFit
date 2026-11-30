@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:purefit/core/theme/theme_mode_provider.dart';
 import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/profile/data/profile_repository.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
@@ -148,6 +150,36 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Selamat datang kembali'), findsOneWidget);
+  });
+
+  testWidgets('Profil: pilih Gelap langsung berlaku dan diingat', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await _pumpApp(
+      tester,
+      auth: FakeAuthRepository(user: testUser),
+      profiles: InMemoryProfileRepository({
+        testUser.id: const ProfileRecord(profile: testProfile, onboardingCompleted: true),
+      }),
+    );
+    Brightness brightness() => Theme.of(tester.element(find.byType(NavigationBar))).brightness;
+    expect(brightness(), Brightness.light);
+
+    await tester.tap(find.text('Profil').last);
+    await tester.pumpAndSettle();
+    final list = find
+        .descendant(of: find.byType(ProfileScreen), matching: find.byType(Scrollable))
+        .first;
+    await tester.scrollUntilVisible(find.text('Gelap'), 300, scrollable: list);
+    await tester.drag(list, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gelap'));
+    await tester.pumpAndSettle();
+
+    expect(brightness(), Brightness.dark);
+    expect(await ThemeModeNotifier.load(), ThemeMode.dark);
+
+    FlutterSecureStorage.setMockInitialValues({'purefit.theme_mode': 'rusak'});
+    expect(await ThemeModeNotifier.load(), ThemeMode.system);
   });
 
   testWidgets('Mode Demo: tanpa akun → onboarding → Beranda → keluar demo', (tester) async {
