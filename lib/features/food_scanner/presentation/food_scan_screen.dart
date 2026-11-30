@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
+import 'package:purefit/core/widgets/plate_art.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/food_database/domain/food_item.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
@@ -238,9 +239,9 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
           items: _items,
           onTapItem: _openItem,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         _TotalCard(total: total, count: _items.length),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         Text('Makanan di foto', style: theme.textTheme.titleSmall),
         const SizedBox(height: 6),
         for (var i = 0; i < _items.length; i++)
@@ -413,33 +414,63 @@ class _TotalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    Widget macro(String label, double grams, Color color) => Expanded(
-      child: Column(
-        children: [
-          Text('${grams.round()} g', style: theme.textTheme.titleSmall?.copyWith(color: color)),
-          Text(label, style: theme.textTheme.bodySmall),
-        ],
-      ),
-    );
+    final scheme = theme.colorScheme;
     final palette = context.palette;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    Widget macro(String label, double grams, Color tile) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+        decoration: BoxDecoration(color: tile, borderRadius: BorderRadius.circular(20)),
         child: Column(
           children: [
-            Text('${formatThousands(total.calories)} kkal', style: theme.textTheme.headlineMedium),
-            Text('$count makanan terdeteksi', style: theme.textTheme.bodySmall),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                macro('Protein', total.protein, palette.protein),
-                macro('Karbo', total.carbs, palette.carbs),
-                macro('Lemak', total.fat, palette.fat),
-              ],
-            ),
+            Text('${grams.round()} g', style: theme.textTheme.titleMedium),
+            Text(label, style: theme.textTheme.bodySmall),
           ],
         ),
       ),
+    );
+    return Column(
+      children: [
+        Card(
+          color: scheme.primaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${formatThousands(total.calories)} kkal',
+                        style: theme.textTheme.headlineSmall?.copyWith(color: scheme.onPrimaryContainer),
+                      ),
+                      Text(
+                        '$count makanan terdeteksi',
+                        style: theme.textTheme.bodySmall?.copyWith(color: scheme.onPrimaryContainer),
+                      ),
+                    ],
+                  ),
+                ),
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: scheme.surface,
+                  child: Icon(Icons.local_fire_department_rounded, color: palette.burn),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            macro('Karbo', total.carbs, palette.carbsTile),
+            const SizedBox(width: 12),
+            macro('Protein', total.protein, palette.proteinTile),
+            const SizedBox(width: 12),
+            macro('Lemak', total.fat, palette.fatTile),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -604,23 +635,23 @@ class _PickView extends StatelessWidget {
       key: const ValueKey('pick'),
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.document_scanner_rounded, color: theme.colorScheme.primary, size: 40),
-                const SizedBox(height: 12),
-                Text('Foto, langsung terhitung', style: theme.textTheme.titleLarge),
-                const SizedBox(height: 4),
-                Text(
-                  'Setiap makanan di piring ditandai, beratnya ditaksir, dan kalorinya dihitung langsung di HP-mu.',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                ),
-              ],
-            ),
+        Container(
+          height: 248,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.primaryContainer,
+            borderRadius: BorderRadius.circular(28),
           ),
+          child: CustomPaint(
+            foregroundPainter: _CornerPainter(theme.colorScheme.primary),
+            child: const Center(child: PlateArt(size: 184)),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Text('Foto, langsung terhitung', style: theme.textTheme.headlineMedium),
+        const SizedBox(height: 6),
+        Text(
+          'Setiap makanan di piring ditandai, beratnya ditaksir, dan kalorinya dihitung langsung di HP-mu.',
+          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 18),
         Row(
@@ -656,6 +687,37 @@ class _PickView extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Empat sudut bingkai bidik kamera.
+class _CornerPainter extends CustomPainter {
+  final Color color;
+  const _CornerPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const inset = 20.0, length = 24.0, radius = 14.0;
+    final corner = Path()
+      ..moveTo(inset, inset + length)
+      ..lineTo(inset, inset + radius)
+      ..arcToPoint(const Offset(inset + radius, inset), radius: const Radius.circular(radius))
+      ..lineTo(inset + length, inset);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    for (final (sx, sy) in [(1.0, 1.0), (-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0)]) {
+      canvas.save();
+      canvas.translate(sx < 0 ? size.width : 0, sy < 0 ? size.height : 0);
+      canvas.scale(sx, sy);
+      canvas.drawPath(corner, paint);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CornerPainter old) => old.color != color;
 }
 
 class _Tip extends StatelessWidget {

@@ -9,12 +9,7 @@ class WaterCard extends StatelessWidget {
   final ValueChanged<int> onAdd;
   final bool compact;
 
-  const WaterCard({
-    super.key,
-    required this.waterMl,
-    required this.onAdd,
-    this.compact = false,
-  });
+  const WaterCard({super.key, required this.waterMl, required this.onAdd, this.compact = false});
 
   static const _glassMl = 250;
 
@@ -32,39 +27,55 @@ class WaterCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                IconBadge(icon: Icons.water_drop_rounded, color: water, size: 40),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 8,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('Air minum', style: theme.textTheme.titleSmall),
-                      Text(
-                        '${formatThousands(waterMl)} / ${formatThousands(target)} ml',
-                        style: theme.textTheme.bodySmall,
+                      IconBadge(icon: Icons.water_drop_rounded, color: water, size: 40),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Air minum', style: theme.textTheme.titleSmall),
+                            Text(
+                              '${formatThousands(waterMl)} / ${formatThousands(target)} ml',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                ),
-                IconButton(
-                  onPressed: waterMl > 0 ? () => onAdd(-_glassMl) : null,
-                  tooltip: 'Kurangi segelas',
-                  icon: const Icon(Icons.remove_circle_outline_rounded),
-                ),
-                FilledButton.tonalIcon(
-                  onPressed: () => onAdd(_glassMl),
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('250 ml'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    foregroundColor: water,
-                    backgroundColor: water.withValues(alpha: 0.12),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        onPressed: waterMl > 0 ? () => onAdd(-_glassMl) : null,
+                        tooltip: 'Kurangi segelas',
+                        icon: const Icon(Icons.remove_circle_outline_rounded),
+                      ),
+                      FilledButton.tonalIcon(
+                        onPressed: () => onAdd(_glassMl),
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('250 ml'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          foregroundColor: water,
+                          backgroundColor: water.withValues(alpha: 0.12),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             if (!compact) ...[
               const SizedBox(height: 12),
@@ -80,9 +91,7 @@ class WaterCard extends StatelessWidget {
                             duration: Duration(milliseconds: 200 + i * 30),
                             height: 34,
                             decoration: BoxDecoration(
-                              color: i < filled
-                                  ? water
-                                  : water.withValues(alpha: 0.12),
+                              color: i < filled ? water : water.withValues(alpha: 0.12),
                               borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(4),
                                 bottom: Radius.circular(10),

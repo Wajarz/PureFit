@@ -1,14 +1,17 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
-/// Warna data PureFit (makro, air, olahraga). Beda per mode agar teksnya tetap
-/// terbaca (kontras >= 4,5:1, diuji di test/core/theme_contrast_test.dart).
+/// Warna data PureFit (makro, air, olahraga) + ubin pastelnya. Beda per mode agar
+/// teksnya tetap terbaca (kontras >= 4,5:1, diuji di test/core/theme_contrast_test.dart).
 class AppPalette {
   final Color protein;
   final Color carbs;
   final Color fat;
   final Color water;
   final Color burn;
+  final Color proteinTile;
+  final Color carbsTile;
+  final Color fatTile;
 
   const AppPalette._({
     required this.protein,
@@ -16,22 +19,35 @@ class AppPalette {
     required this.fat,
     required this.water,
     required this.burn,
+    required this.proteinTile,
+    required this.carbsTile,
+    required this.fatTile,
   });
 
+  /// Hijau limau tombol Pindai, sama di kedua mode; isinya selalu [ink].
+  static const lime = Color(0xFFA9DD38);
+  static const ink = Color(0xFF121A12);
+
   static const light = AppPalette._(
-    protein: Color(0xFF2563EB),
-    carbs: Color(0xFFB93A0A),
-    fat: Color(0xFF8A5A00),
-    water: Color(0xFF0369A1),
-    burn: Color(0xFFB93A0A),
+    protein: Color(0xFF3B7409),
+    carbs: Color(0xFF1B6488),
+    fat: Color(0xFFA84A08),
+    water: Color(0xFF0E6F8A),
+    burn: Color(0xFFB83A0B),
+    proteinTile: Color(0xFFD8F3A0),
+    carbsTile: Color(0xFFD9EBF4),
+    fatTile: Color(0xFFFDE6CB),
   );
 
   static const dark = AppPalette._(
-    protein: Color(0xFF93C5FD),
-    carbs: Color(0xFFFDBA74),
-    fat: Color(0xFFFDE68A),
-    water: Color(0xFF7DD3FC),
-    burn: Color(0xFFFDBA74),
+    protein: Color(0xFFB7E56A),
+    carbs: Color(0xFF8CC9E8),
+    fat: Color(0xFFF5B77A),
+    water: Color(0xFF7FD3E6),
+    burn: Color(0xFFF9A678),
+    proteinTile: Color(0xFF2F3F18),
+    carbsTile: Color(0xFF1B3440),
+    fatTile: Color(0xFF40301C),
   );
 }
 
@@ -40,7 +56,7 @@ extension AppPaletteContext on BuildContext {
       Theme.of(this).brightness == Brightness.dark ? AppPalette.dark : AppPalette.light;
 }
 
-/// Tema PureFit: "Malam" (gelap, F1) dan "Fajar" (terang, F6).
+/// Tema PureFit "Segar": latar terang, blok limau, tombol hitam bulat, ubin pastel.
 class AppTheme {
   const AppTheme._();
 
@@ -48,57 +64,57 @@ class AppTheme {
 
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF4338CA),
+      seedColor: AppPalette.lime,
       brightness: Brightness.light,
     ).copyWith(
-      primary: const Color(0xFF4338CA),
+      primary: AppPalette.ink,
       onPrimary: Colors.white,
-      primaryContainer: const Color(0xFFE0E3FA),
-      onPrimaryContainer: const Color(0xFF312E81),
-      secondaryContainer: const Color(0xFFE0E3FA),
-      onSecondaryContainer: const Color(0xFF312E81),
-      tertiary: AppPalette.light.carbs,
+      primaryContainer: const Color(0xFFD8F3A0),
+      onPrimaryContainer: const Color(0xFF17230C),
+      secondaryContainer: const Color(0xFFD8F3A0),
+      onSecondaryContainer: const Color(0xFF17230C),
+      tertiary: AppPalette.light.fat,
       onTertiary: Colors.white,
       surface: Colors.white,
-      onSurface: const Color(0xFF1B2140),
-      onSurfaceVariant: const Color(0xFF565E7D),
+      onSurface: AppPalette.ink,
+      onSurfaceVariant: const Color(0xFF515C50),
       surfaceContainerLowest: Colors.white,
-      surfaceContainerLow: const Color(0xFFF7F8FD),
-      surfaceContainer: const Color(0xFFEDEFF8),
-      surfaceContainerHigh: const Color(0xFFE5E8F4),
-      surfaceContainerHighest: const Color(0xFFDFE2F2),
-      outline: const Color(0xFF7E86A6),
-      outlineVariant: const Color(0xFFDFE2F2),
+      surfaceContainerLow: const Color(0xFFF7F8F6),
+      surfaceContainer: const Color(0xFFEFF1ED),
+      surfaceContainerHigh: const Color(0xFFE8EBE5),
+      surfaceContainerHighest: const Color(0xFFE1E5DE),
+      outline: const Color(0xFF7B8579),
+      outlineVariant: const Color(0xFFE1E5DE),
     );
-    return _base(scheme, background: const Color(0xFFF2F3FB), card: Colors.white);
+    return _base(scheme, background: const Color(0xFFF4F5F3), card: Colors.white);
   }
 
   static ThemeData dark() {
-    const card = Color(0xFF192134);
+    const card = Color(0xFF191F17);
     final scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF4338CA),
+      seedColor: AppPalette.lime,
       brightness: Brightness.dark,
     ).copyWith(
-      primary: const Color(0xFFA5B4FC),
-      onPrimary: const Color(0xFF1E1B4B),
-      primaryContainer: const Color(0xFF2B3763),
-      onPrimaryContainer: const Color(0xFFE0E7FF),
-      secondaryContainer: const Color(0xFF2B3763),
-      onSecondaryContainer: const Color(0xFFE0E7FF),
-      tertiary: AppPalette.dark.carbs,
-      onTertiary: const Color(0xFF431407),
-      surface: const Color(0xFF0F172A),
-      onSurface: const Color(0xFFE8ECF6),
-      onSurfaceVariant: const Color(0xFFA9B4CC),
-      surfaceContainerLowest: const Color(0xFF0B1120),
-      surfaceContainerLow: const Color(0xFF202B45),
-      surfaceContainer: const Color(0xFF1E2740),
-      surfaceContainerHigh: const Color(0xFF26324D),
-      surfaceContainerHighest: const Color(0xFF2C3957),
-      outline: const Color(0xFF7483A8),
-      outlineVariant: const Color(0xFF2A3550),
+      primary: const Color(0xFFC4EE72),
+      onPrimary: const Color(0xFF17230C),
+      primaryContainer: const Color(0xFF2F3F18),
+      onPrimaryContainer: const Color(0xFFE2F8BB),
+      secondaryContainer: const Color(0xFF2F3F18),
+      onSecondaryContainer: const Color(0xFFE2F8BB),
+      tertiary: AppPalette.dark.fat,
+      onTertiary: const Color(0xFF3B1C02),
+      surface: const Color(0xFF0E120D),
+      onSurface: const Color(0xFFEEF3EA),
+      onSurfaceVariant: const Color(0xFFADB8A8),
+      surfaceContainerLowest: const Color(0xFF0A0D09),
+      surfaceContainerLow: const Color(0xFF212820),
+      surfaceContainer: const Color(0xFF1F261D),
+      surfaceContainerHigh: const Color(0xFF293126),
+      surfaceContainerHighest: const Color(0xFF323B2E),
+      outline: const Color(0xFF7A8773),
+      outlineVariant: const Color(0xFF2B3427),
     );
-    return _base(scheme, background: const Color(0xFF0F172A), card: card);
+    return _base(scheme, background: const Color(0xFF0E120D), card: card);
   }
 
   static TextTheme _textTheme(TextTheme base, ColorScheme scheme) {
@@ -119,6 +135,8 @@ class AppTheme {
             letterSpacing: -1,
           ),
           headlineMedium: base.headlineMedium?.copyWith(
+            fontSize: 28,
+            height: 1.2,
             fontWeight: FontWeight.w500,
             letterSpacing: -0.8,
           ),
@@ -150,7 +168,7 @@ class AppTheme {
     final textTheme = _textTheme(baseTypography, scheme);
     final fieldColor = isDark ? scheme.surfaceContainer : Colors.white;
     final fieldBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(18),
       borderSide: BorderSide(color: scheme.outline),
     );
 
@@ -181,16 +199,16 @@ class AppTheme {
         color: card,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(24),
         ),
         margin: EdgeInsets.zero,
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 80,
         elevation: 0,
-        backgroundColor: background,
+        backgroundColor: card,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: Colors.transparent,
+        indicatorColor: scheme.primaryContainer,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
@@ -203,7 +221,7 @@ class AppTheme {
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: selected ? scheme.primary : scheme.onSurfaceVariant,
+            color: selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
             size: 24,
           );
         }),
@@ -223,8 +241,8 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(64, 54),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          minimumSize: const Size(64, 56),
+          shape: const StadiumBorder(),
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
           textStyle: const TextStyle(fontFamily: _font, fontWeight: FontWeight.w500, fontSize: 15),
         ),
@@ -233,7 +251,7 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           elevation: 0,
           minimumSize: const Size(64, 52),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: const StadiumBorder(),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           textStyle: const TextStyle(fontFamily: _font, fontWeight: FontWeight.w500),
         ),
@@ -242,7 +260,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(64, 52),
           side: BorderSide(color: scheme.outline),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: const StadiumBorder(),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           textStyle: const TextStyle(fontFamily: _font, fontWeight: FontWeight.w500),
         ),
@@ -315,7 +333,7 @@ class AppTheme {
         backgroundColor: scheme.primary,
         foregroundColor: scheme.onPrimary,
         elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        shape: const StadiumBorder(),
       ),
     );
   }

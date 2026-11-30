@@ -226,14 +226,15 @@ class _ProfileHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Card(
+      color: scheme.primaryContainer,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
         child: Row(
           children: [
             CircleAvatar(
               radius: 32,
-              backgroundColor: scheme.primaryContainer,
-              foregroundColor: scheme.onPrimaryContainer,
+              backgroundColor: scheme.surface,
+              foregroundColor: scheme.onSurface,
               child: Text(initials, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w500)),
             ),
             const SizedBox(width: 14),

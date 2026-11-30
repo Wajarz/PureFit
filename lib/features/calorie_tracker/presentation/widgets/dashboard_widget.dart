@@ -5,7 +5,7 @@ import 'package:purefit/core/widgets/progress_ring.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
 
-/// Ringkasan di Beranda: cincin makro, lalu sisa kalori dengan angka besar.
+/// Ringkasan di Beranda: blok limau dengan busur sisa kalori, lalu tiga ubin makro.
 class DashboardWidget extends StatelessWidget {
   final TrackingState state;
   final VoidCallback? onTap;
@@ -15,74 +15,70 @@ class DashboardWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final palette = context.palette;
+    final ink = scheme.onPrimaryContainer;
     final over = state.calorieBalance < 0;
-    final macros = state.macrosConsumed;
-    final targets = state.macroTargets;
-    double ratio(String key) {
-      final target = targets[key] ?? 0;
-      return target <= 0 ? 0 : (macros[key] ?? 0) / target;
-    }
 
-    Widget legend(String label, String key, Color color) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 8,
+    Widget stat(String label, String value) => Expanded(
+          child: Column(
             children: [
-              Text(label, style: TextStyle(color: color)),
-              Text.rich(
-                TextSpan(
-                  text: '${macros[key] ?? 0}',
-                  style: const TextStyle(fontWeight: FontWeight.w500),
-                  children: [
-                    TextSpan(text: ' / ${targets[key] ?? 0} g', style: theme.textTheme.bodySmall),
-                  ],
-                ),
-              ),
+              Text(value, style: theme.textTheme.titleMedium?.copyWith(color: ink)),
+              Text(label, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: ink)),
             ],
           ),
         );
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Card(
+          color: scheme.primaryContainer,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
               child: Column(
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text('Ringkasan Hari Ini', style: theme.textTheme.titleSmall)),
+                      Expanded(
+                        child: Text('Ringkasan Hari Ini', style: theme.textTheme.titleSmall?.copyWith(color: ink)),
+                      ),
                       const SizedBox(width: 8),
-                      Text(_statusLabel(state.rawCalorieProgress), style: theme.textTheme.bodySmall),
+                      Text(
+                        _statusLabel(state.rawCalorieProgress),
+                        style: theme.textTheme.bodySmall?.copyWith(color: ink),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 16),
+                  HalfGauge(
+                    progress: state.calorieProgress,
+                    color: scheme.primary,
+                    trackColor: scheme.surface.withValues(alpha: 0.65),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          formatThousands(over ? -state.calorieBalance : state.remainingCalories),
+                          style: theme.textTheme.displayMedium?.copyWith(color: ink, height: 1.1),
+                        ),
+                        Text(
+                          over ? 'kkal lebih' : 'kkal tersisa',
+                          style: theme.textTheme.bodyMedium?.copyWith(color: ink),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ExcludeSemantics(
-                        child: MacroRings(
-                          protein: ratio('protein'),
-                          carbs: ratio('carbs'),
-                          fat: ratio('fat'),
-                        ),
-                      ),
-                      const SizedBox(width: 20),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            legend('Protein', 'protein', palette.protein),
-                            legend('Karbo', 'carbs', palette.carbs),
-                            legend('Lemak', 'fat', palette.fat),
-                          ],
-                        ),
-                      ),
+                      stat('Dimakan', formatThousands(state.consumedCalories)),
+                      stat('Target', formatThousands(state.targetCalories)),
+                      stat('Olahraga', '+${formatThousands(state.burnedCalories)}'),
                     ],
                   ),
                 ],
@@ -90,30 +86,20 @@ class DashboardWidget extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.end,
-          spacing: 8,
-          children: [
-            Text(
-              formatThousands(over ? -state.calorieBalance : state.remainingCalories),
-              style: theme.textTheme.displayMedium,
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                over ? 'kkal lebih' : 'kkal tersisa',
-                style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-            ),
-          ],
+        const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _MacroTile(state: state, label: 'Karbo', macro: 'carbs', tile: palette.carbsTile, color: palette.carbs),
+              const SizedBox(width: 12),
+              _MacroTile(state: state, label: 'Protein', macro: 'protein', tile: palette.proteinTile, color: palette.protein),
+              const SizedBox(width: 12),
+              _MacroTile(state: state, label: 'Lemak', macro: 'fat', tile: palette.fatTile, color: palette.fat),
+            ],
+          ),
         ),
-        Text(
-          'Target ${formatThousands(state.targetCalories)} · Dimakan ${formatThousands(state.consumedCalories)}'
-          ' · Olahraga +${formatThousands(state.burnedCalories)}',
-          style: theme.textTheme.bodySmall,
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Text(_tipForProgress(state.rawCalorieProgress), style: theme.textTheme.bodyMedium),
       ],
     );
@@ -140,7 +126,56 @@ class DashboardWidget extends StatelessWidget {
   }
 }
 
-/// Kalori per waktu makan; ketuk untuk mencatat.
+class _MacroTile extends StatelessWidget {
+  final TrackingState state;
+  final String label;
+  final String macro;
+  final Color tile;
+  final Color color;
+
+  const _MacroTile({
+    required this.state,
+    required this.label,
+    required this.macro,
+    required this.tile,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final value = state.macrosConsumed[macro] ?? 0;
+    final target = state.macroTargets[macro] ?? 0;
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: tile, borderRadius: BorderRadius.circular(20)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: theme.textTheme.bodyMedium)),
+            const SizedBox(height: 10),
+            Text.rich(
+              TextSpan(
+                text: '$value',
+                style: theme.textTheme.titleLarge,
+                children: [TextSpan(text: ' / $target g', style: theme.textTheme.bodySmall)],
+              ),
+            ),
+            const SizedBox(height: 10),
+            SoftProgressBar(
+              value: target <= 0 ? 0 : value / target,
+              color: color,
+              height: 6,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Waktu makan hari ini: isi catatan, kalori, dan tombol tambah.
 class MealListCard extends StatelessWidget {
   final TrackingState state;
   final ValueChanged<String> onAdd;
@@ -151,35 +186,60 @@ class MealListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (final meal in MealType.all) ...[
-            if (meal != MealType.all.first) const Divider(indent: 16, endIndent: 16),
-            InkWell(
-              onTap: () => onAdd(meal.key),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                child: Row(
-                  children: [
-                    Icon(meal.icon, size: 20, color: scheme.onSurfaceVariant),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text(meal.label, style: theme.textTheme.bodyLarge)),
-                    if (state.caloriesForMeal(meal.key) > 0)
-                      Text(
-                        '${formatThousands(state.caloriesForMeal(meal.key))} kkal',
-                        style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                      )
-                    else
-                      Text('Tambah', style: theme.textTheme.labelLarge?.copyWith(color: scheme.primary)),
-                  ],
+    return Column(
+      children: [
+        for (final meal in MealType.all)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Card(
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => onAdd(meal.key),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 24,
+                        backgroundColor: scheme.surfaceContainer,
+                        child: Icon(meal.icon, size: 22, color: scheme.onSurface),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(meal.label, style: theme.textTheme.titleMedium),
+                            Text(
+                              _subtitle(meal.key),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ExcludeSemantics(
+                        child: CircleAvatar(
+                          radius: 20,
+                          backgroundColor: scheme.primaryContainer,
+                          child: Icon(Icons.add_rounded, color: scheme.onPrimaryContainer),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ],
-        ],
-      ),
+          ),
+      ],
     );
+  }
+
+  String _subtitle(String meal) {
+    final entries = state.entriesForMeal(meal);
+    if (entries.isEmpty) return 'Belum ada catatan';
+    return '${formatThousands(state.caloriesForMeal(meal))} kkal · ${entries.map((e) => e.name).join(', ')}';
   }
 }

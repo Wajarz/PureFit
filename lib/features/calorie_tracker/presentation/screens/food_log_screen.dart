@@ -139,6 +139,7 @@ class _IntakeSummaryCard extends StatelessWidget {
     final over = state.calorieBalance < 0;
 
     return Card(
+      color: scheme.primaryContainer,
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -150,6 +151,7 @@ class _IntakeSummaryCard extends StatelessWidget {
                   size: 104,
                   strokeWidth: 11,
                   color: scheme.primary,
+                  trackColor: scheme.surface.withValues(alpha: 0.65),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
+import 'package:purefit/core/widgets/plate_art.dart';
 
-/// Kerangka layar autentikasi: logo cincin di tengah, lalu form.
+/// Kerangka layar autentikasi: judul besar di samping ilustrasi piring, lalu form.
 class AuthScaffold extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -20,6 +21,9 @@ class AuthScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Layar sempit atau huruf besar: tanpa piring, supaya judul tidak terpotong di tengah kata.
+    final showPlate =
+        MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) >= 340;
 
     return Scaffold(
       body: SafeArea(
@@ -28,30 +32,46 @@ class AuthScaffold extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
+              child: Stack(
+                clipBehavior: Clip.none,
                 children: [
-                  if (showBack)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: IconButton(
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        icon: const Icon(Icons.arrow_back_rounded),
-                        tooltip: 'Kembali',
+                  if (showPlate) const Positioned(top: 0, right: -140, child: PlateArt(size: 260)),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        height: 56,
+                        alignment: Alignment.centerLeft,
+                        child: showBack
+                            ? IconButton.filledTonal(
+                                onPressed: () => Navigator.of(context).maybePop(),
+                                icon: const Icon(Icons.arrow_back_rounded),
+                                tooltip: 'Kembali',
+                              )
+                            : const BrandLogo(),
                       ),
-                    ),
-                  const BrandLogo(),
-                  const SizedBox(height: 20),
-                  Text(title, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
-                  const SizedBox(height: 6),
-                  Text(
-                    subtitle,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                      const SizedBox(height: 24),
+                      Container(
+                        constraints: BoxConstraints(minHeight: showPlate ? 164 : 0),
+                        padding: EdgeInsets.only(right: showPlate ? 136 : 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title, style: theme.textTheme.headlineMedium),
+                            const SizedBox(height: 8),
+                            Text(
+                              subtitle,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      child,
+                    ],
                   ),
-                  const SizedBox(height: 28),
-                  child,
                 ],
               ),
             ),
@@ -76,10 +96,7 @@ class OrDivider extends StatelessWidget {
           const Expanded(child: Divider()),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text(
-              'atau',
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-            ),
+            child: Text('atau', style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
           ),
           const Expanded(child: Divider()),
         ],
@@ -131,11 +148,7 @@ class GoogleSignInButton extends StatelessWidget {
               ),
             const SizedBox(width: 10),
             const Flexible(
-              child: Text(
-                'Lanjutkan dengan Google',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text('Lanjutkan dengan Google', maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           ],
         ),
@@ -167,10 +180,7 @@ class FormErrorBanner extends StatelessWidget {
           Icon(Icons.error_outline_rounded, size: 18, color: scheme.error),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              message,
-              style: TextStyle(fontSize: 13, color: scheme.error, height: 1.35),
-            ),
+            child: Text(message, style: TextStyle(fontSize: 13, color: scheme.error, height: 1.35)),
           ),
         ],
       ),

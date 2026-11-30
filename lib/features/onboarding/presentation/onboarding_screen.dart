@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
+import 'package:purefit/core/widgets/plate_art.dart';
 import 'package:purefit/core/widgets/progress_ring.dart';
 import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/onboarding/domain/onboarding_options.dart';
@@ -186,7 +187,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final steps = _steps;
-    final progress = (_index + 1) / steps.length;
 
     return Scaffold(
       body: SafeArea(
@@ -206,7 +206,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           )
                         : null,
                   ),
-                  Expanded(child: SoftProgressBar(value: progress, color: scheme.primary)),
+                  Expanded(
+                    child: Semantics(
+                      label: 'Langkah ${_index + 1} dari ${steps.length}',
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < steps.length; i++)
+                            Expanded(
+                              child: Container(
+                                height: 6,
+                                margin: const EdgeInsets.symmetric(horizontal: 2),
+                                decoration: BoxDecoration(
+                                  color: i <= _index ? scheme.primary : scheme.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Text(
                     '${_index + 1}/${steps.length}',
@@ -510,8 +529,8 @@ class _StepFrame extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 6),
+        Text(title, style: theme.textTheme.headlineMedium),
+        const SizedBox(height: 8),
         Text(
           subtitle,
           style: theme.textTheme.bodyMedium?.copyWith(
@@ -538,9 +557,9 @@ class _WelcomeStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Center(child: BrandLogo(size: 132)),
+        const Center(child: PlateArt(size: 200)),
         const SizedBox(height: 28),
-        Text('Hai! Yuk kenalan dulu', style: theme.textTheme.headlineSmall),
+        Text('Hai! Yuk kenalan dulu', style: theme.textTheme.headlineMedium),
         const SizedBox(height: 8),
         Text(
           'Jawab beberapa pertanyaan singkat (sekitar 1 menit) supaya PureFit bisa menghitung target yang pas untukmu.',
@@ -561,7 +580,7 @@ class _WelcomeStep extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Material(
-          color: scheme.primary.withValues(alpha: consent ? 0.10 : 0.05),
+          color: consent ? scheme.primaryContainer : theme.cardTheme.color,
           borderRadius: BorderRadius.circular(18),
           child: InkWell(
             borderRadius: BorderRadius.circular(18),
@@ -635,15 +654,16 @@ class _ChoiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       decoration: BoxDecoration(
-        color: selected ? scheme.primary.withValues(alpha: 0.10) : scheme.surface,
+        color: selected ? scheme.primaryContainer : theme.cardTheme.color,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: selected ? scheme.primary : scheme.outlineVariant,
-          width: selected ? 2 : 1.2,
+          width: selected ? 2 : 1,
         ),
       ),
       child: InkWell(
@@ -679,15 +699,16 @@ class _OptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       decoration: BoxDecoration(
-        color: selected ? scheme.primary.withValues(alpha: 0.08) : scheme.surface,
+        color: selected ? scheme.primaryContainer : theme.cardTheme.color,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: selected ? scheme.primary : scheme.outlineVariant,
-          width: selected ? 2 : 1.2,
+          width: selected ? 2 : 1,
         ),
       ),
       child: InkWell(
@@ -718,6 +739,7 @@ class _OptionTile extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               AnimatedOpacity(
                 duration: const Duration(milliseconds: 200),
                 opacity: selected ? 1 : 0,
@@ -1136,6 +1158,7 @@ class _SummaryStep extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         Card(
+          color: theme.colorScheme.primaryContainer,
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Row(
@@ -1144,6 +1167,7 @@ class _SummaryStep extends StatelessWidget {
                 progress: 1,
                 size: 116,
                 strokeWidth: 10,
+                trackColor: theme.colorScheme.surface,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1180,11 +1204,11 @@ class _SummaryStep extends StatelessWidget {
         const SizedBox(height: 14),
         Row(
           children: [
-            _MacroSummary(label: 'Protein', grams: macros['protein'] ?? 0, color: context.palette.protein),
+            _MacroSummary(label: 'Protein', grams: macros['protein'] ?? 0, tile: context.palette.proteinTile),
             const SizedBox(width: 10),
-            _MacroSummary(label: 'Karbo', grams: macros['carbs'] ?? 0, color: context.palette.carbs),
+            _MacroSummary(label: 'Karbo', grams: macros['carbs'] ?? 0, tile: context.palette.carbsTile),
             const SizedBox(width: 10),
-            _MacroSummary(label: 'Lemak', grams: macros['fat'] ?? 0, color: context.palette.fat),
+            _MacroSummary(label: 'Lemak', grams: macros['fat'] ?? 0, tile: context.palette.fatTile),
           ],
         ),
         const SizedBox(height: 14),
@@ -1220,9 +1244,9 @@ class _SummaryStep extends StatelessWidget {
 class _MacroSummary extends StatelessWidget {
   final String label;
   final int grams;
-  final Color color;
+  final Color tile;
 
-  const _MacroSummary({required this.label, required this.grams, required this.color});
+  const _MacroSummary({required this.label, required this.grams, required this.tile});
 
   @override
   Widget build(BuildContext context) {
@@ -1230,15 +1254,15 @@ class _MacroSummary extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(18),
+          color: tile,
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               '$grams g',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500, color: color),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500, color: Theme.of(context).colorScheme.onSurface),
             ),
             const SizedBox(height: 2),
             Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),

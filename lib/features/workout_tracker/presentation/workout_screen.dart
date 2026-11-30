@@ -38,7 +38,7 @@ class WorkoutScreen extends ConsumerWidget {
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               leading: CircleAvatar(
-                backgroundColor: scheme.primary.withValues(alpha: 0.10),
+                backgroundColor: scheme.primaryContainer,
                 child: Icon(Icons.add_task, color: scheme.primary),
               ),
               title: const Text(
@@ -108,6 +108,7 @@ class _LiveWorkoutCard extends StatelessWidget {
     final pace = _paceLabel(state);
 
     return Card(
+      color: scheme.primaryContainer,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -116,7 +117,7 @@ class _LiveWorkoutCard extends StatelessWidget {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: scheme.surfaceContainerHigh,
+                  backgroundColor: scheme.surface,
                   child: Icon(_typeIcon(state.activityType), color: onSurface),
                 ),
                 const SizedBox(width: 10),
@@ -357,7 +358,7 @@ class _HistoryCard extends StatelessWidget {
                   dense: true,
                   leading: CircleAvatar(
                     radius: 17,
-                    backgroundColor: scheme.primary.withValues(alpha: 0.10),
+                    backgroundColor: scheme.primaryContainer,
                     child: Icon(
                       _typeIcon(session.type),
                       size: 17,

@@ -41,7 +41,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       body: IndexedStack(index: _selectedIndex, children: _pages),
       bottomNavigationBar: NavigationBar(
@@ -68,8 +67,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 alignment: Alignment.bottomCenter,
                 child: CircleAvatar(
                   radius: 23,
-                  backgroundColor: scheme.primary,
-                  child: Icon(Icons.document_scanner_rounded, color: scheme.onPrimary),
+                  backgroundColor: AppPalette.lime,
+                  child: const Icon(Icons.document_scanner_rounded, color: AppPalette.ink),
                 ),
               ),
             ),
@@ -123,7 +122,7 @@ class HomeTab extends ConsumerWidget {
                         const SizedBox(height: 2),
                         Text(
                           '${greetingFor(now)}, ${profile.name.split(' ').first}!',
-                          style: theme.textTheme.headlineSmall,
+                          style: theme.textTheme.titleLarge,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -138,41 +137,56 @@ class HomeTab extends ConsumerWidget {
                 const _DemoBanner(),
               ],
               const SizedBox(height: 18),
+              Text('Yuk, penuhi gizimu hari ini', style: theme.textTheme.headlineMedium),
+              const SizedBox(height: 16),
               DashboardWidget(state: tracking, onTap: () => onOpenTab(1)),
               const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => _open(context, const MealPlanScreen()),
+                  icon: const Icon(Icons.menu_book_rounded, size: 20),
+                  label: const Text('Rekomendasi menu hari ini'),
+                ),
+              ),
+              const SizedBox(height: 24),
+              const SectionHeader(title: 'Makan hari ini'),
               MealListCard(
                 state: tracking,
                 onAdd: (meal) => FoodLogScreen.openAddFood(context, mealType: meal),
               ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  _QuickAction(
-                    icon: Icons.directions_run_rounded,
-                    label: 'Olahraga',
-                    onTap: () => _open(context, const WorkoutScreen()),
-                  ),
-                  _QuickAction(
-                    icon: Icons.monitor_weight_outlined,
-                    label: 'Timbang',
-                    onTap: () => _open(context, const WeightScreen()),
-                  ),
-                  _QuickAction(
-                    icon: Icons.menu_book_rounded,
-                    label: 'Menu',
-                    onTap: () => _open(context, const MealPlanScreen()),
-                  ),
-                ],
+              const SizedBox(height: 4),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _ShortcutTile(
+                      icon: Icons.directions_run_rounded,
+                      label: 'Olahraga',
+                      subtitle: 'Rekam aktivitas',
+                      color: context.palette.carbsTile,
+                      onTap: () => _open(context, const WorkoutScreen()),
+                    ),
+                    const SizedBox(width: 12),
+                    _ShortcutTile(
+                      icon: Icons.monitor_weight_outlined,
+                      label: 'Timbang',
+                      subtitle: 'Catat dan prediksi',
+                      color: context.palette.fatTile,
+                      onTap: () => _open(context, const WeightScreen()),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               WaterCard(
                 waterMl: tracking.waterMl,
                 onAdd: ref.read(trackingProvider.notifier).addWater,
                 compact: true,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               const _StreakCard(),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               const _TipCard(),
             ],
           ),
@@ -215,36 +229,47 @@ class _Avatar extends StatelessWidget {
   }
 }
 
-class _QuickAction extends StatelessWidget {
+class _ShortcutTile extends StatelessWidget {
   final IconData icon;
   final String label;
+  final String subtitle;
+  final Color color;
   final VoidCallback onTap;
 
-  const _QuickAction({required this.icon, required this.label, required this.onTap});
+  const _ShortcutTile({
+    required this.icon,
+    required this.label,
+    required this.subtitle,
+    required this.color,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: scheme.surfaceContainerHigh),
-                child: Icon(icon, color: scheme.primary, size: 24),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                style: const TextStyle(fontSize: 12.5),
-              ),
-            ],
+      child: Card(
+        color: color,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(icon, color: theme.colorScheme.onSurface),
+                    const Spacer(),
+                    Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurface),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Text(label, style: theme.textTheme.titleMedium),
+                Text(subtitle, style: theme.textTheme.bodySmall),
+              ],
+            ),
           ),
         ),
       ),

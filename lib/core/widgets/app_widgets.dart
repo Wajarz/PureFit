@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:purefit/core/widgets/progress_ring.dart';
+import 'package:purefit/core/theme/app_theme.dart';
 
-/// Logo PureFit: tiga cincin makro.
+/// Logo PureFit: daun di kotak limau.
 class BrandLogo extends StatelessWidget {
   final double size;
 
-  const BrandLogo({super.key, this.size = 72});
+  const BrandLogo({super.key, this.size = 56});
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-        child: MacroRings(protein: 0.72, carbs: 0.6, fat: 0.5, size: size),
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: AppPalette.lime,
+          borderRadius: BorderRadius.circular(size * 0.32),
+        ),
+        child: Icon(Icons.eco_rounded, color: AppPalette.ink, size: size * 0.56),
       );
 }
 
@@ -112,11 +118,13 @@ class IconBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.13),
+        // Warna utama (hitam) memakai blok limau, bukan abu-abu.
+        color: color == scheme.primary ? scheme.primaryContainer : color.withValues(alpha: 0.13),
         borderRadius: BorderRadius.circular(size * 0.32),
       ),
       child: Icon(icon, color: color, size: size * 0.52),

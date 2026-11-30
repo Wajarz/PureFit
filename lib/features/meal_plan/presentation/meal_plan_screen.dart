@@ -143,6 +143,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: [
           Card(
+          color: Theme.of(context).colorScheme.primaryContainer,
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Column(
@@ -272,7 +273,7 @@ class _MealCard extends StatelessWidget {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: scheme.primary.withValues(alpha: 0.12),
+                  backgroundColor: scheme.primaryContainer,
                   child: Icon(_icon, color: scheme.primary),
                 ),
                 const SizedBox(width: 12),

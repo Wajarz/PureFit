@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/utils/weight_prediction.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
@@ -316,6 +317,7 @@ class _PredictionCard extends StatelessWidget {
     final changeColor = isDown ? scheme.primary : scheme.tertiary;
 
     return Card(
+      color: context.palette.carbsTile,
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -818,7 +820,7 @@ class _HistoryCard extends StatelessWidget {
                   dense: true,
                   leading: CircleAvatar(
                     radius: 16,
-                    backgroundColor: scheme.primary.withValues(alpha: 0.10),
+                    backgroundColor: scheme.primaryContainer,
                     child: Icon(
                       Icons.monitor_weight_outlined,
                       size: 16,

@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:purefit/core/theme/app_theme.dart';
 
 /// Cincin progres dengan ujung membulat yang beranimasi halus setiap kali
 /// nilainya berubah (tanpa animasi bila pengguna mematikan animasi).
@@ -55,35 +54,80 @@ class ProgressRing extends StatelessWidget {
   }
 }
 
-/// Tiga cincin makro sepusat: protein (luar), karbo, lemak (dalam). Nilai 0..1.
-class MacroRings extends StatelessWidget {
-  final double protein;
-  final double carbs;
-  final double fat;
-  final double size;
+/// Busur setengah lingkaran untuk satu angka utama (sisa kalori). [child] di tengah bawah.
+class HalfGauge extends StatelessWidget {
+  final double progress;
+  final double width;
+  final Color color;
+  final Color trackColor;
+  final Widget child;
 
-  const MacroRings({
+  const HalfGauge({
     super.key,
-    required this.protein,
-    required this.carbs,
-    required this.fat,
-    this.size = 116,
+    required this.progress,
+    required this.color,
+    required this.trackColor,
+    required this.child,
+    this.width = 220,
   });
+
+  static const _stroke = 16.0;
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
-    final stroke = size * 0.09;
-    final step = size * 0.24;
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        ProgressRing(progress: protein, size: size, strokeWidth: stroke, color: palette.protein),
-        ProgressRing(progress: carbs, size: size - step, strokeWidth: stroke, color: palette.carbs),
-        ProgressRing(progress: fat, size: size - step * 2, strokeWidth: stroke, color: palette.fat),
-      ],
+    final target = progress.isNaN ? 0.0 : progress.clamp(0.0, 1.0);
+    return SizedBox(
+      width: width,
+      height: width / 2 + _stroke / 2,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: target),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 700),
+        curve: Curves.easeOutCubic,
+        builder: (context, value, child) => CustomPaint(
+          painter: _HalfGaugePainter(value, color, trackColor),
+          child: child,
+        ),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: SizedBox(
+            width: width - _stroke * 4,
+            height: width / 2 - _stroke * 1.5,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomCenter,
+              child: child,
+            ),
+          ),
+        ),
+      ),
     );
   }
+}
+
+class _HalfGaugePainter extends CustomPainter {
+  final double progress;
+  final Color color;
+  final Color trackColor;
+
+  _HalfGaugePainter(this.progress, this.color, this.trackColor);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = HalfGauge._stroke;
+    final rect = Rect.fromLTWH(stroke / 2, stroke / 2, size.width - stroke, size.width - stroke);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, math.pi, math.pi, false, paint..color = trackColor);
+    if (progress > 0) canvas.drawArc(rect, math.pi, math.pi * progress, false, paint..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_HalfGaugePainter old) =>
+      old.progress != progress || old.color != color || old.trackColor != trackColor;
 }
 
 class _RingPainter extends CustomPainter {
