@@ -36,14 +36,16 @@ Future<void> main() async {
   runApp(const ProviderScope(child: PureFitApp()));
 }
 
-/// Lisensi model pemindai makanan & datasetnya (Apache-2.0 / MIT / CC BY 4.0) dan font Rubik
-/// (OFL 1.1) tampil di halaman lisensi aplikasi (Profil → Tentang → Lihat lisensi).
+/// Lisensi model pemindai makanan & datasetnya (Apache-2.0 / MIT / CC BY 4.0) font Rubik (OFL 1.1),
+/// dan foto makanan (CC0 / CC BY) tampil di halaman lisensi aplikasi (Profil → Tentang → Lihat lisensi).
 void _registerLicenses() {
   LicenseRegistry.addLicense(() async* {
     final text = await rootBundle.loadString('assets/models/THIRD_PARTY_NOTICES.txt');
     yield LicenseEntryWithLineBreaks(const ['Model pemindai makanan PureFit (RF-DETR-Seg)'], text);
     final font = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(const ['Rubik'], font);
+    final photos = await rootBundle.loadString('assets/images/CREDITS.txt');
+    yield LicenseEntryWithLineBreaks(const ['Foto makanan'], photos);
   });
 }
 

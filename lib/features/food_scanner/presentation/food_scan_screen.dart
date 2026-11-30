@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
-import 'package:purefit/core/widgets/plate_art.dart';
+import 'package:purefit/core/widgets/food_photo.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/food_database/domain/food_item.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
@@ -635,15 +635,11 @@ class _PickView extends StatelessWidget {
       key: const ValueKey('pick'),
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
-        Container(
-          height: 248,
-          decoration: BoxDecoration(
-            color: theme.colorScheme.primaryContainer,
-            borderRadius: BorderRadius.circular(28),
-          ),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(28),
           child: CustomPaint(
-            foregroundPainter: _CornerPainter(theme.colorScheme.primary),
-            child: const Center(child: PlateArt(size: 184)),
+            foregroundPainter: const _CornerPainter(Colors.white),
+            child: const FoodPhoto(asset: PhotoBackdrop.nasi, height: 248),
           ),
         ),
         const SizedBox(height: 20),

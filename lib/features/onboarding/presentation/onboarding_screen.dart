@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
-import 'package:purefit/core/widgets/plate_art.dart';
+import 'package:purefit/core/widgets/food_photo.dart';
 import 'package:purefit/core/widgets/progress_ring.dart';
 import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/onboarding/domain/onboarding_options.dart';
@@ -557,7 +557,7 @@ class _WelcomeStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Center(child: PlateArt(size: 200)),
+        const Center(child: PlatePhoto.bubur(size: 208)),
         const SizedBox(height: 28),
         Text('Hai! Yuk kenalan dulu', style: theme.textTheme.headlineMedium),
         const SizedBox(height: 8),

@@ -1,0 +1,99 @@
+PureFit - Kredit foto makanan (assets/images/food)
+
+Semua foto berlisensi CC0 atau CC BY. Perubahan oleh PureFit: dipotong, diubah ukuran,
+kecerahan/warna disesuaikan, disimpan sebagai WebP; untuk plate_*.webp latar belakang dihapus.
+
+almond.webp
+  "Almonds" oleh HealthAliciousNess
+  Lisensi: CC BY 2.0 - https://creativecommons.org/licenses/by/2.0/
+  Sumber: https://www.flickr.com/photos/60879087@N02/5604663581
+
+apel.webp
+  "Apples Fruits" oleh Agnieszka Bladzik
+  Lisensi: CC0 1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+  Sumber: https://stocksnap.io/photo/apples-fruits-91E0HB20F8
+
+ayam_panggang.webp
+  "Ayam Panggang" oleh amrufm from Shah Alam, Malaysia
+  Lisensi: CC BY 2.0 - https://creativecommons.org/licenses/by/2.0/
+  Sumber: https://commons.wikimedia.org/wiki/File:Ayam_Panggang.jpg
+
+bubur_ayam.webp
+  "Bubur Ayam dan Sambal" oleh O.octopush
+  Lisensi: CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+  Sumber: https://commons.wikimedia.org/wiki/File:Bubur_Ayam_dan_Sambal.jpg
+
+gado_gado.webp
+  "Gado-gado 001" oleh Ocdp
+  Lisensi: CC0 1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+  Sumber: https://commons.wikimedia.org/wiki/File:Gado-gado_001.jpg
+
+ikan.webp
+  "Ikan Cakalang Bakar - 1" oleh Hasnanf
+  Lisensi: CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+  Sumber: https://commons.wikimedia.org/wiki/File:Ikan_Cakalang_Bakar_-_1.jpg
+
+nasi_campur.webp
+  "Nasi Campur dengan Lauk beraneka Ragam" oleh Astari28
+  Lisensi: CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+  Sumber: https://commons.wikimedia.org/wiki/File:Nasi_Campur_dengan_Lauk_beraneka_Ragam.jpg
+
+nasi_uduk.webp
+  "Nasi Lemak - Roti King 2025-09-19" oleh Andy Li
+  Lisensi: CC0 1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+  Sumber: https://commons.wikimedia.org/wiki/File:Nasi_Lemak_-_Roti_King_2025-09-19.jpg
+
+oatmeal_pisang.webp
+  "Oatmeal, Part 2" oleh emmadiscovery
+  Lisensi: CC BY 2.0 - https://creativecommons.org/licenses/by/2.0/
+  Sumber: https://www.flickr.com/photos/8174757@N02/6835999820
+
+pepes_ikan.webp
+  "This steamed fish dish was a bit disappointing though" oleh shankar s.
+  Lisensi: CC BY 2.0 - https://creativecommons.org/licenses/by/2.0/
+  Sumber: https://www.flickr.com/photos/77742560@N06/44282706520
+
+pisang_yogurt.webp
+  "Yogurt with raisins and banana - Massachusetts" oleh Daderot
+  Lisensi: CC0 1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+  Sumber: https://commons.wikimedia.org/wiki/File:Yogurt_with_raisins_and_banana_-_Massachusetts.jpg
+
+plate_bubur.webp
+  "Bubur Ayam dan Sambal" oleh O.octopush
+  Lisensi: CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+  Sumber: https://commons.wikimedia.org/wiki/File:Bubur_Ayam_dan_Sambal.jpg
+
+plate_nasi.webp
+  "Nasi Lemak - Roti King 2025-09-19" oleh Andy Li
+  Lisensi: CC0 1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+  Sumber: https://commons.wikimedia.org/wiki/File:Nasi_Lemak_-_Roti_King_2025-09-19.jpg
+
+roti_telur.webp
+  "Sunday Breakfast" oleh .Larry Page
+  Lisensi: CC BY 2.0 - https://creativecommons.org/licenses/by/2.0/
+  Sumber: https://www.flickr.com/photos/96029422@N00/3958840443
+
+salad_ayam.webp
+  "Grilled Chicken Fattoush Salad" oleh TheCulinaryGeek
+  Lisensi: CC BY 2.0 - https://creativecommons.org/licenses/by/2.0/
+  Sumber: https://www.flickr.com/photos/72949902@N00/4770575679
+
+sup_ayam.webp
+  "Sop Ayam khas Rumah Atsiri Indonesia" oleh Candramawa99
+  Lisensi: CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+  Sumber: https://commons.wikimedia.org/wiki/File:Sop_Ayam_khas_Rumah_Atsiri_Indonesia.jpg
+
+tahu_bacem.webp
+  "Tahu digoreng" oleh Sakurai Midori
+  Lisensi: CC BY 3.0 - https://creativecommons.org/licenses/by/3.0/
+  Sumber: https://commons.wikimedia.org/wiki/File:Tahu_digoreng.JPG
+
+tempe_goreng.webp
+  "Indonesian fried tempeh" oleh Sentausa
+  Lisensi: CC BY 3.0 - https://creativecommons.org/licenses/by/3.0/
+  Sumber: https://commons.wikimedia.org/wiki/File:Indonesian_fried_tempeh.JPG
+
+tempe_orek.webp
+  "Orak-arik tempe" oleh Midori
+  Lisensi: CC BY 3.0 - https://creativecommons.org/licenses/by/3.0/
+  Sumber: https://commons.wikimedia.org/wiki/File:Orak-arik_tempe.JPG

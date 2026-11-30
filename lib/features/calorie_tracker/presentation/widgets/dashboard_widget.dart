@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
+import 'package:purefit/core/widgets/food_photo.dart';
 import 'package:purefit/core/widgets/progress_ring.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
@@ -199,11 +200,14 @@ class MealListCard extends StatelessWidget {
                   padding: const EdgeInsets.all(12),
                   child: Row(
                     children: [
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundColor: scheme.surfaceContainer,
-                        child: Icon(meal.icon, size: 22, color: scheme.onSurface),
-                      ),
+                      if (_photo(meal.key) case final photo?)
+                        FoodPhoto.square(asset: photo, size: 48, radius: 24)
+                      else
+                        CircleAvatar(
+                          radius: 24,
+                          backgroundColor: scheme.surfaceContainer,
+                          child: Icon(meal.icon, size: 22, color: scheme.onSurface),
+                        ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -236,6 +240,10 @@ class MealListCard extends StatelessWidget {
       ],
     );
   }
+
+  /// Foto catatan pertama yang punya foto.
+  String? _photo(String meal) =>
+      state.entriesForMeal(meal).map((e) => foodPhoto(e.name)).nonNulls.firstOrNull;
 
   String _subtitle(String meal) {
     final entries = state.entriesForMeal(meal);

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
-import 'package:purefit/core/widgets/plate_art.dart';
+import 'package:purefit/core/widgets/food_photo.dart';
 
 /// Kerangka layar autentikasi: judul besar di samping ilustrasi piring, lalu form.
 class AuthScaffold extends StatelessWidget {
@@ -35,7 +35,7 @@ class AuthScaffold extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  if (showPlate) const Positioned(top: 0, right: -140, child: PlateArt(size: 260)),
+                  if (showPlate) const Positioned(top: 0, right: -140, child: PlatePhoto.nasi(size: 260)),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

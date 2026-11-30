@@ -1,8 +1,7 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/core/widgets/food_photo.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/meal_plan/data/indonesian_meals.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
@@ -15,10 +14,8 @@ class MealPlanScreen extends ConsumerStatefulWidget {
 }
 
 class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
-  static const _mealOrder = ['sarapan', 'makan_siang', 'makan_malam', 'camilan'];
-
   final Map<String, MealIdea> _plan = {};
-  int _seed = 0;
+  int _seed = mealSeedFor(DateTime.now());
   int _target = 2000;
 
   @override
@@ -29,17 +26,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
 
   void _buildPlan() {
     final target = ref.read(userProfileProvider).dailyCalorieTarget;
-    final random = Random(_seed);
-    final plan = <String, MealIdea>{};
-    for (final type in _mealOrder) {
-      final options =
-          indonesianMeals.where((meal) => meal.mealType == type).toList();
-      if (options.isEmpty) continue;
-      plan[type] = options[random.nextInt(options.length)];
-    }
     _plan
       ..clear()
-      ..addAll(plan);
+      ..addAll(mealPlanFor(_seed));
     _target = target;
   }
 
@@ -50,8 +39,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     });
   }
 
-  int get _totalCalories =>
-      _plan.values.fold(0, (total, meal) => total + meal.calories);
+  int get _totalCalories => _plan.values.fold(0, (total, meal) => total + meal.calories);
 
   void _addToLog() {
     final notifier = ref.read(trackingProvider.notifier);
@@ -66,9 +54,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         source: 'meal_plan',
       );
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Menu hari ini berhasil ditambahkan ke catatan.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Menu hari ini berhasil ditambahkan ke catatan.')));
   }
 
   void _showShoppingList() {
@@ -124,26 +112,20 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   Widget build(BuildContext context) {
     final total = _totalCalories;
     final rawProgress = _target <= 0 ? 0.0 : total / _target;
-    final progress = rawProgress < 0
-        ? 0.0
-        : (rawProgress > 1 ? 1.0 : rawProgress);
+    final progress = rawProgress < 0 ? 0.0 : (rawProgress > 1 ? 1.0 : rawProgress);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Rekomendasi Menu'),
         actions: [
-          IconButton(
-            onPressed: _shuffle,
-            tooltip: 'Ganti menu',
-            icon: const Icon(Icons.refresh),
-          ),
+          IconButton(onPressed: _shuffle, tooltip: 'Ganti menu', icon: const Icon(Icons.refresh)),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: [
           Card(
-          color: Theme.of(context).colorScheme.primaryContainer,
+            color: Theme.of(context).colorScheme.primaryContainer,
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Column(
@@ -151,14 +133,12 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.restaurant_menu,
-                          color: Theme.of(context).colorScheme.primary),
+                      Icon(Icons.restaurant_menu, color: Theme.of(context).colorScheme.primary),
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
                           'Menu Seimbang Hari Ini',
-                          style: TextStyle(
-                              fontSize: 17, fontWeight: FontWeight.w500),
+                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
                         ),
                       ),
                       Text(
@@ -176,10 +156,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                     child: LinearProgressIndicator(
                       value: progress,
                       minHeight: 10,
-                      backgroundColor: Theme.of(context)
-                          .colorScheme
-                          .primary
-                          .withValues(alpha: 0.10),
+                      backgroundColor: Theme.of(
+                        context,
+                      ).colorScheme.primary.withValues(alpha: 0.10),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -195,7 +174,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          ..._mealOrder.map((type) {
+          ...mealPlanOrder.map((type) {
             final meal = _plan[type];
             if (meal == null) return const SizedBox.shrink();
             return Padding(
@@ -219,10 +198,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
           Text(
             'Menu ini adalah contoh, bukan resep medis. Sesuaikan porsi dengan kebutuhan dan kondisi tubuhmu.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -248,82 +224,68 @@ class _MealCard extends StatelessWidget {
     }
   }
 
-  IconData get _icon {
-    switch (meal.mealType) {
-      case 'sarapan':
-        return Icons.wb_sunny_outlined;
-      case 'makan_siang':
-        return Icons.lunch_dining_outlined;
-      case 'makan_malam':
-        return Icons.nightlight_outlined;
-      default:
-        return Icons.apple_outlined;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final photo = foodPhoto(meal.name);
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (photo != null) FoodPhoto(asset: photo, height: 168),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  backgroundColor: scheme.primaryContainer,
-                  child: Icon(_icon, color: scheme.primary),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _label,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: scheme.primary,
-                        ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _label,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: scheme.primary,
+                            ),
+                          ),
+                          Text(
+                            meal.name,
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+                          ),
+                        ],
                       ),
-                      Text(
-                        meal.name,
-                        style: const TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w500),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      '${meal.calories} kcal',
+                      style: const TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(height: 10),
                 Text(
-                  '${meal.calories} kcal',
-                  style: const TextStyle(fontWeight: FontWeight.w500),
+                  meal.description,
+                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    _MacroChip(label: 'P ${meal.protein}g', color: context.palette.protein),
+                    _MacroChip(label: 'K ${meal.carbs}g', color: context.palette.carbs),
+                    _MacroChip(label: 'L ${meal.fat}g', color: context.palette.fat),
+                  ],
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            Text(
-              meal.description,
-              style: TextStyle(
-                fontSize: 12,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                _MacroChip(label: 'P ${meal.protein}g', color: context.palette.protein),
-                _MacroChip(label: 'K ${meal.carbs}g', color: context.palette.carbs),
-                _MacroChip(label: 'L ${meal.fat}g', color: context.palette.fat),
-              ],
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -345,8 +307,7 @@ class _MacroChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-            fontSize: 11, color: color, fontWeight: FontWeight.w500),
+        style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w500),
       ),
     );
   }

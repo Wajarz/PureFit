@@ -80,6 +80,8 @@ flutter:
     - assets/models/food_scanner_labels.json
     - assets/models/THIRD_PARTY_NOTICES.txt
     - assets/fonts/OFL.txt
+    - assets/images/CREDITS.txt
+    - assets/images/food/
 
   fonts:
     - family: Rubik

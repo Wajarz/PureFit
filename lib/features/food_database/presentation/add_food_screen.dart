@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
+import 'package:purefit/core/widgets/food_photo.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/food_database/data/indonesian_food_data.dart';
 import 'package:purefit/features/food_database/domain/food_item.dart';
@@ -404,13 +405,16 @@ class _FoodTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final perServing = food.perServing;
+    final photo = food.isCustom ? null : foodPhoto(food.name);
     return ListTile(
       onTap: onTap,
-      leading: IconBadge(
-        icon: food.isCustom ? Icons.person_rounded : foodCategoryIcon(food.category),
-        color: foodCategoryColor(food.category),
-        size: 42,
-      ),
+      leading: photo != null
+          ? FoodPhoto.square(asset: photo, size: 42)
+          : IconBadge(
+              icon: food.isCustom ? Icons.person_rounded : foodCategoryIcon(food.category),
+              color: foodCategoryColor(food.category),
+              size: 42,
+            ),
       title: Text(
         food.name,
         maxLines: 1,

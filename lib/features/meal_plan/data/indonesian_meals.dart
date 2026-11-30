@@ -1,3 +1,5 @@
+import 'dart:math';
+
 class MealIdea {
   final String name;
   final String description;
@@ -190,3 +192,20 @@ const List<MealIdea> indonesianMeals = [
     ingredients: ['Tempe', 'Minyak', 'Garam'],
   ),
 ];
+
+const mealPlanOrder = ['sarapan', 'makan_siang', 'makan_malam', 'camilan'];
+
+/// Menu sehari: satu ide per waktu makan. [seed] sama = menu sama, jadi kartu di
+/// Beranda selalu cocok dengan layar Rekomendasi Menu.
+Map<String, MealIdea> mealPlanFor(int seed) {
+  final random = Random(seed);
+  final plan = <String, MealIdea>{};
+  for (final type in mealPlanOrder) {
+    final options = indonesianMeals.where((meal) => meal.mealType == type).toList();
+    if (options.isNotEmpty) plan[type] = options[random.nextInt(options.length)];
+  }
+  return plan;
+}
+
+/// Seed menu hari itu (berganti tiap hari).
+int mealSeedFor(DateTime date) => DateTime.utc(date.year, date.month, date.day).millisecondsSinceEpoch ~/ 86400000;
