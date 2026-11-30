@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:purefit/core/demo/demo_mode.dart';
 import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/core/demo/demo_mode.dart';
 import 'package:purefit/features/auth/domain/app_user.dart';
 import 'package:purefit/features/auth/domain/auth_validators.dart';
 import 'package:purefit/features/auth/presentation/auth_providers.dart';
@@ -223,61 +223,52 @@ class _ProfileHeader extends StatelessWidget {
     final initials =
         parts.isEmpty ? 'PF' : parts.take(2).map((part) => part[0]).join().toUpperCase();
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: AppColors.brandGradient,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 32,
-            backgroundColor: Colors.white.withValues(alpha: 0.2),
-            child: Text(
-              initials,
-              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Colors.white),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 32,
+              backgroundColor: scheme.primaryContainer,
+              foregroundColor: scheme.onPrimaryContainer,
+              child: Text(initials, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w500)),
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  profile.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
-                ),
-                if (email != null)
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    email!,
+                    profile.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12.5, color: Colors.white70),
+                    style: theme.textTheme.titleLarge,
                   ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
+                  if (email != null)
+                    Text(
+                      email!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  const SizedBox(height: 4),
+                  Text(
                     '${profile.goalLabel} · BMI ${profile.bmi.toStringAsFixed(1)}',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
+                    style: theme.textTheme.bodySmall?.copyWith(color: scheme.primary),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          IconButton(
-            onPressed: onEdit,
-            tooltip: 'Edit profil',
-            icon: const Icon(Icons.edit_rounded, color: Colors.white),
-          ),
-        ],
+            IconButton(
+              onPressed: onEdit,
+              tooltip: 'Edit profil',
+              icon: const Icon(Icons.edit_outlined),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -290,13 +281,15 @@ class _StatsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 2,
+    return GridView(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        mainAxisExtent: MediaQuery.textScalerOf(context).scale(104),
+      ),
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 1.75,
       children: [
         _StatBox(
           label: 'BMR',
@@ -358,7 +351,7 @@ class _StatBox extends StatelessWidget {
                   child: Text(
                     label,
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 11,
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
@@ -371,13 +364,13 @@ class _StatBox extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 20,
                 height: 1,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w500,
               ),
             ),
             Text(
               unit,
               style: TextStyle(
-                fontSize: 9,
+                fontSize: 11,
                 color: scheme.onSurfaceVariant,
               ),
             ),
@@ -404,7 +397,7 @@ class _TargetCard extends StatelessWidget {
           children: [
             const Text(
               'Target & Preferensi',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 10),
             _TargetRow(label: 'Tujuan', value: profile.goalLabel),
@@ -465,7 +458,7 @@ class _TargetRow extends StatelessWidget {
               textAlign: TextAlign.right,
               style: const TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -493,19 +486,19 @@ class _GamificationCard extends StatelessWidget {
             Row(
               children: [
                 Icon(Icons.local_fire_department,
-                    color: Colors.orange.shade600),
+                    color: context.palette.burn),
                 const SizedBox(width: 6),
                 const Expanded(
                   child: Text(
                     'Streak & Badge',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
                   ),
                 ),
                 Text(
                   '${state.dailyStreak} hari',
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     color: scheme.primary,
                   ),
                 ),
@@ -556,7 +549,7 @@ class _GamificationCard extends StatelessWidget {
                             size: 14),
                         label: Text(
                           badge,
-                          style: const TextStyle(fontSize: 10),
+                          style: const TextStyle(fontSize: 11),
                         ),
                       ),
                     )
@@ -603,14 +596,14 @@ class _StreakBox extends StatelessWidget {
             value,
             style: const TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w500,
             ),
           ),
           Text(
             label,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 9,
+              fontSize: 11,
               color: scheme.onSurfaceVariant,
             ),
           ),
@@ -680,7 +673,7 @@ class _SettingsCard extends StatelessWidget {
             leading: Icon(Icons.logout_rounded, color: scheme.error),
             title: Text(
               logoutLabel,
-              style: TextStyle(color: scheme.error, fontWeight: FontWeight.w700),
+              style: TextStyle(color: scheme.error, fontWeight: FontWeight.w500),
             ),
             onTap: onLogout,
           ),
@@ -920,7 +913,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
           children: [
             const Text(
               'Edit Profil',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 14),
             TextField(

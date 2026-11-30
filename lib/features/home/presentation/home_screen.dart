@@ -28,45 +28,59 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   late final List<Widget> _pages = [
     HomeTab(onOpenTab: _selectTab),
     const FoodLogScreen(),
-    const WorkoutScreen(),
+    const SizedBox.shrink(), // Pindai: tombol, bukan halaman
     const AiCoachScreen(),
     const ProfileScreen(),
   ];
 
   void _selectTab(int index) {
+    if (index == 2) return FoodLogScreen.openScan(context);
     if (index == _selectedIndex) return;
     setState(() => _selectedIndex = index);
   }
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       body: IndexedStack(index: _selectedIndex, children: _pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _selectTab,
-        destinations: const [
-          NavigationDestination(
+        destinations: [
+          const NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home_rounded),
             label: 'Beranda',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.restaurant_outlined),
             selectedIcon: Icon(Icons.restaurant_rounded),
             label: 'Makanan',
           ),
           NavigationDestination(
-            icon: Icon(Icons.directions_run_outlined),
-            selectedIcon: Icon(Icons.directions_run_rounded),
-            label: 'Olahraga',
+            // Setinggi ikon lain (32) agar labelnya sejajar; lingkarannya menonjol ke atas.
+            icon: SizedBox(
+              width: 48,
+              height: 32,
+              child: OverflowBox(
+                maxHeight: 46,
+                alignment: Alignment.bottomCenter,
+                child: CircleAvatar(
+                  radius: 23,
+                  backgroundColor: scheme.primary,
+                  child: Icon(Icons.document_scanner_rounded, color: scheme.onPrimary),
+                ),
+              ),
+            ),
+            label: 'Pindai',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.auto_awesome_outlined),
             selectedIcon: Icon(Icons.auto_awesome_rounded),
             label: 'AI Coach',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
             selectedIcon: Icon(Icons.person_rounded),
             label: 'Profil',
@@ -81,6 +95,9 @@ class HomeTab extends ConsumerWidget {
   final ValueChanged<int> onOpenTab;
 
   const HomeTab({super.key, required this.onOpenTab});
+
+  static void _open(BuildContext context, Widget screen) =>
+      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -122,69 +139,40 @@ class HomeTab extends ConsumerWidget {
               ],
               const SizedBox(height: 18),
               DashboardWidget(state: tracking, onTap: () => onOpenTab(1)),
-              const SizedBox(height: 14),
-              MacroSummaryCard(state: tracking),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
+              MealListCard(
+                state: tracking,
+                onAdd: (meal) => FoodLogScreen.openAddFood(context, mealType: meal),
+              ),
+              const SizedBox(height: 16),
               Row(
                 children: [
                   _QuickAction(
-                    icon: Icons.restaurant_menu_rounded,
-                    label: 'Catat',
-                    color: AppColors.brand,
-                    onTap: () => FoodLogScreen.openAddFood(context),
-                  ),
-                  _QuickAction(
-                    icon: Icons.document_scanner_rounded,
-                    label: 'Pindai',
-                    color: AppColors.coach,
-                    onTap: () => FoodLogScreen.openScan(context),
-                  ),
-                  _QuickAction(
-                    icon: Icons.monitor_weight_rounded,
-                    label: 'Timbang',
-                    color: AppColors.weight,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(builder: (_) => const WeightScreen()),
-                    ),
-                  ),
-                  _QuickAction(
                     icon: Icons.directions_run_rounded,
                     label: 'Olahraga',
-                    color: AppColors.burn,
-                    onTap: () => onOpenTab(2),
+                    onTap: () => _open(context, const WorkoutScreen()),
+                  ),
+                  _QuickAction(
+                    icon: Icons.monitor_weight_outlined,
+                    label: 'Timbang',
+                    onTap: () => _open(context, const WeightScreen()),
+                  ),
+                  _QuickAction(
+                    icon: Icons.menu_book_rounded,
+                    label: 'Menu',
+                    onTap: () => _open(context, const MealPlanScreen()),
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               WaterCard(
                 waterMl: tracking.waterMl,
                 onAdd: ref.read(trackingProvider.notifier).addWater,
                 compact: true,
               ),
-              const SizedBox(height: 14),
-              _CoachCard(onOpen: () => onOpenTab(3)),
-              const SizedBox(height: 14),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Expanded(child: _StreakCard()),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _MiniCard(
-                      icon: Icons.menu_book_rounded,
-                      color: AppColors.accent,
-                      title: 'Menu hari ini',
-                      subtitle: 'Rekomendasi menu Indonesia seimbang',
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(builder: (_) => const MealPlanScreen()),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
+              const _StreakCard(),
+              const SizedBox(height: 16),
               const _TipCard(),
             ],
           ),
@@ -206,6 +194,7 @@ class _Avatar extends StatelessWidget {
     final initials = parts.isEmpty
         ? 'PF'
         : parts.take(2).map((part) => part[0]).join().toUpperCase();
+    final scheme = Theme.of(context).colorScheme;
     return Tooltip(
       message: 'Profil',
       child: InkWell(
@@ -215,13 +204,10 @@ class _Avatar extends StatelessWidget {
           width: 48,
           height: 48,
           alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: AppColors.brandGradient,
-          ),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: scheme.primaryContainer),
           child: Text(
             initials,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+            style: TextStyle(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w500),
           ),
         ),
       ),
@@ -232,18 +218,13 @@ class _Avatar extends StatelessWidget {
 class _QuickAction extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Color color;
   final VoidCallback onTap;
 
-  const _QuickAction({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
+  const _QuickAction({required this.icon, required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Expanded(
       child: InkWell(
         onTap: onTap,
@@ -253,119 +234,16 @@ class _QuickAction extends StatelessWidget {
           child: Column(
             children: [
               Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.13),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Icon(icon, color: color, size: 27),
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: scheme.surfaceContainerHigh),
+                child: Icon(icon, color: scheme.primary, size: 24),
               ),
               const SizedBox(height: 8),
               Text(
                 label,
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                style: const TextStyle(fontSize: 12.5),
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CoachCard extends StatelessWidget {
-  final VoidCallback onOpen;
-
-  const _CoachCard({required this.onOpen});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
-          gradient: AppColors.coachGradient,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: InkWell(
-          onTap: onOpen,
-          borderRadius: BorderRadius.circular(24),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Icon(Icons.auto_awesome_rounded, color: Colors.white),
-                ),
-                const SizedBox(width: 14),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Tanya Coach PureFit',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        '"Menu makan malam apa yang pas dengan sisa kaloriku?"',
-                        style: TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.35),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.arrow_forward_rounded, color: Colors.white),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MiniCard extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String subtitle;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-
-  const _MiniCard({
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.subtitle,
-    this.trailing,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              IconBadge(icon: icon, color: color, size: 40),
-              const SizedBox(height: 12),
-              Text(title, style: theme.textTheme.titleSmall),
-              const SizedBox(height: 2),
-              Text(subtitle, style: theme.textTheme.bodySmall, maxLines: 2),
-              if (trailing != null) ...[const SizedBox(height: 10), trailing!],
             ],
           ),
         ),
@@ -380,28 +258,40 @@ class _StreakCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(gamificationProvider);
-    return _MiniCard(
-      icon: Icons.local_fire_department_rounded,
-      color: AppColors.streak,
-      title: 'Streak ${state.dailyStreak} hari',
-      subtitle: '${state.badgesEarned} badge terkumpul',
-      trailing: SizedBox(
-        width: double.infinity,
-        child: FilledButton.tonal(
-          style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-          onPressed: state.checkedInToday
-              ? null
-              : () {
-                  final success = ref.read(gamificationProvider.notifier).checkIn();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(success
-                          ? 'Check-in berhasil! Terus jaga konsistensi.'
-                          : 'Kamu sudah check-in hari ini.'),
-                    ),
-                  );
-                },
-          child: Text(state.checkedInToday ? 'Sudah check-in' : 'Check-in'),
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Row(
+          children: [
+            Icon(Icons.local_fire_department_rounded, color: context.palette.burn),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Streak ${state.dailyStreak} hari', style: theme.textTheme.titleSmall),
+                  Text('${state.badgesEarned} badge terkumpul', style: theme.textTheme.bodySmall),
+                ],
+              ),
+            ),
+            FilledButton.tonal(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+              onPressed: state.checkedInToday
+                  ? null
+                  : () {
+                      final success = ref.read(gamificationProvider.notifier).checkIn();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(success
+                              ? 'Check-in berhasil! Terus jaga konsistensi.'
+                              : 'Kamu sudah check-in hari ini.'),
+                        ),
+                      );
+                    },
+              child: Text(state.checkedInToday ? 'Sudah check-in' : 'Check-in'),
+            ),
+          ],
         ),
       ),
     );
@@ -430,7 +320,7 @@ class _TipCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const IconBadge(icon: Icons.lightbulb_rounded, color: AppColors.carbs, size: 40),
+            IconBadge(icon: Icons.lightbulb_outline_rounded, color: theme.colorScheme.primary, size: 40),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -480,13 +370,12 @@ class _DemoBanner extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
       decoration: BoxDecoration(
-        color: AppColors.coach.withValues(alpha: 0.10),
+        color: Theme.of(context).colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.coach.withValues(alpha: 0.25)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.science_outlined, size: 20, color: AppColors.coach),
+          const Icon(Icons.science_outlined, size: 20),
           const SizedBox(width: 10),
           const Expanded(
             child: Text(

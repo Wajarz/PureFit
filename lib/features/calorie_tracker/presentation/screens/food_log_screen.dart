@@ -106,12 +106,12 @@ class _SyncBanner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
       decoration: BoxDecoration(
-        color: AppColors.carbs.withValues(alpha: 0.14),
+        color: context.palette.burn.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
-          const Icon(Icons.cloud_off_rounded, size: 20, color: Color(0xFFB7791F)),
+          Icon(Icons.cloud_off_rounded, size: 20, color: context.palette.burn),
           const SizedBox(width: 10),
           Expanded(child: Text(message, style: const TextStyle(fontSize: 12.5))),
           IconButton(
@@ -149,7 +149,6 @@ class _IntakeSummaryCard extends StatelessWidget {
                   progress: state.calorieProgress,
                   size: 104,
                   strokeWidth: 11,
-                  gradient: AppColors.brandGradient,
                   color: scheme.primary,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -172,7 +171,7 @@ class _IntakeSummaryCard extends StatelessWidget {
                             ? 'Lebih ${formatThousands(-state.calorieBalance)} kkal'
                             : 'Sisa ${formatThousands(state.remainingCalories)} kkal',
                         style: theme.textTheme.titleLarge?.copyWith(
-                          color: over ? AppColors.burn : scheme.primary,
+                          color: over ? context.palette.burn : scheme.onSurface,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -200,21 +199,21 @@ class _IntakeSummaryCard extends StatelessWidget {
                   label: 'Protein',
                   value: macros['protein'] ?? 0,
                   target: targets['protein'] ?? 0,
-                  color: AppColors.protein,
+                  color: context.palette.protein,
                 ),
                 const SizedBox(width: 12),
                 _MacroColumn(
                   label: 'Karbo',
                   value: macros['carbs'] ?? 0,
                   target: targets['carbs'] ?? 0,
-                  color: AppColors.carbs,
+                  color: context.palette.carbs,
                 ),
                 const SizedBox(width: 12),
                 _MacroColumn(
                   label: 'Lemak',
                   value: macros['fat'] ?? 0,
                   target: targets['fat'] ?? 0,
-                  color: AppColors.fat,
+                  color: context.palette.fat,
                 ),
               ],
             ),
@@ -245,14 +244,14 @@ class _MacroColumn extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
+          Text(label, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500)),
           const SizedBox(height: 6),
           SoftProgressBar(value: target <= 0 ? 0 : value / target, color: color, height: 7),
           const SizedBox(height: 6),
           Text.rich(
             TextSpan(
               text: '$value',
-              style: const TextStyle(fontWeight: FontWeight.w800),
+              style: const TextStyle(fontWeight: FontWeight.w500),
               children: [
                 TextSpan(
                   text: ' / $target g',
@@ -348,14 +347,14 @@ class _MealSection extends StatelessWidget {
                                 Padding(
                                   padding: const EdgeInsets.only(right: 4),
                                   child: Icon(Icons.photo_camera_outlined,
-                                      size: 14, color: AppColors.coach),
+                                      size: 14, color: scheme.primary),
                                 ),
                               Flexible(
                                 child: Text(
                                   entry.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                                  style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13.5),
                                 ),
                               ),
                               if (entry.isPending)

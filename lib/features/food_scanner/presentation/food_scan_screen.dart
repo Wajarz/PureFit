@@ -11,16 +11,16 @@ import 'package:purefit/features/food_database/presentation/widgets/meal_type_se
 import 'package:purefit/features/food_scanner/data/food_scanner.dart';
 import 'package:purefit/features/food_scanner/domain/scan_result.dart';
 
-/// Warna outline tiap makanan di foto (berurutan).
+/// Warna outline tiap makanan di foto (berurutan). Teks label putih: kontras >= 4,5:1.
 const scanColors = [
-  Color(0xFF12A070),
-  Color(0xFFFF8A5B),
-  Color(0xFF4C8DF6),
-  Color(0xFFE5566B),
-  Color(0xFFF2A93B),
-  Color(0xFF7C5CFA),
-  Color(0xFF00B8C4),
-  Color(0xFFB36AE2),
+  Color(0xFF2563EB),
+  Color(0xFFB93A0A),
+  Color(0xFF8A5A00),
+  Color(0xFF047857),
+  Color(0xFF7C3AED),
+  Color(0xFFBE185D),
+  Color(0xFF0E7490),
+  Color(0xFF4338CA),
 ];
 
 enum _Phase { pick, scanning, result, empty, error }
@@ -399,7 +399,7 @@ class _Label extends StatelessWidget {
       decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
       child: Text(
         '${item.food.name.split(' (').first} · ${formatThousands(item.nutrition.calories)} kkal',
-        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w500),
       ),
     );
   }
@@ -421,29 +421,24 @@ class _TotalCard extends StatelessWidget {
         ],
       ),
     );
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(gradient: AppColors.brandGradient, borderRadius: BorderRadius.circular(22)),
-      child: Column(
-        children: [
-          Text(
-            '${formatThousands(total.calories)} kkal',
-            style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
-          ),
-          Text('$count makanan terdeteksi', style: const TextStyle(color: Colors.white70)),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(14)),
-            child: Row(
+    final palette = context.palette;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Text('${formatThousands(total.calories)} kkal', style: theme.textTheme.headlineMedium),
+            Text('$count makanan terdeteksi', style: theme.textTheme.bodySmall),
+            const SizedBox(height: 12),
+            Row(
               children: [
-                macro('Protein', total.protein, AppColors.protein),
-                macro('Karbo', total.carbs, AppColors.carbs),
-                macro('Lemak', total.fat, AppColors.fat),
+                macro('Protein', total.protein, palette.protein),
+                macro('Karbo', total.carbs, palette.carbs),
+                macro('Lemak', total.fat, palette.fat),
               ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -489,7 +484,7 @@ class _Tag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(8)),
-      child: Text(text, style: TextStyle(fontSize: 10.5, color: scheme.onSecondaryContainer)),
+      child: Text(text, style: TextStyle(fontSize: 11, color: scheme.onSecondaryContainer)),
     );
   }
 }
@@ -609,21 +604,22 @@ class _PickView extends StatelessWidget {
       key: const ValueKey('pick'),
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(gradient: AppColors.coachGradient, borderRadius: BorderRadius.circular(28)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.document_scanner_rounded, color: Colors.white, size: 44),
-              const SizedBox(height: 12),
-              Text('Foto, langsung terhitung', style: theme.textTheme.titleLarge?.copyWith(color: Colors.white)),
-              const SizedBox(height: 4),
-              const Text(
-                'Setiap makanan di piring ditandai, beratnya ditaksir, dan kalorinya dihitung langsung di HP-mu.',
-                style: TextStyle(color: Colors.white70, height: 1.4),
-              ),
-            ],
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.document_scanner_rounded, color: theme.colorScheme.primary, size: 40),
+                const SizedBox(height: 12),
+                Text('Foto, langsung terhitung', style: theme.textTheme.titleLarge),
+                const SizedBox(height: 4),
+                Text(
+                  'Setiap makanan di piring ditandai, beratnya ditaksir, dan kalorinya dihitung langsung di HP-mu.',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 18),
@@ -673,7 +669,7 @@ class _Tip extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: AppColors.brand),
+        Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
         const SizedBox(width: 10),
         Expanded(child: Text(text)),
       ],
@@ -751,7 +747,6 @@ class _ScanLineState extends State<_ScanLine> with SingleTickerProviderStateMixi
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(3),
-                boxShadow: [BoxShadow(color: AppColors.coach.withValues(alpha: 0.9), blurRadius: 16, spreadRadius: 4)],
               ),
             ),
           ),

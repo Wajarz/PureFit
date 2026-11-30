@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
 
-/// Kerangka layar autentikasi: header bergradien + kartu form.
+/// Kerangka layar autentikasi: logo cincin di tengah, lalu form.
 class AuthScaffold extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -20,110 +20,43 @@ class AuthScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final height = MediaQuery.sizeOf(context).height;
 
     return Scaffold(
-      body: Stack(
-        children: [
-          Container(
-            height: height * 0.42,
-            decoration: const BoxDecoration(gradient: AppColors.brandGradient),
-            child: Stack(
-              children: [
-                Positioned(
-                  top: -60,
-                  right: -40,
-                  child: _Bubble(size: 200, opacity: 0.10),
-                ),
-                Positioned(
-                  top: 90,
-                  left: -50,
-                  child: _Bubble(size: 140, opacity: 0.08),
-                ),
-                Positioned(
-                  bottom: 30,
-                  right: 40,
-                  child: _Bubble(size: 60, opacity: 0.12),
-                ),
-              ],
-            ),
-          ),
-          SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    height: 48,
-                    child: showBack
-                        ? IconButton(
-                            onPressed: () => Navigator.of(context).maybePop(),
-                            icon: const Icon(Icons.arrow_back_rounded),
-                            color: Colors.white,
-                            tooltip: 'Kembali',
-                          )
-                        : null,
-                  ),
-                  const BrandLogo(size: 54, onDark: true),
-                  const SizedBox(height: 18),
-                  Text(
-                    title,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: Colors.white,
+                  if (showBack)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconButton(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.arrow_back_rounded),
+                        tooltip: 'Kembali',
+                      ),
                     ),
-                  ),
+                  const BrandLogo(),
+                  const SizedBox(height: 20),
+                  Text(title, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 6),
                   Text(
                     subtitle,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.88),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 26),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF18221E) : Colors.white,
-                      borderRadius: BorderRadius.circular(28),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.08),
-                          blurRadius: 30,
-                          offset: const Offset(0, 12),
-                        ),
-                      ],
-                      border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
-                    ),
-                    child: child,
-                  ),
+                  const SizedBox(height: 28),
+                  child,
                 ],
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Bubble extends StatelessWidget {
-  final double size;
-  final double opacity;
-
-  const _Bubble({required this.size, required this.opacity});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white.withValues(alpha: opacity),
+        ),
       ),
     );
   }
@@ -190,7 +123,7 @@ class GoogleSignInButton extends StatelessWidget {
                 child: const Text(
                   'G',
                   style: TextStyle(
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w500,
                     fontSize: 14,
                     color: Color(0xFF4285F4),
                   ),
@@ -255,7 +188,7 @@ class PasswordStrengthBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     const labels = ['Terlalu pendek', 'Lemah', 'Cukup', 'Kuat'];
-    const colors = [Color(0xFFE5566B), Color(0xFFF2A93B), Color(0xFF7BC86C), AppColors.brand];
+    final colors = [scheme.error, context.palette.burn, context.palette.fat, scheme.primary];
     final color = colors[strength.clamp(0, 3)];
     return Padding(
       padding: const EdgeInsets.only(top: 8, left: 4, right: 4),

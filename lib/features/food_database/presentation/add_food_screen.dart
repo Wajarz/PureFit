@@ -219,7 +219,9 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Row(
+          IntrinsicHeight(
+            child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
                 child: _ActionCard(
@@ -241,6 +243,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                 ),
               ),
             ],
+            ),
           ),
           const SizedBox(height: 18),
           if (!hasQuery) ...[
@@ -371,7 +374,7 @@ class _ActionCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: scheme.onSurface)),
+                      Text(title, style: TextStyle(fontWeight: FontWeight.w500, color: scheme.onSurface)),
                       Text(
                         subtitle,
                         style: TextStyle(
@@ -412,7 +415,7 @@ class _FoodTile extends StatelessWidget {
         food.name,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontWeight: FontWeight.w700),
+        style: const TextStyle(fontWeight: FontWeight.w500),
       ),
       subtitle: Text(
         [
@@ -429,7 +432,7 @@ class _FoodTile extends StatelessWidget {
         children: [
           Text(
             formatThousands(perServing.calories),
-            style: TextStyle(fontWeight: FontWeight.w800, color: scheme.primary, fontSize: 15),
+            style: TextStyle(fontWeight: FontWeight.w500, color: scheme.primary, fontSize: 15),
           ),
           Text('kkal', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
         ],

@@ -93,39 +93,40 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
             Container(
               width: 40,
               height: 40,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: AppColors.coachGradient,
-              ),
-              child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 22),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: scheme.primaryContainer),
+              child: Icon(Icons.auto_awesome_rounded, color: scheme.onPrimaryContainer, size: 22),
             ),
             const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Coach PureFit'),
-                Row(
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: offline ? AppColors.carbs : AppColors.brand,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Coach PureFit'),
+                  Row(
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: offline ? context.palette.burn : scheme.primary,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      chat.isSending
-                          ? 'Sedang mengetik…'
-                          : offline
-                              ? (demo ? 'Mode demo · jawaban offline' : 'Mode offline')
-                              : 'Siap membantu',
-                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
-                    ),
-                  ],
-                ),
-              ],
+                      const SizedBox(width: 5),
+                      Flexible(child: Text(
+                        chat.isSending
+                            ? 'Sedang mengetik…'
+                            : offline
+                                ? (demo ? 'Mode demo · jawaban offline' : 'Mode offline')
+                                : 'Siap membantu',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
+                      )),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -190,20 +191,8 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                       onChanged: (_) => setState(() {}),
                       onSubmitted: (_) => _send(),
                       decoration: InputDecoration(
-                        hintText: 'Tanya soal menu, kalori, olahraga…',
+                        hintText: 'Tanya menu, kalori, olahraga…',
                         counterText: '',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide.none,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide.none,
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide(color: scheme.primary, width: 1.4),
-                        ),
                       ),
                     ),
                   ),
@@ -268,18 +257,18 @@ class _DisclaimerCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.coach.withValues(alpha: 0.08),
+        color: scheme.primaryContainer,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.health_and_safety_outlined, size: 18, color: AppColors.coach),
+          Icon(Icons.health_and_safety_outlined, size: 18, color: scheme.onPrimaryContainer),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'AI bukan pengganti dokter. Untuk kondisi medis, konsultasikan ke tenaga kesehatan.',
-              style: TextStyle(fontSize: 12, height: 1.35, color: scheme.onSurfaceVariant),
+              style: TextStyle(fontSize: 12, height: 1.35, color: scheme.onPrimaryContainer),
             ),
           ),
         ],
@@ -304,7 +293,7 @@ class _ChatBubble extends StatelessWidget {
         ? scheme.primary
         : message.isError
             ? scheme.error.withValues(alpha: 0.08)
-            : scheme.surface;
+            : theme.cardTheme.color;
     final textColor = isUser ? scheme.onPrimary : scheme.onSurface;
     final style = TextStyle(fontSize: 14, height: 1.45, color: textColor);
 
@@ -325,7 +314,6 @@ class _ChatBubble extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
         decoration: BoxDecoration(
           color: bubbleColor,
-          border: isUser ? null : Border.all(color: scheme.outlineVariant),
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(20),
             topRight: const Radius.circular(20),

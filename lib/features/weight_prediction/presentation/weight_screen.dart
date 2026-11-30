@@ -251,7 +251,7 @@ class _WeightInputCardState extends State<_WeightInputCard> {
                 const SizedBox(width: 8),
                 const Text(
                   'Catat Berat Badan',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                 ),
               ],
             ),
@@ -321,15 +321,16 @@ class _PredictionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
-                  child: Text(
-                    'Prediksi ${prediction.weeks} Minggu',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
+                Text(
+                  'Prediksi ${prediction.weeks} Minggu',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 Container(
@@ -353,8 +354,8 @@ class _PredictionCard extends StatelessWidget {
                       Text(
                         '${isDown ? 'Turun' : 'Naik'} ${prediction.weeklyChange.abs().toStringAsFixed(2)} kg/mgg',
                         style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
                           color: changeColor,
                         ),
                       ),
@@ -372,7 +373,7 @@ class _PredictionCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 38,
                     height: 1,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     color: scheme.primary,
                   ),
                 ),
@@ -382,30 +383,34 @@ class _PredictionCard extends StatelessWidget {
                     'kg',
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: scheme.primary,
                     ),
                   ),
                 ),
-                const Spacer(),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      'Target ${targetWeight.toStringAsFixed(1)} kg',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        'Target ${targetWeight.toStringAsFixed(1)} kg',
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'dalam $targetWeeks minggu',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: scheme.onSurfaceVariant,
+                      Text(
+                        'dalam $targetWeeks minggu',
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -465,7 +470,7 @@ class _PredictionCard extends StatelessWidget {
                   ? 'TDEE disesuaikan dari perubahan berat dan asupan yang tercatat.'
                   : 'Catat minimal 2 kali berat badan agar TDEE bisa menyesuaikan diri.',
               style: TextStyle(
-                fontSize: 10,
+                fontSize: 11,
                 height: 1.35,
                 color: scheme.onSurfaceVariant,
               ),
@@ -503,7 +508,7 @@ class _InfoRow extends StatelessWidget {
         ),
         Text(
           value,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
         ),
       ],
     );
@@ -523,12 +528,12 @@ class _RangeValue extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 2),
         Text(
           '${value.toStringAsFixed(1)} kg',
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
         ),
       ],
     );
@@ -639,7 +644,7 @@ class _WeightChartCard extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 6),
               child: Text(
                 'Tren Berat Badan',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
               ),
             ),
             const SizedBox(height: 4),
@@ -689,7 +694,7 @@ class _WeightChartCard extends StatelessWidget {
                           return Text(
                             value.toStringAsFixed(1),
                             style: TextStyle(
-                              fontSize: 9,
+                              fontSize: 11,
                               color: scheme.onSurfaceVariant,
                             ),
                           );
@@ -707,7 +712,7 @@ class _WeightChartCard extends StatelessWidget {
                             child: Text(
                               'H${value.toInt()}',
                               style: TextStyle(
-                                fontSize: 9,
+                                fontSize: 11,
                                 color: scheme.onSurfaceVariant,
                               ),
                             ),
@@ -725,7 +730,7 @@ class _WeightChartCard extends StatelessWidget {
                 child: Text(
                   'Garis prediksi dimulai dari berat profilmu. Catat berat badan untuk melihat garis aktual.',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 11,
                     height: 1.35,
                     color: scheme.onSurfaceVariant,
                   ),
@@ -758,7 +763,7 @@ class _LegendDot extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            fontSize: 10,
+            fontSize: 11,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
@@ -789,7 +794,7 @@ class _HistoryCard extends StatelessWidget {
           children: [
             const Text(
               'Riwayat Timbangan',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 8),
             if (entries.isEmpty)
@@ -822,7 +827,7 @@ class _HistoryCard extends StatelessWidget {
                   ),
                   title: Text(
                     '${entry.weightKg.toStringAsFixed(1)} kg',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: const TextStyle(fontWeight: FontWeight.w500),
                   ),
                   subtitle: Text(
                     _formatDate(entry.date),
@@ -836,7 +841,7 @@ class _HistoryCard extends StatelessWidget {
                           '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(1)} kg',
                           style: TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: delta <= 0
                                 ? scheme.primary
                                 : scheme.tertiary,

@@ -1,38 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/core/widgets/progress_ring.dart';
 
-/// Logo PureFit: daun dalam kotak bergradien.
+/// Logo PureFit: tiga cincin makro.
 class BrandLogo extends StatelessWidget {
   final double size;
-  final bool onDark;
 
-  const BrandLogo({super.key, this.size = 56, this.onDark = false});
+  const BrandLogo({super.key, this.size = 72});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        gradient: onDark ? null : AppColors.brandGradient,
-        color: onDark ? Colors.white.withValues(alpha: 0.18) : null,
-        borderRadius: BorderRadius.circular(size * 0.3),
-        border: onDark
-            ? Border.all(color: Colors.white.withValues(alpha: 0.35))
-            : null,
-        boxShadow: onDark
-            ? null
-            : [
-                BoxShadow(
-                  color: AppColors.brand.withValues(alpha: 0.35),
-                  blurRadius: size * 0.35,
-                  offset: Offset(0, size * 0.12),
-                ),
-              ],
-      ),
-      child: Icon(Icons.eco_rounded, color: Colors.white, size: size * 0.56),
-    );
-  }
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: MacroRings(protein: 0.72, carbs: 0.6, fat: 0.5, size: size),
+      );
 }
 
 /// Judul bagian dengan aksi opsional di kanan.
@@ -166,7 +144,9 @@ class SoftProgressBar extends StatelessWidget {
       borderRadius: BorderRadius.circular(height),
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: clamped),
-        duration: const Duration(milliseconds: 700),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 700),
         curve: Curves.easeOutCubic,
         builder: (context, animated, _) => LinearProgressIndicator(
           value: animated,

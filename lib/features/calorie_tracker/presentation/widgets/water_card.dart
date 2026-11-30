@@ -21,6 +21,7 @@ class WaterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final water = context.palette.water;
     const target = TrackingState.waterTargetMl;
     final glasses = target ~/ _glassMl;
     final filled = (waterMl / _glassMl).floor();
@@ -33,7 +34,7 @@ class WaterCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const IconBadge(icon: Icons.water_drop_rounded, color: AppColors.water, size: 40),
+                IconBadge(icon: Icons.water_drop_rounded, color: water, size: 40),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -57,10 +58,10 @@ class WaterCard extends StatelessWidget {
                   icon: const Icon(Icons.add_rounded, size: 18),
                   label: const Text('250 ml'),
                   style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 40),
+                    minimumSize: const Size(0, 48),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
-                    foregroundColor: AppColors.water,
-                    backgroundColor: AppColors.water.withValues(alpha: 0.12),
+                    foregroundColor: water,
+                    backgroundColor: water.withValues(alpha: 0.12),
                   ),
                 ),
               ],
@@ -80,15 +81,15 @@ class WaterCard extends StatelessWidget {
                             height: 34,
                             decoration: BoxDecoration(
                               color: i < filled
-                                  ? AppColors.water
-                                  : AppColors.water.withValues(alpha: 0.12),
+                                  ? water
+                                  : water.withValues(alpha: 0.12),
                               borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(4),
                                 bottom: Radius.circular(10),
                               ),
                             ),
                             child: i < filled
-                                ? const Icon(Icons.water_drop, size: 14, color: Colors.white)
+                                ? Icon(Icons.water_drop, size: 14, color: theme.colorScheme.surface)
                                 : null,
                           ),
                         ),
@@ -98,7 +99,7 @@ class WaterCard extends StatelessWidget {
               ),
             ] else ...[
               const SizedBox(height: 10),
-              SoftProgressBar(value: waterMl / target, color: AppColors.water),
+              SoftProgressBar(value: waterMl / target, color: water),
             ],
           ],
         ),

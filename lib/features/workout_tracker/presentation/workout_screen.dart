@@ -43,7 +43,7 @@ class WorkoutScreen extends ConsumerWidget {
               ),
               title: const Text(
                 'Tambah Aktivitas Manual',
-                style: TextStyle(fontWeight: FontWeight.w700),
+                style: TextStyle(fontWeight: FontWeight.w500),
               ),
               subtitle: const Text(
                 'Gym, yoga, renang, atau aktivitas non-GPS lainnya.',
@@ -104,11 +104,10 @@ class _LiveWorkoutCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final onPrimary = scheme.onPrimary;
+    final onSurface = scheme.onSurface;
     final pace = _paceLabel(state);
 
     return Card(
-      color: scheme.primary,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -117,8 +116,8 @@ class _LiveWorkoutCard extends StatelessWidget {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: onPrimary.withValues(alpha: 0.16),
-                  child: Icon(_typeIcon(state.activityType), color: onPrimary),
+                  backgroundColor: scheme.surfaceContainerHigh,
+                  child: Icon(_typeIcon(state.activityType), color: onSurface),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -129,15 +128,15 @@ class _LiveWorkoutCard extends StatelessWidget {
                         state.isTracking ? 'Sesi Aktif' : 'Siap Bergerak',
                         style: TextStyle(
                           fontSize: 12,
-                          color: onPrimary.withValues(alpha: 0.75),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                       Text(
                         _typeLabel(state.activityType),
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: onPrimary,
+                          fontWeight: FontWeight.w500,
+                          color: onSurface,
                         ),
                       ),
                     ],
@@ -148,7 +147,7 @@ class _LiveWorkoutCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: onPrimary.withValues(alpha: 0.16),
+                      color: scheme.surfaceContainerHigh,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -158,7 +157,7 @@ class _LiveWorkoutCard extends StatelessWidget {
                           width: 7,
                           height: 7,
                           decoration: BoxDecoration(
-                            color: onPrimary,
+                            color: onSurface,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -166,9 +165,9 @@ class _LiveWorkoutCard extends StatelessWidget {
                         Text(
                           'LIVE',
                           style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: onPrimary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: onSurface,
                           ),
                         ),
                       ],
@@ -182,8 +181,8 @@ class _LiveWorkoutCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 40,
                 height: 1,
-                fontWeight: FontWeight.w800,
-                color: onPrimary,
+                fontWeight: FontWeight.w500,
+                color: onSurface,
                 letterSpacing: 1,
               ),
             ),
@@ -193,7 +192,7 @@ class _LiveWorkoutCard extends StatelessWidget {
                   : 'Tekan mulai untuk memulai sesi.',
               style: TextStyle(
                 fontSize: 12,
-                color: onPrimary.withValues(alpha: 0.75),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 18),
@@ -224,10 +223,6 @@ class _LiveWorkoutCard extends StatelessWidget {
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: onToggle,
-                style: FilledButton.styleFrom(
-                  backgroundColor: onPrimary,
-                  foregroundColor: scheme.primary,
-                ),
                 icon: Icon(
                   state.isTracking ? Icons.stop_circle_outlined : Icons.play_arrow,
                 ),
@@ -249,15 +244,15 @@ class _LiveStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final onPrimary = Theme.of(context).colorScheme.onPrimary;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
           style: TextStyle(
-            fontSize: 10,
-            color: onPrimary.withValues(alpha: 0.70),
+            fontSize: 11,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 2),
@@ -265,8 +260,8 @@ class _LiveStat extends StatelessWidget {
           value,
           style: TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: onPrimary,
+            fontWeight: FontWeight.w500,
+            color: onSurface,
           ),
         ),
       ],
@@ -293,7 +288,7 @@ class _ActivityPicker extends StatelessWidget {
           children: [
             const Text(
               'Jenis Aktivitas',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 10),
             Wrap(
@@ -304,6 +299,7 @@ class _ActivityPicker extends StatelessWidget {
                   avatar: Icon(_typeIcon(type), size: 16),
                   label: Text(_typeLabel(type)),
                   selected: state.activityType == type,
+                  showCheckmark: false,
                   onSelected: state.isTracking ? null : (_) => onSelect(type),
                 );
               }).toList(),
@@ -343,7 +339,7 @@ class _HistoryCard extends StatelessWidget {
           children: [
             const Text(
               'Riwayat Aktivitas',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 6),
             if (sessions.isEmpty)
@@ -370,17 +366,17 @@ class _HistoryCard extends StatelessWidget {
                   ),
                   title: Text(
                     _typeLabel(session.type),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontWeight: FontWeight.w500),
                   ),
                   subtitle: Text(
                     '${_formatDate(session.date)} · ${session.durationMinutes.round()} menit · ${session.distanceKm.toStringAsFixed(2)} km',
-                    style: const TextStyle(fontSize: 10),
+                    style: const TextStyle(fontSize: 11),
                   ),
                   trailing: Text(
                     '${session.calories.round()} kcal',
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: scheme.primary,
                     ),
                   ),
@@ -465,7 +461,7 @@ class _ManualWorkoutSheetState extends State<_ManualWorkoutSheet> {
           children: [
             const Text(
               'Aktivitas Manual',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 12),
             Wrap(

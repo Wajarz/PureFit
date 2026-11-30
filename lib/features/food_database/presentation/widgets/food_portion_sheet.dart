@@ -128,9 +128,9 @@ class _FoodPortionSheetState extends State<FoodPortionSheet> {
                       ],
                     ),
                   ),
-                  _MacroValue(label: 'Protein', value: nutrition.protein, color: AppColors.protein),
-                  _MacroValue(label: 'Karbo', value: nutrition.carbs, color: AppColors.carbs),
-                  _MacroValue(label: 'Lemak', value: nutrition.fat, color: AppColors.fat),
+                  _MacroValue(label: 'Protein', value: nutrition.protein, color: context.palette.protein),
+                  _MacroValue(label: 'Karbo', value: nutrition.carbs, color: context.palette.carbs),
+                  _MacroValue(label: 'Lemak', value: nutrition.fat, color: context.palette.fat),
                 ],
               ),
             ),
@@ -256,7 +256,7 @@ class _MacroValue extends StatelessWidget {
         children: [
           Text(
             '${value.toStringAsFixed(value < 10 ? 1 : 0)} g',
-            style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: 15),
+            style: TextStyle(fontWeight: FontWeight.w500, color: color, fontSize: 15),
           ),
           const SizedBox(height: 2),
           Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11)),

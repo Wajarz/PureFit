@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/meal_plan/data/indonesian_meals.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
@@ -88,7 +89,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
               children: [
                 const Text(
                   'Daftar Belanja',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -156,13 +157,13 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                         child: Text(
                           'Menu Seimbang Hari Ini',
                           style: TextStyle(
-                              fontSize: 17, fontWeight: FontWeight.w700),
+                              fontSize: 17, fontWeight: FontWeight.w500),
                         ),
                       ),
                       Text(
                         '$total kcal',
                         style: TextStyle(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
@@ -283,21 +284,22 @@ class _MealCard extends StatelessWidget {
                         _label,
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: scheme.primary,
                         ),
                       ),
                       Text(
                         meal.name,
                         style: const TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w700),
+                            fontSize: 15, fontWeight: FontWeight.w500),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 12),
                 Text(
                   '${meal.calories} kcal',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
               ],
             ),
@@ -314,9 +316,9 @@ class _MealCard extends StatelessWidget {
               spacing: 8,
               runSpacing: 6,
               children: [
-                _MacroChip(label: 'P ${meal.protein}g', color: Colors.red),
-                _MacroChip(label: 'K ${meal.carbs}g', color: Colors.orange),
-                _MacroChip(label: 'L ${meal.fat}g', color: Colors.blue),
+                _MacroChip(label: 'P ${meal.protein}g', color: context.palette.protein),
+                _MacroChip(label: 'K ${meal.carbs}g', color: context.palette.carbs),
+                _MacroChip(label: 'L ${meal.fat}g', color: context.palette.fat),
               ],
             ),
           ],
@@ -343,7 +345,7 @@ class _MacroChip extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-            fontSize: 11, color: color, fontWeight: FontWeight.w600),
+            fontSize: 11, color: color, fontWeight: FontWeight.w500),
       ),
     );
   }

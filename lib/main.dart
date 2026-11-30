@@ -16,7 +16,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  _registerModelLicenses();
+  _registerLicenses();
 
   try {
     await Supabase.initialize(
@@ -36,12 +36,14 @@ Future<void> main() async {
   runApp(const ProviderScope(child: PureFitApp()));
 }
 
-/// Lisensi model pemindai makanan & datasetnya (Apache-2.0 / MIT / CC BY 4.0) tampil di
-/// halaman lisensi aplikasi (Profil → Tentang → Lihat lisensi).
-void _registerModelLicenses() {
+/// Lisensi model pemindai makanan & datasetnya (Apache-2.0 / MIT / CC BY 4.0) dan font Rubik
+/// (OFL 1.1) tampil di halaman lisensi aplikasi (Profil → Tentang → Lihat lisensi).
+void _registerLicenses() {
   LicenseRegistry.addLicense(() async* {
     final text = await rootBundle.loadString('assets/models/THIRD_PARTY_NOTICES.txt');
     yield LicenseEntryWithLineBreaks(const ['Model pemindai makanan PureFit (RF-DETR-Seg)'], text);
+    final font = await rootBundle.loadString('assets/fonts/OFL.txt');
+    yield LicenseEntryWithLineBreaks(const ['Rubik'], font);
   });
 }
 

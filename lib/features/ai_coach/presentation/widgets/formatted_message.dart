@@ -40,7 +40,7 @@ class FormattedMessage extends StatelessWidget {
         for (final segment in parseBoldSegments(line))
           TextSpan(
             text: segment.text,
-            style: segment.bold ? const TextStyle(fontWeight: FontWeight.w800) : null,
+            style: segment.bold ? const TextStyle(fontWeight: FontWeight.w500) : null,
           ),
       ],
     );
@@ -67,7 +67,7 @@ class FormattedMessage extends StatelessWidget {
             children: [
               SizedBox(
                 width: bullet != null ? 14 : 20,
-                child: Text(marker, style: style.copyWith(fontWeight: FontWeight.w800)),
+                child: Text(marker, style: style.copyWith(fontWeight: FontWeight.w500)),
               ),
               Expanded(child: Text.rich(_inline(content, style))),
             ],
@@ -78,7 +78,7 @@ class FormattedMessage extends StatelessWidget {
       if (_heading.hasMatch(line)) {
         children.add(Text.rich(_inline(
           line.replaceFirst(_heading, ''),
-          style.copyWith(fontWeight: FontWeight.w800),
+          style.copyWith(fontWeight: FontWeight.w500),
         )));
         continue;
       }

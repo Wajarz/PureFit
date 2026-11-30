@@ -212,7 +212,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     '${_index + 1}/${steps.length}',
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
@@ -538,24 +538,7 @@ class _WelcomeStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Center(
-          child: Container(
-            width: 132,
-            height: 132,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: AppColors.brandGradient,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.brand.withValues(alpha: 0.3),
-                  blurRadius: 40,
-                  offset: const Offset(0, 16),
-                ),
-              ],
-            ),
-            child: const Icon(Icons.waving_hand_rounded, color: Colors.white, size: 60),
-          ),
-        ),
+        const Center(child: BrandLogo(size: 132)),
         const SizedBox(height: 28),
         Text('Hai! Yuk kenalan dulu', style: theme.textTheme.headlineSmall),
         const SizedBox(height: 8),
@@ -566,17 +549,14 @@ class _WelcomeStep extends StatelessWidget {
         const SizedBox(height: 20),
         const _FeatureRow(
           icon: Icons.track_changes_rounded,
-          color: AppColors.brand,
           text: 'Target kalori & makro yang personal',
         ),
         const _FeatureRow(
           icon: Icons.auto_awesome_rounded,
-          color: AppColors.coach,
           text: 'AI Coach yang memahami tujuanmu',
         ),
         const _FeatureRow(
           icon: Icons.show_chart_rounded,
-          color: AppColors.weight,
           text: 'Prediksi progres berat yang realistis',
         ),
         const SizedBox(height: 16),
@@ -619,10 +599,9 @@ class _WelcomeStep extends StatelessWidget {
 
 class _FeatureRow extends StatelessWidget {
   final IconData icon;
-  final Color color;
   final String text;
 
-  const _FeatureRow({required this.icon, required this.color, required this.text});
+  const _FeatureRow({required this.icon, required this.text});
 
   @override
   Widget build(BuildContext context) {
@@ -630,10 +609,10 @@ class _FeatureRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
-          IconBadge(icon: icon, color: color, size: 38),
+          IconBadge(icon: icon, color: Theme.of(context).colorScheme.primary, size: 38),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
+            child: Text(text, style: const TextStyle(fontWeight: FontWeight.w500)),
           ),
         ],
       ),
@@ -679,7 +658,7 @@ class _ChoiceCard extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: selected ? scheme.primary : scheme.onSurface,
                 ),
               ),
@@ -728,7 +707,7 @@ class _OptionTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(option.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    Text(option.label, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15)),
                     if (option.description != null) ...[
                       const SizedBox(height: 2),
                       Text(
@@ -907,7 +886,7 @@ class _BmiChip extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: 'BMI ${profile.bmi.toStringAsFixed(1)}',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontWeight: FontWeight.w500),
                   ),
                   TextSpan(text: ' · ${profile.bmiCategory}'),
                 ],
@@ -962,9 +941,9 @@ class _TargetStep extends StatelessWidget {
     final targetBmi = target / (meter * meter);
 
     final (String paceLabel, Color paceColor) = pace <= 0.5
-        ? ('Santai & berkelanjutan', AppColors.brand)
+        ? ('Santai & berkelanjutan', scheme.primary)
         : pace <= OnboardingRules.maxWeeklyChange
-            ? ('Cukup menantang', AppColors.carbs)
+            ? ('Cukup menantang', context.palette.burn)
             : ('Terlalu cepat', scheme.error);
 
     return _StepFrame(
@@ -1018,7 +997,7 @@ class _TargetStep extends StatelessWidget {
                       Expanded(
                         child: Text(
                           '${pace.toStringAsFixed(2)} kg/minggu · $paceLabel',
-                          style: TextStyle(fontWeight: FontWeight.w800, color: paceColor),
+                          style: TextStyle(fontWeight: FontWeight.w500, color: paceColor),
                         ),
                       ),
                     ],
@@ -1108,13 +1087,13 @@ class _InfoNote extends StatelessWidget {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.carbs.withValues(alpha: 0.12),
+        color: context.palette.burn.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: const Color(0xFFB7791F)),
+          Icon(icon, size: 20, color: context.palette.burn),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -1156,29 +1135,23 @@ class _SummaryStep extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: AppColors.brandGradient,
-            borderRadius: BorderRadius.circular(28),
-          ),
-          child: Row(
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
             children: [
               ProgressRing(
                 progress: 1,
                 size: 116,
                 strokeWidth: 10,
-                color: Colors.white,
-                trackColor: Colors.white24,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       formatThousands(profile.dailyCalorieTarget),
-                      style: theme.textTheme.headlineSmall?.copyWith(color: Colors.white),
+                      style: theme.textTheme.headlineSmall,
                     ),
-                    const Text('kkal/hari', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                    Text('kkal/hari', style: theme.textTheme.bodySmall),
                   ],
                 ),
               ),
@@ -1187,20 +1160,14 @@ class _SummaryStep extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Target kalori harian',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16),
-                    ),
+                    Text('Target kalori harian', style: theme.textTheme.titleMedium),
                     const SizedBox(height: 6),
-                    Text(
-                      profile.goalLabel,
-                      style: const TextStyle(color: Colors.white70, fontSize: 13),
-                    ),
+                    Text(profile.goalLabel, style: theme.textTheme.bodySmall),
                     if (profile.goalType != 'maintain') ...[
                       const SizedBox(height: 4),
                       Text(
                         'Menuju ${profile.targetWeightKg.toStringAsFixed(1)} kg dalam ±${profile.targetWeeks} minggu',
-                        style: const TextStyle(color: Colors.white70, fontSize: 13),
+                        style: theme.textTheme.bodySmall,
                       ),
                     ],
                   ],
@@ -1208,15 +1175,16 @@ class _SummaryStep extends StatelessWidget {
               ),
             ],
           ),
+          ),
         ),
         const SizedBox(height: 14),
         Row(
           children: [
-            _MacroSummary(label: 'Protein', grams: macros['protein'] ?? 0, color: AppColors.protein),
+            _MacroSummary(label: 'Protein', grams: macros['protein'] ?? 0, color: context.palette.protein),
             const SizedBox(width: 10),
-            _MacroSummary(label: 'Karbo', grams: macros['carbs'] ?? 0, color: AppColors.carbs),
+            _MacroSummary(label: 'Karbo', grams: macros['carbs'] ?? 0, color: context.palette.carbs),
             const SizedBox(width: 10),
-            _MacroSummary(label: 'Lemak', grams: macros['fat'] ?? 0, color: AppColors.fat),
+            _MacroSummary(label: 'Lemak', grams: macros['fat'] ?? 0, color: context.palette.fat),
           ],
         ),
         const SizedBox(height: 14),
@@ -1270,10 +1238,10 @@ class _MacroSummary extends StatelessWidget {
           children: [
             Text(
               '$grams g',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500, color: color),
             ),
             const SizedBox(height: 2),
-            Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
           ],
         ),
       ),
@@ -1299,12 +1267,12 @@ class _SummaryRow extends StatelessWidget {
             child: Text(label, style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
           ),
           const SizedBox(width: 8),
-          Flexible(
+          Expanded(
             flex: 6,
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
             ),
           ),
         ],

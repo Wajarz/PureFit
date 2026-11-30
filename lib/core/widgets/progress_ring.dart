@@ -1,15 +1,15 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:purefit/core/theme/app_theme.dart';
 
-/// Cincin progres dengan ujung membulat, bisa memakai gradien, dan
-/// beranimasi halus setiap kali nilainya berubah.
+/// Cincin progres dengan ujung membulat yang beranimasi halus setiap kali
+/// nilainya berubah (tanpa animasi bila pengguna mematikan animasi).
 class ProgressRing extends StatelessWidget {
   final double progress;
   final double size;
   final double strokeWidth;
   final Color? color;
-  final Gradient? gradient;
   final Color? trackColor;
   final Widget? child;
 
@@ -19,7 +19,6 @@ class ProgressRing extends StatelessWidget {
     this.size = 140,
     this.strokeWidth = 12,
     this.color,
-    this.gradient,
     this.trackColor,
     this.child,
   });
@@ -35,7 +34,9 @@ class ProgressRing extends StatelessWidget {
       height: size,
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: target),
-        duration: const Duration(milliseconds: 900),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 700),
         curve: Curves.easeOutCubic,
         builder: (context, value, child) {
           return CustomPaint(
@@ -43,8 +44,7 @@ class ProgressRing extends StatelessWidget {
               progress: value,
               strokeWidth: strokeWidth,
               color: ringColor,
-              gradient: gradient,
-              trackColor: trackColor ?? ringColor.withValues(alpha: 0.14),
+              trackColor: trackColor ?? scheme.surfaceContainerHigh,
             ),
             child: child,
           );
@@ -55,18 +55,47 @@ class ProgressRing extends StatelessWidget {
   }
 }
 
+/// Tiga cincin makro sepusat: protein (luar), karbo, lemak (dalam). Nilai 0..1.
+class MacroRings extends StatelessWidget {
+  final double protein;
+  final double carbs;
+  final double fat;
+  final double size;
+
+  const MacroRings({
+    super.key,
+    required this.protein,
+    required this.carbs,
+    required this.fat,
+    this.size = 116,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final stroke = size * 0.09;
+    final step = size * 0.24;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        ProgressRing(progress: protein, size: size, strokeWidth: stroke, color: palette.protein),
+        ProgressRing(progress: carbs, size: size - step, strokeWidth: stroke, color: palette.carbs),
+        ProgressRing(progress: fat, size: size - step * 2, strokeWidth: stroke, color: palette.fat),
+      ],
+    );
+  }
+}
+
 class _RingPainter extends CustomPainter {
   final double progress;
   final double strokeWidth;
   final Color color;
-  final Gradient? gradient;
   final Color trackColor;
 
   _RingPainter({
     required this.progress,
     required this.strokeWidth,
     required this.color,
-    required this.gradient,
     required this.trackColor,
   });
 
@@ -86,17 +115,8 @@ class _RingPainter extends CustomPainter {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-    if (gradient != null) {
-      paint.shader = SweepGradient(
-        startAngle: -math.pi / 2,
-        endAngle: math.pi * 1.5,
-        colors: gradient!.colors,
-        transform: const GradientRotation(-math.pi / 2),
-      ).createShader(rect);
-    } else {
-      paint.color = color;
-    }
+      ..strokeCap = StrokeCap.round
+      ..color = color;
     canvas.drawArc(
       arcRect,
       -math.pi / 2,
