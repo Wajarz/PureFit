@@ -2,22 +2,19 @@ import 'package:flutter/material.dart';
 
 const _dir = 'assets/images/food';
 
-/// Foto per nama makanan/menu. Kredit & lisensi: assets/images/CREDITS.txt.
+/// Foto untuk 16 menu rekomendasi (bukan tiap makanan di database).
+/// Kredit & lisensi: assets/images/CREDITS.txt.
 const _photos = {
   'bubur ayam': 'bubur_ayam',
   'oatmeal pisang': 'oatmeal_pisang',
   'roti gandum + telur rebus': 'roti_telur',
-  'nasi uduk': 'nasi_uduk',
   'nasi uduk + telur': 'nasi_uduk',
-  'ayam bakar': 'ayam_panggang',
   'nasi merah + ayam panggang + sayur bening': 'ayam_panggang',
   'nasi + ikan kembung + tumis kangkung': 'ikan',
   'gado-gado': 'gado_gado',
-  'tempe orek': 'tempe_orek',
   'nasi + tempe orek + sayur asem': 'tempe_orek',
   'nasi + pepes ikan + sayur': 'pepes_ikan',
   'sup ayam + nasi': 'sup_ayam',
-  'tahu goreng': 'tahu_bacem',
   'nasi + tahu bacem + tumis bayam': 'tahu_bacem',
   'salad ayam + kentang': 'salad_ayam',
   'pisang + yogurt': 'pisang_yogurt',
@@ -26,50 +23,32 @@ const _photos = {
   'tempe goreng': 'tempe_goreng',
 };
 
-/// Aset foto untuk [name], atau null bila belum ada fotonya.
-String? foodPhoto(String name) {
+/// Aset foto menu [name], atau null bila belum ada fotonya.
+String? menuPhoto(String name) {
   final file = _photos[name.trim().toLowerCase()];
   return file == null ? null : '$_dir/$file.webp';
 }
 
-/// Foto hiasan (nama makanan selalu tertulis di sampingnya).
+/// Foto hiasan selebar induknya (nama makanan selalu tertulis di sampingnya).
 class FoodPhoto extends StatelessWidget {
   final String asset;
-  final double? width;
-  final double? height;
-  final double radius;
+  final double height;
 
-  const FoodPhoto({super.key, required this.asset, this.width, this.height, this.radius = 0});
-
-  const FoodPhoto.square({super.key, required this.asset, required double size, this.radius = 14})
-    : width = size,
-      height = size;
+  const FoodPhoto({super.key, required this.asset, required this.height});
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(radius),
-    child: Image.asset(
-      asset,
-      width: width ?? double.infinity,
+  Widget build(BuildContext context) => Image.asset(
+    asset,
+    width: double.infinity,
+    height: height,
+    fit: BoxFit.cover,
+    excludeFromSemantics: true,
+    // Gagal dimuat (mis. versi web saat internet putus): ikon, bukan kotak galat.
+    errorBuilder: (context, _, _) => Container(
       height: height,
-      fit: BoxFit.cover,
-      excludeFromSemantics: true,
-      // Gagal dimuat (mis. versi web saat internet putus): ikon, bukan kotak galat.
-      errorBuilder: (context, _, _) => Container(
-        width: width ?? double.infinity,
-        height: height,
-        alignment: Alignment.center,
-        color: Theme.of(context).colorScheme.surfaceContainerHigh,
-        child: Icon(
-          Icons.restaurant_rounded,
-          size: 22,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
-      // Foto kecil: simpan di memori seukuran tampilannya saja.
-      cacheWidth: width == null
-          ? null
-          : (width! * MediaQuery.devicePixelRatioOf(context) * 1.34).round(),
+      alignment: Alignment.center,
+      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+      child: Icon(Icons.restaurant_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
     ),
   );
 }

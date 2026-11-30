@@ -370,7 +370,7 @@ class _RecommendedMeal extends StatelessWidget {
         child: Column(
           children: [
             PhotoBackdrop(
-              asset: foodPhoto(meal.name) ?? PhotoBackdrop.campur,
+              asset: menuPhoto(meal.name) ?? PhotoBackdrop.campur,
               child: Container(
                 constraints: const BoxConstraints(minHeight: 208),
                 alignment: Alignment.bottomLeft,

@@ -227,7 +227,7 @@ class _MealCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final photo = foodPhoto(meal.name);
+    final photo = menuPhoto(meal.name);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Column(

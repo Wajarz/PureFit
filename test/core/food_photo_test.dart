@@ -8,7 +8,7 @@ import 'package:purefit/features/meal_plan/data/indonesian_meals.dart';
 void main() {
   test('Setiap menu rekomendasi punya foto', () {
     for (final meal in indonesianMeals) {
-      final asset = foodPhoto(meal.name);
+      final asset = menuPhoto(meal.name);
       expect(asset, isNotNull, reason: meal.name);
       expect(File(asset!).existsSync(), isTrue, reason: asset);
     }
@@ -34,9 +34,9 @@ void main() {
       expect(tester.takeException(), isNull);
     }
 
-    await load(const FoodPhoto.square(asset: 'assets/images/food/tidak_ada.webp', size: 42));
+    await load(const FoodPhoto(asset: 'assets/images/food/tidak_ada.webp', height: 42));
     expect(find.byIcon(Icons.restaurant_rounded), findsOneWidget);
-    expect(tester.getSize(find.byType(FoodPhoto)), const Size.square(42));
+    expect(tester.getSize(find.byType(FoodPhoto)).height, 42);
 
     await load(
       const SizedBox(
