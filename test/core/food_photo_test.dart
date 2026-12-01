@@ -22,7 +22,7 @@ void main() {
         '^${RegExp.escape(name)}\\n  ".+" oleh .+\\n  Lisensi: CC(0| BY) .+\\n  Sumber: https://',
         multiLine: true,
       );
-      expect(entry.hasMatch(credits.replaceAll('\\r', '')), isTrue, reason: name);
+      expect(entry.hasMatch(credits.replaceAll('\r', '')), isTrue, reason: name);
     }
   });
 
