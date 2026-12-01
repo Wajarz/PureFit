@@ -1157,60 +1157,60 @@ class _SummaryStep extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-        Card(
-          color: theme.colorScheme.primaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Row(
-            children: [
-              ProgressRing(
-                progress: 1,
-                size: 116,
-                strokeWidth: 10,
-                trackColor: theme.colorScheme.surface,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+        TileTheme.hero(
+          context,
+          Builder(
+            builder: (context) {
+              final theme = Theme.of(context);
+              return Card(
+                color: theme.colorScheme.primaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Row(
                   children: [
-                    Text(
-                      formatThousands(profile.dailyCalorieTarget),
-                      style: theme.textTheme.headlineSmall,
-                    ),
-                    Text('kkal/hari', style: theme.textTheme.bodySmall),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 18),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Target kalori harian', style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 6),
-                    Text(profile.goalLabel, style: theme.textTheme.bodySmall),
-                    if (profile.goalType != 'maintain') ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        'Menuju ${profile.targetWeightKg.toStringAsFixed(1)} kg dalam ±${profile.targetWeeks} minggu',
-                        style: theme.textTheme.bodySmall,
+                    ProgressRing(
+                      progress: 1,
+                      size: 116,
+                      strokeWidth: 10,
+                      trackColor: theme.colorScheme.surface,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            formatThousands(profile.dailyCalorieTarget),
+                            style: theme.textTheme.headlineSmall,
+                          ),
+                          Text('kkal/hari', style: theme.textTheme.bodySmall),
+                        ],
                       ),
-                    ],
+                    ),
+                    const SizedBox(width: 18),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Target kalori harian', style: theme.textTheme.titleMedium),
+                          const SizedBox(height: 6),
+                          Text(profile.goalLabel, style: theme.textTheme.bodySmall),
+                          if (profile.goalType != 'maintain') ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              'Menuju ${profile.targetWeightKg.toStringAsFixed(1)} kg dalam ±${profile.targetWeeks} minggu',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ],
                 ),
-              ),
-            ],
-          ),
+                ),
+              );
+            },
           ),
         ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            _MacroSummary(label: 'Protein', grams: macros['protein'] ?? 0, tile: context.palette.proteinTile),
-            const SizedBox(width: 10),
-            _MacroSummary(label: 'Karbo', grams: macros['carbs'] ?? 0, tile: context.palette.carbsTile),
-            const SizedBox(width: 10),
-            _MacroSummary(label: 'Lemak', grams: macros['fat'] ?? 0, tile: context.palette.fatTile),
-          ],
-        ),
+        const SizedBox(height: 10),
+        MacroTiles(values: macros.map((k, v) => MapEntry(k, '$v'))),
         const SizedBox(height: 14),
         Card(
           child: Padding(
@@ -1237,38 +1237,6 @@ class _SummaryStep extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _MacroSummary extends StatelessWidget {
-  final String label;
-  final int grams;
-  final Color tile;
-
-  const _MacroSummary({required this.label, required this.grams, required this.tile});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-        decoration: BoxDecoration(
-          color: tile,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '$grams g',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500, color: Theme.of(context).colorScheme.onSurface),
-            ),
-            const SizedBox(height: 2),
-            Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
-          ],
-        ),
-      ),
     );
   }
 }

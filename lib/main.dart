@@ -43,7 +43,7 @@ Future<void> main() async {
   );
 }
 
-/// Lisensi model pemindai makanan & datasetnya (Apache-2.0 / MIT / CC BY 4.0), font Rubik (OFL 1.1),
+/// Lisensi model pemindai makanan & datasetnya (Apache-2.0 / MIT / CC BY 4.0), font Rubik & Gelasio (OFL 1.1),
 /// dan foto makanan (CC0 / CC BY) tampil di halaman lisensi aplikasi (Profil → Tentang → Lihat lisensi).
 void _registerLicenses() {
   LicenseRegistry.addLicense(() async* {
@@ -51,6 +51,8 @@ void _registerLicenses() {
     yield LicenseEntryWithLineBreaks(const ['Model pemindai makanan PureFit (RF-DETR-Seg)'], text);
     final font = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(const ['Rubik'], font);
+    final display = await rootBundle.loadString('assets/fonts/OFL-Gelasio.txt');
+    yield LicenseEntryWithLineBreaks(const ['Gelasio'], display);
     final photos = await rootBundle.loadString('assets/images/CREDITS.txt');
     yield LicenseEntryWithLineBreaks(const ['Foto makanan'], photos);
   });

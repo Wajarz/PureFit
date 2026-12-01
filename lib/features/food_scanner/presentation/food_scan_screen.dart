@@ -240,7 +240,15 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
           onTapItem: _openItem,
         ),
         const SizedBox(height: 10),
-        _TotalCard(total: total, count: _items.length),
+        TileTheme.hero(context, _TotalCard(total: total, count: _items.length)),
+        const SizedBox(height: 8),
+        MacroTiles(
+          values: {
+            'protein': '${total.protein.round()}',
+            'carbs': '${total.carbs.round()}',
+            'fat': '${total.fat.round()}',
+          },
+        ),
         const SizedBox(height: 10),
         Text('Makanan di foto', style: theme.textTheme.titleSmall),
         const SizedBox(height: 6),
@@ -415,19 +423,6 @@ class _TotalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final palette = context.palette;
-    Widget macro(String label, double grams, Color tile) => Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-        decoration: BoxDecoration(color: tile, borderRadius: BorderRadius.circular(20)),
-        child: Column(
-          children: [
-            Text('${grams.round()} g', style: theme.textTheme.titleMedium),
-            Text(label, style: theme.textTheme.bodySmall),
-          ],
-        ),
-      ),
-    );
     return Column(
       children: [
         Card(
@@ -442,7 +437,7 @@ class _TotalCard extends StatelessWidget {
                     children: [
                       Text(
                         '${formatThousands(total.calories)} kkal',
-                        style: theme.textTheme.headlineSmall?.copyWith(color: scheme.onPrimaryContainer),
+                        style: theme.textTheme.headlineSmall?.copyWith(color: scheme.primary),
                       ),
                       Text(
                         '$count makanan terdeteksi',
@@ -454,21 +449,11 @@ class _TotalCard extends StatelessWidget {
                 CircleAvatar(
                   radius: 20,
                   backgroundColor: scheme.surface,
-                  child: Icon(Icons.local_fire_department_rounded, color: palette.burn),
+                  child: Icon(Icons.local_fire_department_rounded, color: scheme.onSurface),
                 ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            macro('Karbo', total.carbs, palette.carbsTile),
-            const SizedBox(width: 12),
-            macro('Protein', total.protein, palette.proteinTile),
-            const SizedBox(width: 12),
-            macro('Lemak', total.fat, palette.fatTile),
-          ],
         ),
       ],
     );

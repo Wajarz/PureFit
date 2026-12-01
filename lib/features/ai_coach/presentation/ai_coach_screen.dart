@@ -290,11 +290,11 @@ class _ChatBubble extends StatelessWidget {
     final maxWidth = MediaQuery.sizeOf(context).width * 0.82;
 
     final bubbleColor = isUser
-        ? scheme.primary
+        ? context.palette.hero
         : message.isError
             ? scheme.error.withValues(alpha: 0.08)
             : theme.cardTheme.color;
-    final textColor = isUser ? scheme.onPrimary : scheme.onSurface;
+    final textColor = isUser ? context.palette.onHero : scheme.onSurface;
     final style = TextStyle(fontSize: 14, height: 1.45, color: textColor);
 
     Widget content;

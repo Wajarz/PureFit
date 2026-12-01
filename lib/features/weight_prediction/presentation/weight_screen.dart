@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/core/widgets/food_photo.dart';
 import 'package:purefit/core/utils/weight_prediction.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
@@ -26,24 +27,15 @@ class WeightScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Timbang & Prediksi')),
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'weight-fab',
+        onPressed: () => _openInput(context, ref, currentWeight),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Catat timbangan'),
+      ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
         children: [
-          _WeightInputCard(
-            currentWeight: currentWeight,
-            onSave: (weight) {
-              ref.read(weightProvider.notifier).addEntry(weight);
-              ref.read(userProfileProvider.notifier).updateCurrentWeight(weight);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Berat ${weight.toStringAsFixed(1)} kg berhasil dicatat.',
-                  ),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 16),
           _PredictionCard(
             prediction: prediction,
             targetWeight: profile.targetWeightKg,
@@ -55,6 +47,8 @@ class WeightScreen extends ConsumerWidget {
             prediction: prediction,
             currentWeight: currentWeight,
           ),
+          const SizedBox(height: 16),
+          _WeeklyChangeCard(weeklyChange: prediction.weeklyChange),
           const SizedBox(height: 16),
           _HistoryCard(
             weightState: weightState,
@@ -72,6 +66,71 @@ class WeightScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Lembar input berat dari tombol "Catat timbangan".
+void _openInput(BuildContext context, WidgetRef ref, double currentWeight) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (sheetContext) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 12),
+      child: SingleChildScrollView(
+        child: _WeightInputCard(
+          currentWeight: currentWeight,
+          onSave: (weight) {
+            ref.read(weightProvider.notifier).addEntry(weight);
+            ref.read(userProfileProvider.notifier).updateCurrentWeight(weight);
+            Navigator.of(sheetContext).pop();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Berat ${weight.toStringAsFixed(1)} kg berhasil dicatat.')),
+            );
+          },
+        ),
+      ),
+    ),
+  );
+}
+
+/// Perubahan per minggu di atas foto.
+class _WeeklyChangeCard extends StatelessWidget {
+  final double weeklyChange;
+
+  const _WeeklyChangeCard({required this.weeklyChange});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final sign = weeklyChange > 0 ? '+' : '';
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: PhotoBackdrop(
+        asset: PhotoBackdrop.panggang,
+        child: Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(minHeight: 170),
+          alignment: Alignment.centerLeft,
+          decoration: PhotoBackdrop.scrim(Alignment.centerLeft, Alignment.centerRight),
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$sign${weeklyChange.toStringAsFixed(2)} kg',
+                style: theme.textTheme.displaySmall?.copyWith(color: AppPalette.dark.heroNumber),
+              ),
+              Text(
+                'perkiraan per minggu',
+                style: theme.textTheme.bodyLarge?.copyWith(color: Colors.white),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -317,7 +376,6 @@ class _PredictionCard extends StatelessWidget {
     final changeColor = isDown ? scheme.primary : scheme.tertiary;
 
     return Card(
-      color: context.palette.carbsTile,
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -368,53 +426,26 @@ class _PredictionCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  prediction.projectedWeight.toStringAsFixed(1),
-                  style: TextStyle(
-                    fontSize: 38,
-                    height: 1,
-                    fontWeight: FontWeight.w500,
-                    color: scheme.primary,
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(left: 4, bottom: 4),
-                  child: Text(
-                    'kg',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      color: scheme.primary,
-                    ),
-                  ),
+                _BigWeight(
+                  label: 'Sekarang',
+                  value: prediction.currentWeight,
+                  color: scheme.onSurface,
                 ),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        'Target ${targetWeight.toStringAsFixed(1)} kg',
-                        textAlign: TextAlign.end,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      Text(
-                        'dalam $targetWeeks minggu',
-                        textAlign: TextAlign.end,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
+                _BigWeight(
+                  label: 'Perkiraan',
+                  value: prediction.projectedWeight,
+                  color: scheme.primary,
+                  end: true,
                 ),
               ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Target ${targetWeight.toStringAsFixed(1)} kg dalam $targetWeeks minggu',
+              style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 14),
             _InfoRow(
@@ -479,6 +510,39 @@ class _PredictionCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _BigWeight extends StatelessWidget {
+  final String label;
+  final double value;
+  final Color color;
+  final bool end;
+
+  const _BigWeight({
+    required this.label,
+    required this.value,
+    required this.color,
+    this.end = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: end ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '${value.toStringAsFixed(1)} kg',
+              style: AppTheme.display.copyWith(fontSize: 34, height: 1.2, color: color),
+            ),
+          ),
+        ],
       ),
     );
   }

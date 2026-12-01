@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/features/food_database/domain/food_item.dart';
 import 'package:purefit/features/food_database/presentation/food_providers.dart';
@@ -72,7 +71,6 @@ class _FoodPortionSheetState extends State<FoodPortionSheet> {
     final scheme = theme.colorScheme;
     final food = widget.food;
     final nutrition = food.nutritionFor(_amount);
-    final categoryColor = foodCategoryColor(food.category);
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
@@ -81,58 +79,46 @@ class _FoodPortionSheetState extends State<FoodPortionSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Container(
+              width: double.infinity,
+              height: 132,
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Icon(foodCategoryIcon(food.category), size: 76, color: scheme.onPrimaryContainer),
+            ),
+            const SizedBox(height: 14),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                IconBadge(icon: foodCategoryIcon(food.category), color: categoryColor, size: 48),
+                Expanded(child: Text(food.name, style: theme.textTheme.headlineMedium)),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(food.name, style: theme.textTheme.titleLarge),
-                      const SizedBox(height: 2),
-                      Text(
-                        [if (food.brand != null) food.brand!, foodSourceLabel(food)].join(' · '),
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  child: Text(
+                    formatThousands(nutrition.calories),
+                    key: ValueKey(nutrition.calories.round()),
+                    style: theme.textTheme.headlineMedium?.copyWith(color: scheme.primary),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 5,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 180),
-                          child: Text(
-                            formatThousands(nutrition.calories),
-                            key: ValueKey(nutrition.calories.round()),
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              color: scheme.primary,
-                            ),
-                          ),
-                        ),
-                        Text('kkal · ${_fmt(_amount)} ${food.unit}', style: theme.textTheme.bodySmall),
-                      ],
-                    ),
-                  ),
-                  _MacroValue(label: 'Protein', value: nutrition.protein, color: context.palette.protein),
-                  _MacroValue(label: 'Karbo', value: nutrition.carbs, color: context.palette.carbs),
-                  _MacroValue(label: 'Lemak', value: nutrition.fat, color: context.palette.fat),
-                ],
-              ),
+            Text(
+              [
+                'kkal · ${_fmt(_amount)} ${food.unit}',
+                if (food.brand != null) food.brand!,
+                foodSourceLabel(food),
+              ].join(' · '),
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 14),
+            MacroTiles(
+              values: {
+                'protein': _grams1(nutrition.protein),
+                'carbs': _grams1(nutrition.carbs),
+                'fat': _grams1(nutrition.fat),
+              },
             ),
             const SizedBox(height: 18),
             SegmentedButton<_Mode>(
@@ -241,27 +227,4 @@ class _FoodPortionSheetState extends State<FoodPortionSheet> {
   }
 }
 
-class _MacroValue extends StatelessWidget {
-  final String label;
-  final double value;
-  final Color color;
-
-  const _MacroValue({required this.label, required this.value, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      flex: 3,
-      child: Column(
-        children: [
-          Text(
-            '${value.toStringAsFixed(value < 10 ? 1 : 0)} g',
-            style: TextStyle(fontWeight: FontWeight.w500, color: color, fontSize: 15),
-          ),
-          const SizedBox(height: 2),
-          Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11)),
-        ],
-      ),
-    );
-  }
-}
+String _grams1(double value) => value.toStringAsFixed(value < 10 ? 1 : 0);

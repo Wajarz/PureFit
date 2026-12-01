@@ -42,19 +42,19 @@ void main() {
       expect(_contrast(s.onInverseSurface, s.inverseSurface), greaterThanOrEqualTo(4.5));
     });
 
-    test('Mode $name: teks terbaca (>= 4,5:1) di blok limau dan ubin pastel', () {
+    test('Mode $name: teks terbaca (>= 4,5:1) di ubin kunyit', () {
       final tiles = {
-        'blok limau': s.primaryContainer,
-        'protein': palette.proteinTile,
-        'karbo': palette.carbsTile,
-        'lemak': palette.fatTile,
+        'hero': (palette.hero, palette.onHero),
+        'angka hero': (palette.hero, palette.heroNumber),
+        'karbo': (palette.carbsTile, palette.onCarbsTile),
+        'Pindai': (AppPalette.kunyit, AppPalette.ink),
       };
-      for (final MapEntry(key: tile, value: color) in tiles.entries) {
-        for (final text in [s.onSurface, s.onSurfaceVariant, s.onPrimaryContainer, s.primary]) {
-          expect(_contrast(text, color), greaterThanOrEqualTo(4.5), reason: '$text di $tile');
-        }
+      for (final MapEntry(key: tile, value: (color, ink)) in tiles.entries) {
+        expect(_contrast(ink, color), greaterThanOrEqualTo(4.5), reason: tile);
       }
-      expect(_contrast(AppPalette.ink, AppPalette.lime), greaterThanOrEqualTo(4.5));
+      for (final text in [s.onSurface, s.onSurfaceVariant, s.onPrimaryContainer, s.primary]) {
+        expect(_contrast(text, s.primaryContainer), greaterThanOrEqualTo(4.5));
+      }
     });
 
     test('Mode $name: garis tepi input terlihat (>= 3:1)', () {

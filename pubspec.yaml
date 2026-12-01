@@ -80,6 +80,7 @@ flutter:
     - assets/models/food_scanner_labels.json
     - assets/models/THIRD_PARTY_NOTICES.txt
     - assets/fonts/OFL.txt
+    - assets/fonts/OFL-Gelasio.txt
     - assets/images/CREDITS.txt
     - assets/images/food/
 
@@ -89,6 +90,10 @@ flutter:
         - asset: assets/fonts/Rubik-Regular.ttf
         - asset: assets/fonts/Rubik-Medium.ttf
           weight: 500
+    - family: Gelasio
+      fonts:
+        - asset: assets/fonts/Gelasio-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

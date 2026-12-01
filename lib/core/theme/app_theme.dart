@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
-/// Warna data PureFit (makro, air, olahraga) + ubin pastelnya. Beda per mode agar
+/// Warna data PureFit (makro, air, olahraga) + ubin utamanya. Beda per mode agar
 /// teksnya tetap terbaca (kontras >= 4,5:1, diuji di test/core/theme_contrast_test.dart).
 class AppPalette {
   final Color protein;
@@ -9,9 +9,15 @@ class AppPalette {
   final Color fat;
   final Color water;
   final Color burn;
-  final Color proteinTile;
+
+  // Ubin berwarna; isinya dibungkus [TileTheme] dengan warna on… pasangannya.
+  final Color hero;
+  final Color onHero;
+
+  /// Angka besar di ubin [hero].
+  final Color heroNumber;
   final Color carbsTile;
-  final Color fatTile;
+  final Color onCarbsTile;
 
   const AppPalette._({
     required this.protein,
@@ -19,35 +25,41 @@ class AppPalette {
     required this.fat,
     required this.water,
     required this.burn,
-    required this.proteinTile,
+    required this.hero,
+    required this.onHero,
+    required this.heroNumber,
     required this.carbsTile,
-    required this.fatTile,
+    required this.onCarbsTile,
   });
 
-  /// Hijau limau tombol Pindai, sama di kedua mode; isinya selalu [ink].
-  static const lime = Color(0xFFA9DD38);
-  static const ink = Color(0xFF121A12);
+  /// Kuning kunyit tombol Pindai, sama di kedua mode; isinya selalu [ink].
+  static const kunyit = Color(0xFFF2B31B);
+  static const ink = Color(0xFF33130A);
 
   static const light = AppPalette._(
-    protein: Color(0xFF3B7409),
-    carbs: Color(0xFF1B6488),
-    fat: Color(0xFFA84A08),
-    water: Color(0xFF0E6F8A),
-    burn: Color(0xFFB83A0B),
-    proteinTile: Color(0xFFD8F3A0),
-    carbsTile: Color(0xFFD9EBF4),
-    fatTile: Color(0xFFFDE6CB),
+    protein: Color(0xFF2E6B3A),
+    carbs: Color(0xFF865700),
+    fat: Color(0xFFB62A12),
+    water: Color(0xFF0E677F),
+    burn: Color(0xFFA83E08),
+    hero: kunyit,
+    onHero: ink,
+    heroNumber: ink,
+    carbsTile: Color(0xFFFBE2A0),
+    onCarbsTile: ink,
   );
 
   static const dark = AppPalette._(
-    protein: Color(0xFFB7E56A),
-    carbs: Color(0xFF8CC9E8),
-    fat: Color(0xFFF5B77A),
+    protein: Color(0xFF8CCB7A),
+    carbs: Color(0xFFFFC93C),
+    fat: Color(0xFFFF8466),
     water: Color(0xFF7FD3E6),
     burn: Color(0xFFF9A678),
-    proteinTile: Color(0xFF2F3F18),
-    carbsTile: Color(0xFF1B3440),
-    fatTile: Color(0xFF40301C),
+    hero: Color(0xFF45290A),
+    onHero: Color(0xFFFFF3DC),
+    heroNumber: Color(0xFFFFC93C),
+    carbsTile: Color(0xFF47350F),
+    onCarbsTile: Color(0xFFFFE7A8),
   );
 }
 
@@ -56,65 +68,79 @@ extension AppPaletteContext on BuildContext {
       Theme.of(this).brightness == Brightness.dark ? AppPalette.dark : AppPalette.light;
 }
 
-/// Tema PureFit "Segar": latar terang, blok limau, tombol hitam bulat, ubin pastel.
+/// Tema PureFit "Kunyit": foto hangat dan angka besar di atas krem (terang)
+/// atau cokelat kopi (gelap), dengan susunan yang sama.
 class AppTheme {
   const AppTheme._();
 
   static const _font = 'Rubik';
 
+  /// Judul dan angka besar: Gelasio tebal dengan angka sejajar (bukan gaya lama).
+  static const display = TextStyle(
+    fontFamily: 'Gelasio',
+    fontWeight: FontWeight.w700,
+    fontFeatures: [FontFeature.liningFigures()],
+  );
+
   static ThemeData light() {
+    const background = Color(0xFFFFF6E4);
     final scheme = ColorScheme.fromSeed(
-      seedColor: AppPalette.lime,
+      seedColor: AppPalette.kunyit,
       brightness: Brightness.light,
     ).copyWith(
-      primary: AppPalette.ink,
+      primary: const Color(0xFFB62A12),
       onPrimary: Colors.white,
-      primaryContainer: const Color(0xFFD8F3A0),
-      onPrimaryContainer: const Color(0xFF17230C),
-      secondaryContainer: const Color(0xFFD8F3A0),
-      onSecondaryContainer: const Color(0xFF17230C),
-      tertiary: AppPalette.light.fat,
+      primaryContainer: AppPalette.light.carbsTile,
+      onPrimaryContainer: AppPalette.ink,
+      secondaryContainer: AppPalette.light.carbsTile,
+      onSecondaryContainer: AppPalette.ink,
+      tertiary: AppPalette.light.carbs, // beda dari primary: garis Prediksi di grafik berat
       onTertiary: Colors.white,
       surface: Colors.white,
       onSurface: AppPalette.ink,
-      onSurfaceVariant: const Color(0xFF515C50),
+      onSurfaceVariant: const Color(0xFF6E4F44),
       surfaceContainerLowest: Colors.white,
-      surfaceContainerLow: const Color(0xFFF7F8F6),
-      surfaceContainer: const Color(0xFFEFF1ED),
-      surfaceContainerHigh: const Color(0xFFE8EBE5),
-      surfaceContainerHighest: const Color(0xFFE1E5DE),
-      outline: const Color(0xFF7B8579),
-      outlineVariant: const Color(0xFFE1E5DE),
+      surfaceContainerLow: const Color(0xFFFFFAF0),
+      surfaceContainer: const Color(0xFFFBF1DE),
+      surfaceContainerHigh: const Color(0xFFF6EAD3),
+      surfaceContainerHighest: const Color(0xFFF0E2C8),
+      outline: const Color(0xFF937468),
+      outlineVariant: const Color(0xFFEBDDC6),
     );
-    return _base(scheme, background: const Color(0xFFF4F5F3), card: Colors.white);
+    return _base(scheme, background: background, card: Colors.white, nav: background);
   }
 
   static ThemeData dark() {
-    const card = Color(0xFF191F17);
+    const background = Color(0xFF1C0F0A);
     final scheme = ColorScheme.fromSeed(
-      seedColor: AppPalette.lime,
+      seedColor: AppPalette.kunyit,
       brightness: Brightness.dark,
     ).copyWith(
-      primary: const Color(0xFFC4EE72),
-      onPrimary: const Color(0xFF17230C),
-      primaryContainer: const Color(0xFF2F3F18),
-      onPrimaryContainer: const Color(0xFFE2F8BB),
-      secondaryContainer: const Color(0xFF2F3F18),
-      onSecondaryContainer: const Color(0xFFE2F8BB),
+      primary: AppPalette.kunyit,
+      onPrimary: AppPalette.ink,
+      primaryContainer: AppPalette.dark.carbsTile,
+      onPrimaryContainer: AppPalette.dark.onCarbsTile,
+      secondaryContainer: AppPalette.dark.carbsTile,
+      onSecondaryContainer: AppPalette.dark.onCarbsTile,
       tertiary: AppPalette.dark.fat,
-      onTertiary: const Color(0xFF3B1C02),
-      surface: const Color(0xFF0E120D),
-      onSurface: const Color(0xFFEEF3EA),
-      onSurfaceVariant: const Color(0xFFADB8A8),
-      surfaceContainerLowest: const Color(0xFF0A0D09),
-      surfaceContainerLow: const Color(0xFF212820),
-      surfaceContainer: const Color(0xFF1F261D),
-      surfaceContainerHigh: const Color(0xFF293126),
-      surfaceContainerHighest: const Color(0xFF323B2E),
-      outline: const Color(0xFF7A8773),
-      outlineVariant: const Color(0xFF2B3427),
+      onTertiary: const Color(0xFF3B1206),
+      surface: background,
+      onSurface: const Color(0xFFFFF3DC),
+      onSurfaceVariant: const Color(0xFFD0B4A0),
+      surfaceContainerLowest: const Color(0xFF160B07),
+      surfaceContainerLow: const Color(0xFF331F16),
+      surfaceContainer: const Color(0xFF352118),
+      surfaceContainerHigh: const Color(0xFF40291E),
+      surfaceContainerHighest: const Color(0xFF4A3125),
+      outline: const Color(0xFF9A7B69),
+      outlineVariant: const Color(0xFF40261B),
     );
-    return _base(scheme, background: const Color(0xFF0E120D), card: card);
+    return _base(
+      scheme,
+      background: background,
+      card: const Color(0xFF2B1911),
+      nav: const Color(0xFF26150E),
+    );
   }
 
   static TextTheme _textTheme(TextTheme base, ColorScheme scheme) {
@@ -124,30 +150,16 @@ class AppTheme {
       bodyColor: scheme.onSurface,
       displayColor: scheme.onSurface,
     );
+    TextStyle? serif(TextStyle? style, {double? size, double? height}) => style
+        ?.merge(display)
+        .copyWith(fontSize: size, height: height, letterSpacing: -0.3);
     return base.copyWith(
-          displayMedium: base.displayMedium?.copyWith(
-            fontSize: 44,
-            fontWeight: FontWeight.w500,
-            letterSpacing: -1,
-          ),
-          displaySmall: base.displaySmall?.copyWith(
-            fontWeight: FontWeight.w500,
-            letterSpacing: -1,
-          ),
-          headlineMedium: base.headlineMedium?.copyWith(
-            fontSize: 28,
-            height: 1.2,
-            fontWeight: FontWeight.w500,
-            letterSpacing: -0.8,
-          ),
-          headlineSmall: base.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w500,
-            letterSpacing: -0.5,
-          ),
-          titleLarge: base.titleLarge?.copyWith(
-            fontWeight: FontWeight.w500,
-            letterSpacing: -0.3,
-          ),
+          displayLarge: serif(base.displayLarge),
+          displayMedium: serif(base.displayMedium, size: 44),
+          displaySmall: serif(base.displaySmall),
+          headlineMedium: serif(base.headlineMedium, size: 28, height: 1.2),
+          headlineSmall: serif(base.headlineSmall),
+          titleLarge: serif(base.titleLarge),
           titleMedium: base.titleMedium?.copyWith(fontWeight: FontWeight.w500),
           titleSmall: base.titleSmall?.copyWith(fontWeight: FontWeight.w500),
           bodyLarge: base.bodyLarge?.copyWith(height: 1.45),
@@ -160,7 +172,11 @@ class AppTheme {
         );
   }
 
-  static ThemeData _base(ColorScheme scheme, {required Color background, required Color card}) {
+  static ThemeData _base(ColorScheme scheme, {
+    required Color background,
+    required Color card,
+    required Color nav,
+  }) {
     final isDark = scheme.brightness == Brightness.dark;
     final baseTypography = isDark
         ? Typography.material2021().white
@@ -199,16 +215,16 @@ class AppTheme {
         color: card,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(22),
         ),
         margin: EdgeInsets.zero,
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 80,
         elevation: 0,
-        backgroundColor: card,
+        backgroundColor: nav,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: scheme.primaryContainer,
+        indicatorColor: Colors.transparent,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
@@ -221,7 +237,7 @@ class AppTheme {
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+            color: selected ? scheme.primary : scheme.onSurfaceVariant,
             size: 24,
           );
         }),
@@ -334,6 +350,58 @@ class AppTheme {
         foregroundColor: scheme.onPrimary,
         elevation: 2,
         shape: const StadiumBorder(),
+      ),
+    );
+  }
+}
+
+/// Ubin berwarna: semua teks, ikon, dan kartu di dalamnya memakai [ink] di atas [color].
+/// Anaknya cukup memakai Theme.of(context) seperti biasa.
+class TileTheme extends StatelessWidget {
+  final Color color;
+  final Color ink;
+
+  /// Warna penekanan (angka besar, tombol, progres); bawaan sama dengan [ink].
+  final Color? accent;
+  final Widget child;
+
+  const TileTheme({
+    super.key,
+    required this.color,
+    required this.ink,
+    this.accent,
+    required this.child,
+  });
+
+  /// Ubin utama kunyit.
+  static Widget hero(BuildContext context, Widget child) => TileTheme(
+    color: context.palette.hero,
+    ink: context.palette.onHero,
+    accent: context.palette.heroNumber,
+    child: child,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: theme.colorScheme.copyWith(
+          primaryContainer: color,
+          onPrimaryContainer: ink,
+          onSurface: ink,
+          onSurfaceVariant: ink,
+          primary: accent ?? ink,
+          onPrimary: color,
+        ),
+        textTheme: theme.textTheme.apply(bodyColor: ink, displayColor: ink),
+        cardTheme: theme.cardTheme.copyWith(color: color),
+        iconTheme: theme.iconTheme.copyWith(color: ink),
+        progressIndicatorTheme: theme.progressIndicatorTheme.copyWith(color: accent ?? ink),
+      ),
+      child: DefaultTextStyle.merge(
+        style: TextStyle(color: ink),
+        child: child,
       ),
     );
   }

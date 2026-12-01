@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/demo/demo_mode.dart';
 import 'package:purefit/core/theme/app_theme.dart';
@@ -61,16 +62,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             label: 'Makanan',
           ),
           NavigationDestination(
-            // Setinggi ikon lain (32) agar labelnya sejajar; lingkarannya menonjol ke atas.
+            // Setinggi ikon lain (32) agar labelnya sejajar; kotaknya menonjol ke atas.
             icon: SizedBox(
-              width: 48,
+              width: 56,
               height: 32,
               child: OverflowBox(
-                maxHeight: 46,
+                maxHeight: 44,
                 alignment: Alignment.bottomCenter,
-                child: CircleAvatar(
-                  radius: 23,
-                  backgroundColor: AppPalette.lime,
+                child: Container(
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: AppPalette.kunyit,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  alignment: Alignment.center,
                   child: const Icon(Icons.document_scanner_rounded, color: AppPalette.ink),
                 ),
               ),
@@ -108,90 +113,164 @@ class HomeTab extends ConsumerWidget {
     final theme = Theme.of(context);
     final now = DateTime.now();
 
+    final suggestedType = MealType.suggestedFor(now);
+    final suggestion = mealPlanFor(mealSeedFor(now))[suggestedType]!;
+    final photo = menuPhoto(suggestion.name);
+
     return Scaffold(
-      body: SafeArea(
+      body: _StatusBarShade(
         child: RefreshIndicator(
+          edgeOffset: MediaQuery.paddingOf(context).top,
           onRefresh: ref.read(trackingProvider.notifier).loadToday,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            padding: const EdgeInsets.only(bottom: 32),
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              // Ikon status bar putih selama foto berada di baliknya.
+              AnnotatedRegion<SystemUiOverlayStyle>(
+                value: SystemUiOverlayStyle.light,
+                child: PhotoHeader(
+                  asset: PhotoBackdrop.nasi,
+                  top: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  formatLongDate(now),
+                                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.white),
+                                ),
+                                Text(
+                                  '${greetingFor(now)}, ${profile.name.split(' ').first}!',
+                                  style: theme.textTheme.titleLarge?.copyWith(color: Colors.white),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          _Avatar(name: profile.name, onTap: () => onOpenTab(4)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  bottom: DashboardWidget(state: tracking, onTap: () => onOpenTab(1)),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (ref.watch(demoModeProvider)) ...[
+                      const _DemoBanner(),
+                      const SizedBox(height: 12),
+                    ],
+                    dayMacroTiles(tracking),
+                    const SizedBox(height: 12),
+                    Text(
+                      DashboardWidget.tipForProgress(tracking.rawCalorieProgress),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    MealListCard(
+                      state: tracking,
+                      onAdd: (meal) => FoodLogScreen.openAddFood(context, mealType: meal),
+                    ),
+                    MealRow(
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: SizedBox(
+                          width: 52,
+                          child: FoodPhoto(asset: photo ?? PhotoBackdrop.campur, height: 52),
+                        ),
+                      ),
+                      label: 'Saran ${MealType.byKey(suggestedType).label.toLowerCase()}',
+                      title: suggestion.name,
+                      calories: suggestion.calories,
+                      onTap: () => _open(context, const MealPlanScreen()),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
                       children: [
-                        Text(formatLongDate(now), style: theme.textTheme.bodySmall),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${greetingFor(now)}, ${profile.name.split(' ').first}!',
-                          style: theme.textTheme.titleLarge,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        _ShortcutTile(
+                          icon: Icons.directions_run_rounded,
+                          label: 'Olahraga',
+                          onTap: () => _open(context, const WorkoutScreen()),
+                        ),
+                        const SizedBox(width: 10),
+                        _ShortcutTile(
+                          icon: Icons.monitor_weight_outlined,
+                          label: 'Timbang',
+                          onTap: () => _open(context, const WeightScreen()),
                         ),
                       ],
                     ),
-                  ),
-                  _Avatar(name: profile.name, onTap: () => onOpenTab(4)),
-                ],
-              ),
-              if (ref.watch(demoModeProvider)) ...[const SizedBox(height: 12), const _DemoBanner()],
-              const SizedBox(height: 18),
-              Text('Yuk, penuhi gizimu hari ini', style: theme.textTheme.headlineMedium),
-              const SizedBox(height: 16),
-              DashboardWidget(state: tracking, onTap: () => onOpenTab(1)),
-              const SizedBox(height: 16),
-              SectionHeader(
-                title: 'Rekomendasi hari ini',
-                actionLabel: 'Lihat semua',
-                onAction: () => _open(context, const MealPlanScreen()),
-              ),
-              _RecommendedMeal(
-                meal: mealPlanFor(mealSeedFor(now))[MealType.suggestedFor(now)]!,
-                onTap: () => _open(context, const MealPlanScreen()),
-              ),
-              const SizedBox(height: 24),
-              const SectionHeader(title: 'Makan hari ini'),
-              MealListCard(
-                state: tracking,
-                onAdd: (meal) => FoodLogScreen.openAddFood(context, mealType: meal),
-              ),
-              const SizedBox(height: 4),
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _ShortcutTile(
-                      icon: Icons.directions_run_rounded,
-                      label: 'Olahraga',
-                      subtitle: 'Rekam aktivitas',
-                      color: context.palette.carbsTile,
-                      onTap: () => _open(context, const WorkoutScreen()),
+                    const SizedBox(height: 10),
+                    WaterCard(
+                      waterMl: tracking.waterMl,
+                      onAdd: ref.read(trackingProvider.notifier).addWater,
+                      compact: true,
                     ),
-                    const SizedBox(width: 12),
-                    _ShortcutTile(
-                      icon: Icons.monitor_weight_outlined,
-                      label: 'Timbang',
-                      subtitle: 'Catat dan prediksi',
-                      color: context.palette.fatTile,
-                      onTap: () => _open(context, const WeightScreen()),
-                    ),
+                    const SizedBox(height: 10),
+                    const _StreakCard(),
+                    const SizedBox(height: 10),
+                    const _TipCard(),
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
-              WaterCard(
-                waterMl: tracking.waterMl,
-                onAdd: ref.read(trackingProvider.notifier).addWater,
-                compact: true,
-              ),
-              const SizedBox(height: 12),
-              const _StreakCard(),
-              const SizedBox(height: 12),
-              const _TipCard(),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Begitu foto tergulir ke atas, area status bar diberi warna latar agar isinya tidak bertumpuk.
+class _StatusBarShade extends StatefulWidget {
+  final Widget child;
+
+  const _StatusBarShade({required this.child});
+
+  @override
+  State<_StatusBarShade> createState() => _StatusBarShadeState();
+}
+
+class _StatusBarShadeState extends State<_StatusBarShade> {
+  bool _shaded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return NotificationListener<ScrollUpdateNotification>(
+      onNotification: (notification) {
+        final shaded = notification.depth == 0 && notification.metrics.pixels > 120;
+        if (notification.depth == 0 && shaded != _shaded) setState(() => _shaded = shaded);
+        return false;
+      },
+      child: Stack(
+        children: [
+          widget.child,
+          if (_shaded)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: MediaQuery.paddingOf(context).top,
+              child: AnnotatedRegion<SystemUiOverlayStyle>(
+                value: theme.brightness == Brightness.dark
+                    ? SystemUiOverlayStyle.light
+                    : SystemUiOverlayStyle.dark,
+                child: ColoredBox(color: theme.scaffoldBackgroundColor),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -233,42 +312,30 @@ class _Avatar extends StatelessWidget {
 class _ShortcutTile extends StatelessWidget {
   final IconData icon;
   final String label;
-  final String subtitle;
-  final Color color;
   final VoidCallback onTap;
 
-  const _ShortcutTile({
-    required this.icon,
-    required this.label,
-    required this.subtitle,
-    required this.color,
-    required this.onTap,
-  });
+  const _ShortcutTile({required this.icon, required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Expanded(
       child: Card(
-        color: color,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Icon(icon, color: theme.colorScheme.onSurface),
-                    const Spacer(),
-                    Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurface),
-                  ],
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(label, style: theme.textTheme.titleMedium),
+                  ),
                 ),
-                const SizedBox(height: 20),
-                Text(label, style: theme.textTheme.titleMedium),
-                Text(subtitle, style: theme.textTheme.bodySmall),
+                Icon(icon, color: theme.colorScheme.primary),
               ],
             ),
           ),
@@ -298,7 +365,7 @@ class _StreakCard extends ConsumerWidget {
             children: [
               Text(
                 'Streak ${state.dailyStreak} hari',
-                style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white),
+                style: theme.textTheme.headlineMedium?.copyWith(color: AppPalette.dark.heroNumber),
               ),
               Text(
                 '${state.badgesEarned} badge terkumpul',
@@ -308,9 +375,9 @@ class _StreakCard extends ConsumerWidget {
               FilledButton(
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, 48),
-                  backgroundColor: AppPalette.lime,
+                  backgroundColor: AppPalette.kunyit,
                   foregroundColor: AppPalette.ink,
-                  disabledBackgroundColor: const Color(0xFF3A423A),
+                  disabledBackgroundColor: const Color(0xFF4A3125),
                   disabledForegroundColor: Colors.white,
                 ),
                 onPressed: state.checkedInToday
@@ -331,83 +398,6 @@ class _StreakCard extends ConsumerWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Satu menu rekomendasi untuk waktu makan sekarang: foto besar + gizinya.
-class _RecommendedMeal extends StatelessWidget {
-  final MealIdea meal;
-  final VoidCallback onTap;
-
-  const _RecommendedMeal({required this.meal, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final palette = context.palette;
-    Widget stat(String value, String label, Color bar) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(value, style: theme.textTheme.titleLarge),
-          Text(label, style: theme.textTheme.bodySmall),
-          const SizedBox(height: 6),
-          Container(
-            width: 40,
-            height: 5,
-            decoration: BoxDecoration(color: bar, borderRadius: BorderRadius.circular(3)),
-          ),
-        ],
-      ),
-    );
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          children: [
-            PhotoBackdrop(
-              asset: menuPhoto(meal.name) ?? PhotoBackdrop.campur,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 208),
-                alignment: Alignment.bottomLeft,
-                child: Container(
-                  width: double.infinity,
-                  // Ruang di atas teks = bagian lapisan gelap yang memudar.
-                  padding: const EdgeInsets.fromLTRB(16, 48, 16, 14),
-                  decoration: PhotoBackdrop.scrim(Alignment.bottomCenter, Alignment.topCenter),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        meal.name,
-                        style: theme.textTheme.titleLarge?.copyWith(color: Colors.white),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        meal.description,
-                        style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  stat('${meal.calories}', 'kkal', AppPalette.lime),
-                  stat('${meal.protein} g', 'Protein', palette.protein),
-                  stat('${meal.carbs} g', 'Karbo', palette.carbs),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );

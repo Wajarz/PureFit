@@ -80,6 +80,7 @@ class PhotoBackdrop extends StatelessWidget {
 
   static const campur = '$_dir/nasi_campur.webp';
   static const nasi = '$_dir/nasi_uduk.webp';
+  static const panggang = '$_dir/ayam_panggang.webp';
 
   /// Gelap di [from], memudar ke arah [to]. Sisi gelapnya cukup pekat untuk teks putih
   /// di atas foto putih sekalipun (hitam 70% = kontras 8:1).
@@ -100,4 +101,50 @@ class PhotoBackdrop extends StatelessWidget {
     ),
     child: child,
   );
+}
+
+/// Foto besar di atas layar yang memudar ke latar layar; [bottom] menimpa bagian pudarnya.
+class PhotoHeader extends StatelessWidget {
+  final String asset;
+  final Widget top;
+  final Widget bottom;
+
+  const PhotoHeader({super.key, required this.asset, required this.top, required this.bottom});
+
+  @override
+  Widget build(BuildContext context) {
+    final background = Theme.of(context).scaffoldBackgroundColor;
+    return PhotoBackdrop(
+      asset: asset,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.only(bottom: 120),
+            decoration: PhotoBackdrop.scrim(Alignment.topCenter, Alignment.bottomCenter),
+            child: top,
+          ),
+          Container(
+            // Ruang di atas isi = bagian foto yang memudar. Di baris pertama isi, latar sudah
+            // cukup pekat (>= 75%) untuk angka besar; teks kecil berada di latar penuh.
+            padding: const EdgeInsets.only(top: 72),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  background.withValues(alpha: 0),
+                  background.withValues(alpha: 0.75),
+                  background.withValues(alpha: 0.96),
+                  background,
+                ],
+                stops: const [0, 0.36, 0.7, 1],
+              ),
+            ),
+            child: bottom,
+          ),
+        ],
+      ),
+    );
+  }
 }

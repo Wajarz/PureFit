@@ -37,7 +37,7 @@ class WaterCard extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      IconBadge(icon: Icons.water_drop_rounded, color: water, size: 40),
+                      Icon(Icons.water_drop_rounded, color: water, size: 32),
                       const SizedBox(width: 12),
                       Flexible(
                         child: Column(
@@ -98,7 +98,11 @@ class WaterCard extends StatelessWidget {
                               ),
                             ),
                             child: i < filled
-                                ? Icon(Icons.water_drop, size: 14, color: theme.colorScheme.surface)
+                                ? Icon(
+                                    Icons.water_drop,
+                                    size: 14,
+                                    color: theme.cardTheme.color,
+                                  )
                                 : null,
                           ),
                         ),

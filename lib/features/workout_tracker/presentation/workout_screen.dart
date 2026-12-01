@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/features/workout_tracker/presentation/workout_provider.dart';
 
 class WorkoutScreen extends ConsumerWidget {
@@ -15,7 +16,7 @@ class WorkoutScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          _LiveWorkoutCard(
+          TileTheme.hero(context, _LiveWorkoutCard(
             state: state,
             onToggle: () {
               final notifier = ref.read(workoutProvider.notifier);
@@ -25,7 +26,7 @@ class WorkoutScreen extends ConsumerWidget {
                 notifier.startTracking(state.activityType);
               }
             },
-          ),
+          )),
           const SizedBox(height: 16),
           _ActivityPicker(
             state: state,
@@ -179,12 +180,12 @@ class _LiveWorkoutCard extends StatelessWidget {
             const SizedBox(height: 18),
             Text(
               _formatDuration(state.duration),
-              style: TextStyle(
+              style: AppTheme.display.copyWith(
                 fontSize: 40,
                 height: 1,
-                fontWeight: FontWeight.w500,
                 color: onSurface,
-                letterSpacing: 1,
+                // Lebar angka sama: timer tidak bergeser tiap detik.
+                fontFeatures: const [FontFeature.liningFigures(), FontFeature.tabularFigures()],
               ),
             ),
             Text(
@@ -460,10 +461,7 @@ class _ManualWorkoutSheetState extends State<_ManualWorkoutSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Aktivitas Manual',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
-            ),
+            Text('Aktivitas Manual', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,

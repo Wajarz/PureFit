@@ -27,10 +27,13 @@ class ProfileScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          _ProfileHeader(
-            profile: profile,
-            email: user?.email,
-            onEdit: () => _openEditSheet(context, ref, profile),
+          TileTheme.hero(
+            context,
+            _ProfileHeader(
+              profile: profile,
+              email: user?.email,
+              onEdit: () => _openEditSheet(context, ref, profile),
+            ),
           ),
           const SizedBox(height: 16),
           _StatsGrid(profile: profile),
@@ -365,11 +368,7 @@ class _StatBox extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               value,
-              style: const TextStyle(
-                fontSize: 20,
-                height: 1,
-                fontWeight: FontWeight.w500,
-              ),
+              style: AppTheme.display.copyWith(fontSize: 22, height: 1.1, color: scheme.primary),
             ),
             Text(
               unit,

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 
-/// Logo PureFit: daun di kotak limau.
+/// Logo PureFit: daun di kotak kunyit.
 class BrandLogo extends StatelessWidget {
   final double size;
 
@@ -12,7 +12,7 @@ class BrandLogo extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: AppPalette.lime,
+          color: AppPalette.kunyit,
           borderRadius: BorderRadius.circular(size * 0.32),
         ),
         child: Icon(Icons.eco_rounded, color: AppPalette.ink, size: size * 0.56),
@@ -123,12 +123,92 @@ class IconBadge extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        // Warna utama (hitam) memakai blok limau, bukan abu-abu.
+        // Warna utama memakai kotak kunyit muda, dengan ikon gelap.
         color: color == scheme.primary ? scheme.primaryContainer : color.withValues(alpha: 0.13),
         borderRadius: BorderRadius.circular(size * 0.32),
       ),
-      child: Icon(icon, color: color, size: size * 0.52),
+      child: Icon(
+        icon,
+        color: color == scheme.primary ? scheme.onPrimaryContainer : color,
+        size: size * 0.52,
+      ),
     );
+  }
+}
+
+/// Makro: satu kartu tiga kolom bila ada [progress], atau tiga kartu kecil tanpa target.
+class MacroTiles extends StatelessWidget {
+  /// Nilai per makro ('protein', 'carbs', 'fat') dalam gram, sudah diformat.
+  final Map<String, String> values;
+
+  /// Teks kecil di bawah nilai, misalnya target.
+  final Map<String, String>? notes;
+  final Map<String, double>? progress;
+
+  const MacroTiles({super.key, required this.values, this.notes, this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final text = Theme.of(context).textTheme;
+    final single = progress != null;
+    final macros = [
+      ('protein', 'Protein', palette.protein),
+      ('carbs', 'Karbo', palette.carbs),
+      ('fat', 'Lemak', palette.fat),
+    ];
+
+    // Tinggi baris tetap: ketiga kolom sama tinggi walau teksnya diperkecil.
+    Widget fit(String value, TextStyle? style) => SizedBox(
+      height: MediaQuery.textScalerOf(context).scale(style?.fontSize ?? 14) * (style?.height ?? 1.3),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: single ? Alignment.centerLeft : Alignment.center,
+        child: Text(value, style: style),
+      ),
+    );
+
+    Widget column(String key, String label, Color color) {
+      final grams = fit(
+        '${values[key] ?? '0'} g',
+        text.titleLarge?.copyWith(color: single ? null : color),
+      );
+      return Column(
+        crossAxisAlignment: single ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+        children: [
+          if (single) fit(label, text.bodyMedium),
+          grams,
+          if (!single) fit(label, text.bodySmall),
+          if (single) ...[
+            const SizedBox(height: 6),
+            SoftProgressBar(value: progress![key] ?? 0, color: color, height: 8),
+          ],
+          if (notes?[key] != null) ...[const SizedBox(height: 4), fit(notes![key]!, text.bodySmall)],
+        ],
+      );
+    }
+
+    final row = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (i, (key, label, color)) in macros.indexed) ...[
+          if (i > 0) SizedBox(width: single ? 14 : 10),
+          Expanded(
+            child: single
+                ? column(key, label, color)
+                : Card(
+                    // Juga dipakai di lembar bawah yang warnanya sama dengan kartu.
+                    color: Theme.of(context).colorScheme.surfaceContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                      child: column(key, label, color),
+                    ),
+                  ),
+          ),
+        ],
+      ],
+    );
+    return single ? Card(child: Padding(padding: const EdgeInsets.all(16), child: row)) : row;
   }
 }
 
@@ -160,7 +240,7 @@ class SoftProgressBar extends StatelessWidget {
           value: animated,
           minHeight: height,
           color: color,
-          backgroundColor: color.withValues(alpha: 0.14),
+          backgroundColor: color.withValues(alpha: 0.22),
         ),
       ),
     );

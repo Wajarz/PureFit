@@ -75,10 +75,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Daftar Belanja',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
-                ),
+                Text('Daftar Belanja', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 4),
                 Text(
                   'Berdasarkan menu yang dipilih hari ini.',
@@ -124,52 +121,57 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: [
-          Card(
-            color: Theme.of(context).colorScheme.primaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+          TileTheme.hero(
+            context,
+            Builder(
+              builder: (context) => Card(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.restaurant_menu, color: Theme.of(context).colorScheme.primary),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Text(
-                          'Menu Seimbang Hari Ini',
-                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
+                      Row(
+                        children: [
+                          Icon(Icons.restaurant_menu, color: Theme.of(context).colorScheme.primary),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              'Menu Seimbang Hari Ini',
+                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
+                            ),
+                          ),
+                          Text(
+                            '$total kcal',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w500,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 10,
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: 0.10),
                         ),
                       ),
+                      const SizedBox(height: 8),
                       Text(
-                        '$total kcal',
+                        'Target harian $_target kcal. Menu ini bisa disesuaikan dengan budget dan selera.',
                         style: TextStyle(
-                          fontWeight: FontWeight.w500,
-                          color: Theme.of(context).colorScheme.primary,
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 10,
-                      backgroundColor: Theme.of(
-                        context,
-                      ).colorScheme.primary.withValues(alpha: 0.10),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Target harian $_target kcal. Menu ini bisa disesuaikan dengan budget dan selera.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

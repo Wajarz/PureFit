@@ -4,6 +4,7 @@ import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/core/widgets/progress_ring.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
+import 'package:purefit/features/calorie_tracker/presentation/widgets/dashboard_widget.dart';
 import 'package:purefit/features/calorie_tracker/presentation/widgets/water_card.dart';
 import 'package:purefit/features/food_database/presentation/add_food_screen.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
@@ -53,8 +54,10 @@ class FoodLogScreen extends ConsumerWidget {
           children: [
             if (state.syncError != null)
               _SyncBanner(message: state.syncError!, onClose: notifier.dismissSyncError),
-            _IntakeSummaryCard(state: state),
-            const SizedBox(height: 12),
+            TileTheme.hero(context, _IntakeSummaryCard(state: state)),
+            const SizedBox(height: 10),
+            dayMacroTiles(state),
+            const SizedBox(height: 10),
             WaterCard(waterMl: state.waterMl, onAdd: notifier.addWater),
             const SizedBox(height: 20),
             const SectionHeader(title: 'Catatan hari ini'),
@@ -134,8 +137,6 @@ class _IntakeSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final macros = state.macrosConsumed;
-    final targets = state.macroTargets;
     final over = state.calorieBalance < 0;
 
     return Card(
@@ -173,7 +174,7 @@ class _IntakeSummaryCard extends StatelessWidget {
                             ? 'Lebih ${formatThousands(-state.calorieBalance)} kkal'
                             : 'Sisa ${formatThousands(state.remainingCalories)} kkal',
                         style: theme.textTheme.titleLarge?.copyWith(
-                          color: over ? context.palette.burn : scheme.onSurface,
+                          color: scheme.onSurface,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -194,75 +195,8 @@ class _IntakeSummaryCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                _MacroColumn(
-                  label: 'Protein',
-                  value: macros['protein'] ?? 0,
-                  target: targets['protein'] ?? 0,
-                  color: context.palette.protein,
-                ),
-                const SizedBox(width: 12),
-                _MacroColumn(
-                  label: 'Karbo',
-                  value: macros['carbs'] ?? 0,
-                  target: targets['carbs'] ?? 0,
-                  color: context.palette.carbs,
-                ),
-                const SizedBox(width: 12),
-                _MacroColumn(
-                  label: 'Lemak',
-                  value: macros['fat'] ?? 0,
-                  target: targets['fat'] ?? 0,
-                  color: context.palette.fat,
-                ),
-              ],
-            ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _MacroColumn extends StatelessWidget {
-  final String label;
-  final int value;
-  final int target;
-  final Color color;
-
-  const _MacroColumn({
-    required this.label,
-    required this.value,
-    required this.target,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500)),
-          const SizedBox(height: 6),
-          SoftProgressBar(value: target <= 0 ? 0 : value / target, color: color, height: 7),
-          const SizedBox(height: 6),
-          Text.rich(
-            TextSpan(
-              text: '$value',
-              style: const TextStyle(fontWeight: FontWeight.w500),
-              children: [
-                TextSpan(
-                  text: ' / $target g',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
