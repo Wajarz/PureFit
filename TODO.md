@@ -14,3 +14,4 @@ After each task: `flutter analyze` + `flutter test` (and the Python self-checks 
 - [x] 8. **Changing the food guess throws away the plate-based grams;** slider max can be below the typed grams.
 - [x] 9. **Photo lost when Android kills the app during camera capture.** Recover with `ImagePicker.retrieveLostData()`.
 - [~] 10. **Offline food logs vanish after restart, but the snackbar says "ditambahkan".** At minimum stop the false success message; a persistent outbox is likely too big for tonight.
+- [x] 11. **New model never reaches existing installs (found in the emulator check).** `flutter_onnxruntime`'s `createSessionFromAsset` copies the model to the cache once and never refreshes it, so after an app update the phone keeps running the old model. Add a model fingerprint to the labels file and delete the cached copy when it differs.

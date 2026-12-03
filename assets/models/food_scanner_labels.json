@@ -1,6 +1,7 @@
 {
  "description": "Pemindai makanan PureFit: 62 makanan + piring/mangkuk (skala porsi). Model int8.",
  "model": "RF-DETR-Seg Small (Apache-2.0), dilatih ulang pada foto makanan; berjalan di perangkat",
+ "model_id": "944d45fa3fef0864",
  "input": {
   "name": "input",
   "size": 384,

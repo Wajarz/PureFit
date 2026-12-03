@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import hashlib
 import json
 import shutil
 import sys
@@ -234,14 +235,20 @@ def calibrate(coco_path: Path, classes: list[str], mask_size: int,
     return out, info
 
 
+def model_id(onnx: Path) -> str:
+    """Sidik isi model; aplikasi membuang salinan model lama di cache jika berbeda."""
+    return hashlib.sha256(onnx.read_bytes()).hexdigest()[:16]
+
+
 def spec(classes: list[str], ref: dict[str, float], shapes: dict, threshold: float, min_score: float,
-         container_score: float, description: str, merge: set[str]) -> dict:
+         container_score: float, description: str, merge: set[str], mid: str) -> dict:
     (in_name, in_shape), = shapes["inputs"].items()
     outs = shapes["outputs"]
     q, num_logits = outs["labels"][1], outs["labels"][2]
     return {
         "description": description,
         "model": "RF-DETR-Seg Small (Apache-2.0), dilatih ulang pada foto makanan; berjalan di perangkat",
+        "model_id": mid,
         "input": {"name": in_name, "size": in_shape[-1], "mean": MEAN, "std": STD},
         "outputs": {"boxes": "dets", "logits": "labels", "masks": "masks", "num_queries": q,
                     "num_logits": num_logits, "mask_size": outs["masks"][-1]},
@@ -279,6 +286,8 @@ def main() -> None:
         for c in labels["classes"]:
             if c["kind"] == "food":
                 c["ref_ratio"], c["merge_pieces"] = round(ref.get(c["label"], 0.0), 5), c["label"] in merge
+        if (args.out / "food_scanner.onnx").exists():
+            labels["model_id"] = model_id(args.out / "food_scanner.onnx")
         path.write_text(json.dumps(labels, indent=1, ensure_ascii=False), encoding="utf-8")
         report = args.out / "export_report.json"
         if report.exists():
@@ -313,7 +322,8 @@ def main() -> None:
                            merge)
     description = (f"Pemindai makanan PureFit: {len(classes) - len(KIND)} makanan + piring/mangkuk "
                    f"(skala porsi). Model {'int8' if chosen == int8 else 'fp32'}.")
-    labels = spec(classes, ref, shapes, args.threshold, args.min_score, args.container_score, description, merge)
+    labels = spec(classes, ref, shapes, args.threshold, args.min_score, args.container_score, description, merge,
+                  model_id(args.out / "food_scanner.onnx"))
     (args.out / "food_scanner_labels.json").write_text(json.dumps(labels, indent=1, ensure_ascii=False),
                                                        encoding="utf-8")
     report = {"graph": shapes, "int8_vs_fp32": cmp, "shipped": chosen.name, "calibration": calib}

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,6 +78,33 @@ void main() {
         }),
         throwsFormatException,
       );
+    });
+
+    test('model_id di file label = sidik model yang dikirim', () {
+      final labels = jsonDecode(File('assets/models/food_scanner_labels.json').readAsStringSync());
+      final bytes = File('assets/models/food_scanner.onnx').readAsBytesSync();
+      final spec = ScannerSpec.fromJson(labels as Map<String, dynamic>);
+      expect(spec.modelId, sha256.convert(bytes).toString().substring(0, 16));
+    });
+  });
+
+  group('cache model', () {
+    late Directory dir;
+    setUp(() => dir = Directory.systemTemp.createTempSync('model_cache'));
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    test('salinan model lama dihapus, model yang sama dibiarkan', () async {
+      final model = File('${dir.path}${Platform.pathSeparator}m.onnx')..writeAsStringSync('lama');
+      await dropStaleModelCopy(dir, 'm.onnx', 'a'); // belum ada .id = salinan versi lama
+      expect(model.existsSync(), isFalse);
+
+      model.writeAsStringSync('a');
+      await dropStaleModelCopy(dir, 'm.onnx', 'a');
+      expect(model.existsSync(), isTrue);
+
+      await dropStaleModelCopy(dir, 'm.onnx', 'b');
+      expect(model.existsSync(), isFalse);
+      expect(File('${model.path}.id').readAsStringSync(), 'b');
     });
   });
 

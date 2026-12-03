@@ -56,6 +56,10 @@ class ScannerSpec {
   final double containerScore;
   final List<ScannerClass> classes;
 
+  /// Sidik isi file model (16 heksa pertama sha256). Berubah tiap model baru,
+  /// supaya salinan model lama di cache perangkat dibuang.
+  final String modelId;
+
   const ScannerSpec({
     required this.inputName,
     required this.inputSize,
@@ -71,6 +75,7 @@ class ScannerSpec {
     required this.minScore,
     required this.containerScore,
     required this.classes,
+    this.modelId = '',
   });
 
   factory ScannerSpec.fromJson(Map<String, dynamic> json) {
@@ -109,6 +114,7 @@ class ScannerSpec {
       minScore: ((json['min_score'] as num?) ?? 0.3).toDouble(),
       containerScore: ((json['container_score'] as num?) ?? 0.4).toDouble(),
       classes: classes,
+      modelId: (json['model_id'] as String?) ?? '',
     );
   }
 }

@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:purefit/features/food_database/data/indonesian_food_data.dart';
 import 'package:purefit/features/food_database/domain/food_item.dart';
 import 'package:purefit/features/food_scanner/data/scan_image.dart';
@@ -48,6 +50,9 @@ class OnnxFoodScanner implements FoodScanner {
     return _loading ??= () async {
       try {
         final spec = ScannerSpec.fromJson(jsonDecode(await _bundle.loadString(labelsAsset)) as Map<String, dynamic>);
+        if (!kIsWeb && spec.modelId.isNotEmpty) {
+          await dropStaleModelCopy(await getTemporaryDirectory(), modelAsset.split('/').last, spec.modelId);
+        }
         final session = await OnnxRuntime().createSessionFromAsset(modelAsset);
         _spec = spec;
         return (spec, session);
@@ -102,6 +107,19 @@ class OnnxFoodScanner implements FoodScanner {
       await session.close();
     } catch (_) {}
   }
+}
+
+/// `createSessionFromAsset` menyalin model ke [dir]/[fileName] sekali dan
+/// tidak pernah memperbaruinya, jadi setelah update aplikasi model lama tetap
+/// dipakai. Salinan dihapus (lalu diekstrak ulang oleh plugin) jika sidik
+/// model di `[fileName].id` berbeda dari [modelId].
+Future<void> dropStaleModelCopy(Directory dir, String fileName, String modelId) async {
+  final model = File('${dir.path}${Platform.pathSeparator}$fileName');
+  final id = File('${model.path}.id');
+  if (await id.exists() && await id.readAsString() == modelId) return;
+  if (await model.exists()) await model.delete();
+  await dir.create(recursive: true);
+  await id.writeAsString(modelId, flush: true);
 }
 
 /// Pemindai di perangkat. Di-override di test.
