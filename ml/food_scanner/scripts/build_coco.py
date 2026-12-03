@@ -51,6 +51,8 @@ DISTINCT_INDONESIAN = {
     "Terong balado", "Tumis kangkung", "Capcay", "Kerupuk", "Sambal", "Telur balado", "Martabak manis",
 }
 NEGATIVE_EXTRA = {"merged-v4/neg-cafsd": DISTINCT_INDONESIAN, "merged-v4/neg-foodbd": DISTINCT_INDONESIAN}
+# Sumber tanpa satu box pun (coco-nonfood dari fetch_nonfood.py) tidak ada di `labelled`, jadi fotonya dianggap
+# dilabeli untuk SEMUA kelas: tidak ada makanan maupun piring/mangkuk di sana.
 
 
 def source_key(source: str, img: str) -> str:

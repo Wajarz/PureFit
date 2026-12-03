@@ -171,6 +171,20 @@ def negatives(scanner: Scanner, data: Path, split: str, threshold: float):
             "any_food_confident": round(any_food / len(files), 4) if files else None}
 
 
+def nonfood(scanner: Scanner, data: Path, split: str, threshold: float):
+    """Foto bukan makanan (COCO: kucing, anjing, orang, ruangan): bagian foto yang tetap menampilkan makanan."""
+    files = sorted((data / split).glob("coco-nonfood__*"))
+    shown = confident = 0
+    for p in files:
+        dets, _, _, _ = scanner(p)
+        scores = [d.score for d in dets if scanner.kinds[d.cls] == "food"]
+        shown += bool(scores)
+        confident += any(s >= threshold for s in scores)
+    n = len(files)
+    return {"images": n, "any_food_shown": round(shown / n, 4) if n else None,
+            "any_food_confident": round(confident / n, 4) if n else None}
+
+
 def lefood(scanner: Scanner):
     """Foto LeFood 'sebelum dimakan' dengan berat asli."""
     import openpyxl
@@ -302,6 +316,7 @@ def main() -> None:
         }
         report["test_per_class"] = per_class(test, labels["classes"], threshold)
         report["test_negatives"] = negatives(scanner, args.data, "test", threshold)
+        report["test_nonfood"] = nonfood(scanner, args.data, "test", threshold)
         scanner.labels = {**labels, "threshold": threshold}
         if args.write_threshold:
             labels["threshold"] = threshold
@@ -312,7 +327,7 @@ def main() -> None:
     # default: skalar numpy (mis. np.bool_ dari perbandingan skor) -> tipe Python
     (args.out / "eval_report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False, default=lambda o: o.item()),
                                                encoding="utf-8")
-    for k in ("threshold", "test_confident", "test_all_shown", "test_class_accuracy", "test_negatives"):
+    for k in ("threshold", "test_confident", "test_all_shown", "test_class_accuracy", "test_negatives", "test_nonfood"):
         if k in report:
             print(k, report[k])
     print("lefood:", json.dumps(report["lefood"], ensure_ascii=False, default=lambda o: o.item()))

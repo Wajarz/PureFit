@@ -138,6 +138,7 @@ def main() -> None:
     p.add_argument("--lr", type=float, default=1e-4)
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--resume", type=Path)
+    p.add_argument("--weights", type=Path, help="mulai dari bobot ini (mis. checkpoint_best_total.pth run lama)")
     p.add_argument("--min-factor", type=float, default=0.05, help="LR akhir cosine = lr x min_factor")
     p.add_argument("--warmup", type=float, default=0.3, help="epoch warmup LR")
     p.add_argument("--eval-interval", type=int, default=1)
@@ -152,7 +153,10 @@ def main() -> None:
         print(f"label sebagian: mask kelas untuk {install_class_masks(masks_file)} foto train", flush=True)
     classes = json.loads((args.data / "train" / "_annotations.coco.json").read_text(encoding="utf-8"))["categories"]
     cls = {"nano": RFDETRSegNano, "small": RFDETRSegSmall, "medium": RFDETRSegMedium}[args.size]
-    model = cls(device=args.device) if args.device else cls()
+    model_kwargs = {"device": args.device} if args.device else {}
+    if args.weights:
+        model_kwargs["pretrain_weights"] = str(args.weights)
+    model = cls(**model_kwargs)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "train_args.json").write_text(json.dumps({k: str(v) for k, v in vars(args).items()}, indent=1))
     kwargs = dict(dataset_dir=str(args.data), output_dir=str(args.out), epochs=args.epochs, batch_size=args.batch,
