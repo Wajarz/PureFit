@@ -79,6 +79,7 @@ flutter:
     - assets/models/food_scanner.onnx
     - assets/models/food_scanner_labels.json
     - assets/models/THIRD_PARTY_NOTICES.txt
+    - assets/models/coco_nonfood_attribution.csv
     - assets/fonts/OFL.txt
     - assets/fonts/OFL-Gelasio.txt
     - assets/images/CREDITS.txt

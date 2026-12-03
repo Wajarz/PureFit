@@ -16,13 +16,17 @@ dan tidak ada API berbayar.
 
 1. Foto di-resize ke 384×384 (bilinear), dinormalisasi ImageNet, dijalankan di ONNX Runtime.
 2. Tiap query model → kelas terbaik. Makanan tampil jika skor ≥ `min_score` (0,3); piring/mangkuk
-   jika ≥ `container_score` (0,4). Mask < 0,2% foto dibuang, duplikat (IoU mask > 0,5 kelas sama)
-   digabung.
+   jika ≥ `container_score` (0,4). Mask < 0,2% foto dibuang, duplikat (kelas sama: IoU mask > 0,5,
+   atau outline yang lebih kecil ≥ 80% di dalam yang lebih besar) dibuang.
 3. **Gram dari ukuran di piring**: `gram = porsi_standar × clamp((piksel makanan / piksel piring) / ref_ratio, 0,35, 3)`,
    dibulatkan 5 g. `ref_ratio` = median rasio itu di data latih (dianggap "1 porsi standar").
    Tanpa piring/mangkuk → porsi standar (ditandai "porsi standar").
-4. Skor < `threshold` → tetap tampil sebagai tebakan terbaik bertanda "perkiraan"; ketuk untuk
-   memilih tebakan lain (maks. 4) atau menggeser porsi. Tidak ada pencarian/"tambah makanan sendiri"
+   Makanan yang porsi standarnya bukan satu potong (`merge_pieces`: bakso "1 mangkuk", sate "10 tusuk",
+   siomay "1 porsi", ...) digabung dulu: semua potongan di wadah yang sama (atau semua tanpa wadah) =
+   satu item, dan `ref_ratio`-nya diukur dari gabungan itu. Tahu, tempe, telur, ayam tetap per potong.
+4. Skor < `threshold` → tetap tampil sebagai tebakan terbaik bertanda "perkiraan", tetapi **tidak
+   dihitung** sampai dicentang (atau diubah) pengguna; ketuk untuk memilih tebakan lain (maks. 4) atau
+   menggeser porsi. Tidak ada pencarian/"tambah makanan sendiri"
    di layar ini.
 
 Aturan Python (`scripts/scan_rules.py`) = aturan Dart (`domain/scan_postprocess.dart`,
@@ -45,6 +49,10 @@ Dataset Roboflow diekspor manual (lihat `DATASETS_TO_EXPORT.md`), ditambah data 
   (≤ 6 bit) dibuang agar evaluasi jujur.
 - **Negatif**: foto masakan asing (CAFSD Asia Tengah, FoodBD Bangladesh) mengajarkan "bukan hidangan
   khas Indonesia" (rendang, soto, tempe, sambal, ...). Nasi/telur/ayam/buah tidak, karena memang bisa ada.
+- **Foto bukan makanan** (`fetch_nonfood.py`): 1.263 foto COCO 2017 (kucing, anjing, orang, ruangan;
+  hanya CC BY 2.0 / "No known copyright restrictions") tanpa anotasi = "tidak ada makanan maupun piring
+  di sini". Tanpa ini kucing krem bisa ditebak "Bubur ayam". Atribusi per foto:
+  `assets/models/coco_nonfood_attribution.csv`.
 
 Lisensi & atribusi lengkap: `assets/models/THIRD_PARTY_NOTICES.txt` (juga tampil di Lisensi aplikasi).
 
@@ -65,8 +73,10 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -I -X utf8 scripts/ingest_roboflow.py C:\Users\user\Documents\PureFit\roboflow
 # 2. outline + piring otomatis (GPU, ~3 jam untuk ~46 ribu foto; bisa dilanjutkan)
 .venv\Scripts\python -I -X utf8 scripts/autolabel.py
+# 2b. foto bukan makanan dari COCO 2017 (anotasi ~250 MB + ~1.300 foto)
+.venv\Scripts\python -I -X utf8 scripts/fetch_nonfood.py --zip data/raw/coco2017/annotations_trainval2017.zip --out data/raw/coco2017/nonfood --labels data/labels
 # 3. dataset COCO segmentasi
-.venv\Scripts\python -I -X utf8 scripts/build_coco.py --labels data/labels --out data/coco --min-train 40
+.venv\Scripts\python -I -X utf8 scripts/build_coco.py --labels data/labels --out data/coco-nf --min-train 40
 # 4. latih (RTX 3050 6 GB: ~50 menit/epoch, 8 epoch). supervise_train.py menjalankan train_rfdetr.py,
 #    melanjutkan dari checkpoint_N.ckpt terbaru bila crash/macet, dan mencegah Windows tidur otomatis.
 .venv\Scripts\python -u -I -X utf8 scripts/supervise_train.py --run runs/seg-small --epochs 8 -- --data data/coco --out runs/seg-small --size small --epochs 8 --batch 4 --accum 4 --workers 4 --eval-interval 2
@@ -75,6 +85,10 @@ py -3.12 -m venv .venv
 # 6. evaluasi (memilih ambang "yakin" di valid, lapor di test, LeFood, foto bebas)
 .venv\Scripts\python -I -X utf8 scripts/evaluate.py --model exports/final/food_scanner.onnx --labels exports/final/food_scanner_labels.json --data data/coco --out exports/final/eval --write-threshold --photos FOTO1.jpg FOTO2.jpg
 # 7. salin exports/final/food_scanner.onnx & food_scanner_labels.json ke assets/models/
+# Fine-tune dari model lama (04-12-2026: 3 epoch, lr 5e-5, ~3 jam):
+#   ... supervise_train.py --run runs/seg-small-nf --epochs 3 -- --data data/coco-nf --out runs/seg-small-nf --epochs 3 --lr 5e-5 --weights runs/seg-small/checkpoint_best_total.pth (opsi lain sama dengan langkah 4)
+# Aturan porsi berubah tanpa melatih ulang: hitung ulang ref_ratio/merge_pieces saja (ambang tetap):
+#   .venv\Scripts\python -I -X utf8 scripts/export_model.py --checkpoint none --data data/coco-nf --out exports/nf-int8 --recalibrate
 ```
 
 Cek kompatibilitas ONNX Runtime versi HP (1.28):
@@ -113,3 +127,28 @@ dari porsi standar. Nasi putih (78 foto): median 95 g vs asli 146 g, galat media
 goreng sedikit lebih baik. LeFood memakai piring/ompreng besar, sedangkan `ref_ratio` dihitung dari
 foto restoran — rasio makanan/piring tidak sebanding antar jenis wadah. Rendang, telur balado, opor
 di LeFood tidak terdeteksi.
+
+### Fine-tune dengan foto bukan makanan (04-12-2026)
+
+Model di aplikasi sekarang: `runs/seg-small-nf` (3 epoch dari model di atas, data `data/coco-nf`),
+int8 38 MB. Validasi mask mAP 50:95 0,365 (model lama 0,353; validasi kini juga berisi foto bukan
+makanan). Ekspor memilih fp32 karena int8 hanya 94,3% sama dengan fp32 (batas 95%), tetapi pada test
+keduanya hampir identik (presisi/recall yakin 0,898/0,274 vs 0,899/0,274), jadi int8 yang dipakai.
+
+Test `data/coco-nf` (1.513 foto, termasuk 117 foto bukan makanan), ambang dipilih ulang di valid
+untuk masing-masing model (presisi valid ≥ 0,9):
+
+| | model lama (ambang 0,8) | model baru (ambang 0,7) |
+|---|---|---|
+| Yakin: presisi / recall | 0,886 / 0,156 | 0,898 / 0,274 |
+| Semua yang tampil: presisi / recall | 0,566 / 0,589 | 0,651 / 0,595 |
+| Nama benar di tebakan pertama / di 4 tebakan | 86,5% / 96,8% | 88,5% / 97,4% |
+| Foto bukan makanan yang menampilkan makanan (apa pun) | 78,6% | 2,6% |
+| Foto bukan makanan dengan makanan "yakin" | 14,5% | 0% |
+| Foto masakan asing dengan makanan "yakin" | 3,4% | 5,0% |
+
+- Angka model baru memakai aturan baru (duplikat bersarang dibuang); sebagian kenaikan presisi
+  "semua yang tampil" berasal dari aturan itu.
+- Foto bukan makanan di test berasal dari sumber yang sama dengan contoh negatif latihan (COCO), jadi
+  2,6% kemungkinan terlalu optimistis untuk foto kucing pengguna.
+- LeFood (sampel kecil): tahu goreng ditemukan 25% (lama 58%, 12 foto), perkedel 59% (lama 41%).
