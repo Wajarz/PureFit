@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:purefit/features/calorie_tracker/data/food_log_repository.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 
 void main() {
@@ -91,5 +92,41 @@ void main() {
       expect(notifier.state.rawCalorieProgress, 1.4);
       expect(notifier.state.calorieProgress, 1.0);
     });
+
+    test('Catatan yang gagal tersimpan dikirim ulang saat dimuat ulang', () async {
+      final repo = _FlakyRepository()..failInserts = 1;
+      final notifier = TrackingNotifier(TrackingState(date: DateTime.now()), repository: repo);
+
+      notifier.addFoodLog(name: 'Nasi', calories: 200, mealType: 'sarapan');
+      await pumpEventQueue();
+      expect(notifier.state.foodLogs.single.isPending, isTrue);
+      expect(notifier.state.syncError, contains('tarik layar ke bawah'));
+      expect(repo.entries, isEmpty);
+
+      await notifier.loadToday();
+      await pumpEventQueue();
+      expect(repo.entries, hasLength(1));
+      expect(notifier.state.foodLogs, hasLength(1));
+      expect(notifier.state.foodLogs.single.isPending, isFalse);
+
+      // Sudah tersimpan: memuat ulang lagi tidak membuat duplikat.
+      await notifier.loadToday();
+      await pumpEventQueue();
+      expect(repo.entries, hasLength(1));
+      expect(notifier.state.foodLogs, hasLength(1));
+    });
   });
+}
+
+class _FlakyRepository extends InMemoryFoodLogRepository {
+  int failInserts = 0;
+
+  @override
+  Future<FoodEntry> insert(FoodEntry entry) async {
+    if (failInserts > 0) {
+      failInserts--;
+      throw Exception('offline');
+    }
+    return super.insert(entry);
+  }
 }

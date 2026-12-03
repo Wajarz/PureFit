@@ -205,6 +205,10 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
   final FoodLogRepository? _repository;
   int _localCount = 0; // jam saja bisa kembar saat menyimpan banyak makanan sekaligus
 
+  /// Catatan yang gagal disimpan ke server; dikirim ulang saat [loadToday]
+  /// berhasil (mis. tarik ke bawah setelah internet kembali). Hanya di memori.
+  final _unsaved = <String>{};
+
   TrackingNotifier(super.initialState, {this._repository});
 
   Future<void> loadToday() async {
@@ -220,6 +224,10 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
         isLoading: false,
         clearSyncError: true,
       );
+      // Server terjangkau lagi: kirim ulang yang tadi gagal (bukan yang masih dikirim).
+      for (final entry in [...pending.where((e) => _unsaved.contains(e.id))]) {
+        await _persist(entry);
+      }
     } catch (error) {
       debugPrint('Gagal memuat catatan makan: $error');
       if (mounted) {
@@ -265,6 +273,7 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
   Future<void> _persist(FoodEntry entry) async {
     final repository = _repository;
     if (repository == null) return;
+    _unsaved.remove(entry.id);
     try {
       final saved = await repository.insert(entry);
       if (!mounted) return;
@@ -276,15 +285,18 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
       );
     } catch (error) {
       debugPrint('Gagal menyimpan catatan makan: $error');
-      if (mounted) {
+      if (mounted && state.foodLogs.any((e) => e.id == entry.id)) {
+        _unsaved.add(entry.id);
         state = state.copyWith(
-          syncError: '"${entry.name}" belum tersimpan ke server. Cek koneksi internetmu.',
+          syncError: '"${entry.name}" belum tersimpan ke server. Cek koneksi internetmu, lalu tarik layar ke '
+              'bawah untuk mencoba lagi. Catatan ini hilang jika aplikasi ditutup sebelum tersimpan.',
         );
       }
     }
   }
 
   void removeFoodLog(String id) {
+    _unsaved.remove(id);
     state = state.copyWith(
       foodLogs: state.foodLogs.where((entry) => entry.id != id).toList(),
     );
