@@ -202,7 +202,11 @@ void main() {
       expect(items[i].grams, (e['grams'] as num).toDouble());
       expect(items[i].estimate.fromContainer, e['from_container']);
       expect(items[i].confident, e['confident']);
+      expect(items[i].detection.maskPixels, e['pixels']);
     }
+    // Fixture: dua butir bakso di piring -> satu item; tempe (porsi = 1 potong) tidak digabung.
+    expect(items.where((i) => i.food.id == 'bakso').length, 2);
+    expect(items.where((i) => i.food.id == 'tempe_goreng').length, 2);
   });
 
   test('pra-proses: normalisasi mean/std per kanal', () {

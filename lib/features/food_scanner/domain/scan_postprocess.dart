@@ -61,6 +61,34 @@ class ScanDetection {
   }
 }
 
+/// Gabungkan potongan makanan yang sama menjadi satu objek: mask & box
+/// gabungan; kelas, skor, query & alternatif dari potongan pertama
+/// (skor tertinggi).
+ScanDetection mergeDetections(List<ScanDetection> parts) {
+  final first = parts.first;
+  final mask = Uint8List(first.mask.length);
+  var pixels = 0;
+  for (var i = 0; i < mask.length; i++) {
+    if (parts.any((p) => p.mask[i] != 0)) {
+      mask[i] = 1;
+      pixels++;
+    }
+  }
+  return ScanDetection(
+    query: first.query,
+    classIndex: first.classIndex,
+    score: first.score,
+    alternatives: first.alternatives,
+    x0: parts.map((p) => p.x0).reduce(math.min),
+    y0: parts.map((p) => p.y0).reduce(math.min),
+    x1: parts.map((p) => p.x1).reduce(math.max),
+    y1: parts.map((p) => p.y1).reduce(math.max),
+    mask: mask,
+    maskSize: first.maskSize,
+    maskPixels: pixels,
+  );
+}
+
 double _sigmoid(double x) => 1 / (1 + math.exp(-x));
 
 /// Ubah keluaran mentah RF-DETR-Seg menjadi daftar objek (sama dengan

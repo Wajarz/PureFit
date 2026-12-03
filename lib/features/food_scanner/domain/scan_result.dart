@@ -24,15 +24,27 @@ const maxPortionFactor = 3.0;
 /// Berat = porsi standar × (rasio luas makanan ÷ piring/mangkuk di foto) ÷
 /// (rasio yang sama untuk satu porsi standar, [ScannerClass.refRatio]).
 ///
-/// Wadah yang dipakai: piring/mangkuk yang paling banyak memuat makanan itu
-/// (≥ 50% mask makanan di dalamnya). Tanpa wadah atau tanpa refRatio →
-/// porsi standar.
+/// Wadah yang dipakai: lihat [containerFor]. Tanpa wadah atau tanpa
+/// refRatio → porsi standar.
 PortionEstimate estimatePortion({
   required ScanDetection food,
   required ScannerClass cls,
   required FoodItem item,
   required List<ScanDetection> containers,
 }) {
+  final container = containerFor(food, containers);
+  if (container == null || cls.refRatio <= 0) {
+    return PortionEstimate(grams: item.servingSize, factor: 1, fromContainer: false);
+  }
+  final ratio = food.maskPixels / container.maskPixels;
+  final factor = (ratio / cls.refRatio).clamp(minPortionFactor, maxPortionFactor);
+  final grams = (item.servingSize * factor / 5).round() * 5.0;
+  return PortionEstimate(grams: grams < 5 ? 5 : grams, factor: factor, fromContainer: true);
+}
+
+/// Piring/mangkuk yang paling banyak memuat makanan itu (≥ 50% mask
+/// makanan di dalamnya, dan wadahnya lebih besar), atau null.
+ScanDetection? containerFor(ScanDetection food, List<ScanDetection> containers) {
   ScanDetection? container;
   var bestInside = 0.5;
   for (final c in containers) {
@@ -42,13 +54,7 @@ PortionEstimate estimatePortion({
       container = c;
     }
   }
-  if (container == null || cls.refRatio <= 0) {
-    return PortionEstimate(grams: item.servingSize, factor: 1, fromContainer: false);
-  }
-  final ratio = food.maskPixels / container.maskPixels;
-  final factor = (ratio / cls.refRatio).clamp(minPortionFactor, maxPortionFactor);
-  final grams = (item.servingSize * factor / 5).round() * 5.0;
-  return PortionEstimate(grams: grams < 5 ? 5 : grams, factor: factor, fromContainer: true);
+  return container;
 }
 
 /// Satu makanan di hasil pindaian.
@@ -102,6 +108,10 @@ class ScanResult {
 /// Gabungkan deteksi model dengan database makanan & taksiran porsi.
 /// Makanan yang tidak ada di database dilewati (seharusnya tidak terjadi:
 /// semua kelas model terhubung ke database).
+///
+/// Kelas [ScannerClass.mergePieces] (model menandai tiap bakso/tusuk sate
+/// sendiri-sendiri): potongan di wadah yang sama, atau semua yang tanpa
+/// wadah, menjadi satu item.
 ScanResult buildScanResult(
   List<ScanDetection> detections,
   ScannerSpec spec,
@@ -113,10 +123,28 @@ ScanResult buildScanResult(
     for (final d in detections)
       if (spec.classes[d.classIndex].isContainer) d,
   ];
-  final items = <ScanItem>[];
+  final groups = <List<ScanDetection>>[];
+  final byKey = <(int, int), List<ScanDetection>>{};
   for (final d in detections) {
     final cls = spec.classes[d.classIndex];
     if (cls.isContainer) continue;
+    if (!cls.mergePieces) {
+      groups.add([d]);
+      continue;
+    }
+    final c = containerFor(d, containers);
+    final key = (d.classIndex, c == null ? -1 : containers.indexOf(c));
+    final group = byKey[key];
+    if (group != null) {
+      group.add(d);
+    } else {
+      groups.add(byKey[key] = [d]);
+    }
+  }
+  final items = <ScanItem>[];
+  for (final group in groups) {
+    final d = group.length == 1 ? group.first : mergeDetections(group);
+    final cls = spec.classes[d.classIndex];
     final food = foodsById[cls.foodId];
     if (food == null) continue;
     final alternatives = <FoodItem>[

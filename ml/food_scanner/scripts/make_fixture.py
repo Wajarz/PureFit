@@ -22,8 +22,9 @@ CLASSES = [
     {"index": 2, "label": "Tempe goreng", "food_id": "tempe_goreng", "kind": "food", "ref_ratio": 0.05},
     {"index": 3, "label": "Piring", "food_id": "", "kind": "plate"},
     {"index": 4, "label": "Mangkuk", "food_id": "", "kind": "bowl"},
+    {"index": 5, "label": "Bakso", "food_id": "bakso", "kind": "food", "ref_ratio": 0.3, "merge_pieces": True},
 ]
-Q, L, M = 12, 6, 8
+Q, L, M = 12, 7, 8
 
 
 def main() -> None:
@@ -39,11 +40,16 @@ def main() -> None:
     masks[2] = masks[1].copy()
     masks[3] = np.where((xx >= 4) & (xx <= 5) & (yy >= 3) & (yy <= 5), 4, -4)
     masks[4] = np.where((xx == 7) & (yy <= 1), 4, -4)
+    # q5, q6: dua butir bakso di piring (digabung jadi satu item); q7: bakso di luar piring
+    masks[5] = np.where((xx >= 2) & (xx <= 3) & (yy == 5), 4, -4)
+    masks[6] = np.where((xx >= 5) & (xx <= 6) & (yy == 1), 4, -4)
+    masks[7] = np.where((xx == 0) & (yy == 7), 4, -4)
     logits[0, 3] = 2.5
     logits[1, 0], logits[1, 1] = 2.0, -0.5
     logits[2, 0] = 1.0
     logits[3, 1], logits[3, 2] = 0.3, -0.2
     logits[4, 2] = 0.1
+    logits[5, 5], logits[6, 5], logits[7, 5] = 1.5, 0.8, 0.0
     kinds = [c["kind"] for c in CLASSES]
     dets = sr.postprocess(logits, boxes, masks, kinds, min_score=0.3, container_score=0.4)
     foods = sr.load_foods()
@@ -61,7 +67,7 @@ def main() -> None:
         "detections": [{"query": d.query, "class": d.cls, "score": round(d.score, 9), "pixels": d.pixels,
                         "alternatives": [a for a, _ in d.alternatives]} for d in dets],
         "items": [{"food_id": i.food_id, "grams": i.grams, "from_container": i.from_container,
-                   "confident": i.confident} for i in items],
+                   "confident": i.confident, "pixels": i.det.pixels} for i in items],
     }
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(fixture), encoding="utf-8")

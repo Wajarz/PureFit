@@ -59,10 +59,19 @@ class Item:
 def load_foods(path: Path = FOOD_DB) -> dict[str, dict]:
     """food_id -> {name, serving (g), kcal per 100 g} dari data Dart."""
     text = path.read_text(encoding="utf-8")
-    pat = re.compile(r"_Food\('([a-z0-9_]+)', '([^']+)', [^,]+, '[^']*', ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+)")
-    return {m.group(1): {"name": m.group(2), "serving": float(m.group(3)), "kcal": float(m.group(4)),
-                         "protein": float(m.group(5)), "carbs": float(m.group(6)), "fat": float(m.group(7))}
+    pat = re.compile(r"_Food\('([a-z0-9_]+)', '([^']+)', [^,]+, '([^']*)', ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+)")
+    return {m.group(1): {"name": m.group(2), "serving_label": m.group(3), "serving": float(m.group(4)),
+                         "kcal": float(m.group(5)), "protein": float(m.group(6)), "carbs": float(m.group(7)),
+                         "fat": float(m.group(8))}
             for m in pat.finditer(text)}
+
+
+ONE_PIECE = re.compile(r"^(1|1/2) (potong|buah|butir|lembar|ekor|keping|biji|batang)\b")
+
+
+def merges_pieces(serving_label: str) -> bool:
+    """Porsi standar bukan satu potong ("1 mangkuk", "10 tusuk", "1 porsi") -> potongan di satu wadah = satu item."""
+    return not ONE_PIECE.match(serving_label)
 
 
 def sigmoid(x: np.ndarray) -> np.ndarray:
@@ -111,13 +120,28 @@ def postprocess(logits: np.ndarray, boxes: np.ndarray, masks: np.ndarray, kinds:
     return kept
 
 
-def estimate_portion(food: Detection, ref_ratio: float, serving: float, containers: list[Detection]):
-    """-> (gram, kelipatan porsi, pakai wadah?)"""
+def container_for(food: Detection, containers: list[Detection]) -> Detection | None:
+    """Wadah yang memuat >= 50% mask makanan (terbanyak) dan lebih besar dari makanannya."""
     container, best_inside = None, 0.5
     for c in containers:
         inside = food.inside_fraction(c)
         if inside >= best_inside and c.pixels > food.pixels:
             best_inside, container = inside, c
+    return container
+
+
+def merge_detections(parts: list[Detection]) -> Detection:
+    """Mask & box gabungan; kelas, skor, query & alternatif dari potongan pertama (skor tertinggi)."""
+    first = parts[0]
+    box = (min(p.box[0] for p in parts), min(p.box[1] for p in parts),
+           max(p.box[2] for p in parts), max(p.box[3] for p in parts))
+    return Detection(first.query, first.cls, first.score, first.alternatives, box,
+                     np.logical_or.reduce([p.mask for p in parts]))
+
+
+def estimate_portion(food: Detection, ref_ratio: float, serving: float, containers: list[Detection]):
+    """-> (gram, kelipatan porsi, pakai wadah?)"""
+    container = container_for(food, containers)
     if container is None or ref_ratio <= 0:
         return serving, 1.0, False
     ratio = food.pixels / container.pixels
@@ -128,10 +152,27 @@ def estimate_portion(food: Detection, ref_ratio: float, serving: float, containe
 
 def build_result(dets: list[Detection], classes: list[dict], foods: dict[str, dict], threshold: float) -> list[Item]:
     containers = [d for d in dets if classes[d.cls]["kind"] != "food"]
-    items = []
+    groups: list[list[Detection]] = []
+    by_key: dict[tuple[int, int], list[Detection]] = {}
     for d in dets:
         c = classes[d.cls]
-        if c["kind"] != "food" or c["food_id"] not in foods:
+        if c["kind"] != "food":
+            continue
+        if not c.get("merge_pieces"):
+            groups.append([d])
+            continue
+        cont = container_for(d, containers)
+        key = (d.cls, -1 if cont is None else next(i for i, x in enumerate(containers) if x is cont))
+        if key in by_key:
+            by_key[key].append(d)
+        else:
+            by_key[key] = [d]
+            groups.append(by_key[key])
+    items = []
+    for g in groups:
+        d = g[0] if len(g) == 1 else merge_detections(g)
+        c = classes[d.cls]
+        if c["food_id"] not in foods:
             continue
         grams, factor, used = estimate_portion(d, c.get("ref_ratio", 0.0), foods[c["food_id"]]["serving"], containers)
         alts = [classes[a]["food_id"] for a, _ in d.alternatives if a != d.cls and classes[a]["food_id"] in foods]
