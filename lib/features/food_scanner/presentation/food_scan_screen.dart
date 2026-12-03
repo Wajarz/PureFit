@@ -119,12 +119,15 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
     _error = null;
   });
 
-  NutritionValues get _total => _items.fold(NutritionValues.zero, (sum, item) => sum + item.nutrition);
+  NutritionValues get _total => totalOf(_items);
+
+  List<ScanItem> get _included => [for (final i in _items) if (i.included) i];
 
   void _save() {
-    if (_items.isEmpty) return;
+    final included = _included;
+    if (included.isEmpty) return;
     final notifier = ref.read(trackingProvider.notifier);
-    for (final item in _items) {
+    for (final item in included) {
       final n = item.nutrition;
       notifier.addFoodLog(
         name: item.food.name,
@@ -140,7 +143,7 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
       );
     }
     final messenger = ScaffoldMessenger.of(context);
-    final count = _items.length;
+    final count = included.length;
     final kcal = _total.calories;
     Navigator.of(context).pop();
     messenger.showSnackBar(
@@ -176,7 +179,8 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
             : swapFood(item, updated.food!, spec, result.containers);
       }
       if (updated.grams != null) item = item.copyWith(grams: updated.grams);
-      _items[index] = item;
+      // Sudah dicek pengguna -> ikut dihitung.
+      _items[index] = item.copyWith(included: true);
     });
   }
 
@@ -240,7 +244,7 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
           onTapItem: _openItem,
         ),
         const SizedBox(height: 10),
-        TileTheme.hero(context, _TotalCard(total: total, count: _items.length)),
+        TileTheme.hero(context, _TotalCard(total: total, count: _items.length, included: _included.length)),
         const SizedBox(height: 8),
         MacroTiles(
           values: {
@@ -253,13 +257,20 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
         Text('Makanan di foto', style: theme.textTheme.titleSmall),
         const SizedBox(height: 6),
         for (var i = 0; i < _items.length; i++)
-          _ItemTile(item: _items[i], color: scanColors[i % scanColors.length], onTap: () => _openItem(i)),
+          _ItemTile(
+            item: _items[i],
+            color: scanColors[i % scanColors.length],
+            onTap: () => _openItem(i),
+            onIncluded: (v) => setState(() => _items[i] = _items[i].copyWith(included: v)),
+          ),
         const SizedBox(height: 8),
         Text(
           [
             'Berat ditaksir dari ukuran makanan dibanding piring/mangkuknya.',
             if (anyStandard) 'Item bertanda "porsi standar" tidak punya piring sebagai patokan.',
-            if (anyGuess) 'Item bertanda "perkiraan" kurang pasti: ketuk untuk mengganti tebakan.',
+            if (anyGuess)
+              'Item bertanda "perkiraan" kurang pasti dan belum dihitung: centang jika benar, '
+                  'atau ketuk untuk mengganti tebakan.',
             'Ketuk makanan untuk mengubah porsi.',
           ].join(' '),
           style: theme.textTheme.bodySmall,
@@ -280,7 +291,7 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: _items.isEmpty ? null : _save,
+                onPressed: _included.isEmpty ? null : _save,
                 icon: const Icon(Icons.check_rounded),
                 label: Text('Simpan · ${formatThousands(_total.calories)} kkal'),
               ),
@@ -417,7 +428,8 @@ class _Label extends StatelessWidget {
 class _TotalCard extends StatelessWidget {
   final NutritionValues total;
   final int count;
-  const _TotalCard({required this.total, required this.count});
+  final int included;
+  const _TotalCard({required this.total, required this.count, required this.included});
 
   @override
   Widget build(BuildContext context) {
@@ -440,7 +452,7 @@ class _TotalCard extends StatelessWidget {
                         style: theme.textTheme.headlineSmall?.copyWith(color: scheme.primary),
                       ),
                       Text(
-                        '$count makanan terdeteksi',
+                        included == count ? '$count makanan terdeteksi' : '$included dari $count makanan dihitung',
                         style: theme.textTheme.bodySmall?.copyWith(color: scheme.onPrimaryContainer),
                       ),
                     ],
@@ -464,7 +476,8 @@ class _ItemTile extends StatelessWidget {
   final ScanItem item;
   final Color color;
   final VoidCallback onTap;
-  const _ItemTile({required this.item, required this.color, required this.onTap});
+  final ValueChanged<bool> onIncluded;
+  const _ItemTile({required this.item, required this.color, required this.onTap, required this.onIncluded});
 
   @override
   Widget build(BuildContext context) {
@@ -473,7 +486,14 @@ class _ItemTile extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: ListTile(
         onTap: onTap,
-        leading: CircleAvatar(radius: 8, backgroundColor: color),
+        // Warna kotak = warna outline makanan ini di foto.
+        leading: Checkbox(
+          value: item.included,
+          onChanged: (v) => onIncluded(v ?? false),
+          activeColor: color,
+          side: BorderSide(color: color, width: 2),
+          semanticLabel: 'Hitung ${item.food.name}',
+        ),
         title: Text(item.food.name),
         subtitle: Wrap(
           spacing: 6,
@@ -484,7 +504,15 @@ class _ItemTile extends StatelessWidget {
             if (!item.estimate.fromContainer) const _Tag('porsi standar'),
           ],
         ),
-        trailing: Text('${formatThousands(item.nutrition.calories)} kkal', style: theme.textTheme.titleSmall),
+        trailing: Text(
+          '${formatThousands(item.nutrition.calories)} kkal',
+          style: item.included
+              ? theme.textTheme.titleSmall
+              : theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  decoration: TextDecoration.lineThrough,
+                ),
+        ),
       ),
     );
   }

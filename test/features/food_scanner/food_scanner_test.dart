@@ -268,6 +268,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Tidak ada makanan yang terdeteksi'), findsOneWidget);
   });
+
+  testWidgets('layar pindai: item perkiraan tidak dihitung sampai dicentang', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final png = Uint8List.fromList(img.encodePng(img.Image(width: 8, height: 8)));
+    final spec = _spec(); // threshold 0,5; minScore 0,3
+    final (l, b, m) = _outputs([
+      ([0.4, 0.2, 0.0], [0.5, 0.5, 0.5, 0.5], _riceMask),
+      ([0.0, 0.0, 0.9], [0.5, 0.5, 1.0, 1.0], _plateMask),
+      ([0.0, 0.0, 0.0], [0, 0, 0, 0], _riceMask),
+    ]);
+    final result = buildScanResult(
+      postprocessScan(logits: l, boxes: b, masks: m, spec: spec),
+      spec,
+      foods,
+      imageWidth: 8,
+      imageHeight: 8,
+    );
+    expect(result.items.single.confident, isFalse);
+    expect(result.total.calories, 0);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [foodScannerProvider.overrideWithValue(_FakeScanner(spec, result))],
+        child: MaterialApp(
+          home: FoodScanScreen(mealType: 'makan_siang', initialImage: png),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('0 dari 1 makanan dihitung'), findsOneWidget);
+    FilledButton save() => tester.widget<FilledButton>(find.ancestor(
+      of: find.textContaining('Simpan ·'),
+      matching: find.byWidgetPredicate((w) => w is FilledButton),
+    ));
+    expect(save().onPressed, isNull);
+
+    await tester.ensureVisible(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    expect(find.text('1 makanan terdeteksi'), findsOneWidget);
+    expect(save().onPressed, isNotNull);
+    expect(find.text('Simpan · 0 kkal'), findsNothing);
+  });
 }
 
 class _FakeScanner implements FoodScanner {

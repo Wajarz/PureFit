@@ -70,6 +70,10 @@ class ScanItem {
   final double grams;
   final bool confident;
 
+  /// Ikut dihitung & disimpan. Awalnya hanya item "yakin"; item perkiraan
+  /// harus dicentang (atau diubah) pengguna dulu.
+  final bool included;
+
   const ScanItem({
     required this.detection,
     required this.food,
@@ -77,17 +81,19 @@ class ScanItem {
     required this.estimate,
     required this.grams,
     required this.confident,
-  });
+    bool? included,
+  }) : included = included ?? confident;
 
   NutritionValues get nutrition => food.nutritionFor(grams);
 
-  ScanItem copyWith({FoodItem? food, PortionEstimate? estimate, double? grams}) => ScanItem(
+  ScanItem copyWith({FoodItem? food, PortionEstimate? estimate, double? grams, bool? included}) => ScanItem(
     detection: detection,
     food: food ?? this.food,
     alternatives: alternatives,
     estimate: estimate ?? this.estimate,
     grams: grams ?? this.grams,
     confident: confident,
+    included: included ?? this.included,
   );
 }
 
@@ -102,8 +108,12 @@ class ScanResult {
 
   const ScanResult({required this.items, required this.containers, this.imageWidth = 1, this.imageHeight = 1});
 
-  NutritionValues get total => items.fold(NutritionValues.zero, (sum, item) => sum + item.nutrition);
+  /// Total item yang ikut dihitung ([ScanItem.included]).
+  NutritionValues get total => totalOf(items);
 }
+
+NutritionValues totalOf(List<ScanItem> items) =>
+    items.where((i) => i.included).fold(NutritionValues.zero, (sum, item) => sum + item.nutrition);
 
 /// Gabungkan deteksi model dengan database makanan & taksiran porsi.
 /// Makanan yang tidak ada di database dilewati (seharusnya tidak terjadi:
