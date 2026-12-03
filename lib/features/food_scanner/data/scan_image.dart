@@ -21,7 +21,9 @@ ScanInput scanImageToTensor(
   if (decoded == null) {
     throw const FormatException('Foto tidak bisa dibaca.');
   }
-  final oriented = img.bakeOrientation(decoded);
+  final baked = img.bakeOrientation(decoded);
+  // PNG abu-abu (1-2 kanal): g & b terbaca 0 -> jadikan RGB dulu.
+  final oriented = baked.numChannels < 3 ? baked.convert(numChannels: 3) : baked;
   final resized = img.copyResize(oriented, width: size, height: size, interpolation: img.Interpolation.linear);
   return (tensor: normalizedTensor(resized, mean: mean, std: std), width: oriented.width, height: oriented.height);
 }
