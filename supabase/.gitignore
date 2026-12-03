@@ -1,0 +1,9 @@
+# Supabase CLI
+.branches
+.temp
+
+# Secrets lokal
+.env
+.env.keys
+.env.local
+.env.*.local

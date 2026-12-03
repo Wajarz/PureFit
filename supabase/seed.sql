@@ -1,0 +1,6 @@
+-- Data contoh khusus development lokal.
+-- File ini hanya dijalankan oleh `supabase db reset` di mesin lokal,
+-- TIDAK ikut ter-deploy ke project cloud.
+--
+-- Katalog makanan global ada di migration (20261203100400_seed_foods.sql)
+-- karena dibutuhkan juga di production.

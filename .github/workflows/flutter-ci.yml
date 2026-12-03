@@ -1,0 +1,39 @@
+# Cek otomatis aplikasi Flutter setiap ada pull request / push ke main:
+# analisis kode + menjalankan unit test.
+name: Flutter CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: flutter-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Analyze & test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # .env tidak ada di Git, padahal terdaftar sebagai asset di pubspec.yaml.
+      # Isi contoh sudah cukup untuk test (tidak terhubung ke Supabase).
+      - name: Buat file .env dari contoh
+        run: cp .env.example .env
+
+      - name: Install dependency
+        run: flutter pub get
+
+      - name: Analisis kode
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Unit test
+        run: flutter test
