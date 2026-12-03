@@ -12,5 +12,5 @@ After each task: `flutter analyze` + `flutter test` (and the Python self-checks 
 - [x] 6. **Nested duplicates of the same food are not removed.** Also drop a smaller same-food outline that sits >= 80% inside a larger one. Dart, Python twin and fixture.
 - [x] 7. **Double-tap on "Ambil foto" shows a false permission error;** removing the last item shows "Tidak ada makanan yang terdeteksi".
 - [x] 8. **Changing the food guess throws away the plate-based grams;** slider max can be below the typed grams.
-- [ ] 9. **Photo lost when Android kills the app during camera capture.** Recover with `ImagePicker.retrieveLostData()`.
+- [x] 9. **Photo lost when Android kills the app during camera capture.** Recover with `ImagePicker.retrieveLostData()`.
 - [ ] 10. **Offline food logs vanish after restart, but the snackbar says "ditambahkan".** At minimum stop the false success message; a persistent outbox is likely too big for tonight.

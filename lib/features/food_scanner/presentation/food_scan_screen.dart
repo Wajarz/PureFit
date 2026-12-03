@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -68,6 +69,24 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
     if (initial != null) {
       _image = initial;
       WidgetsBinding.instance.addPostFrameCallback((_) => _scan());
+    } else if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      _recoverLostPhoto();
+    }
+  }
+
+  /// Android bisa menutup aplikasi saat kamera terbuka (RAM kecil). Foto yang
+  /// sudah diambil dipulihkan di sini saat layar pindai dibuka lagi.
+  Future<void> _recoverLostPhoto() async {
+    try {
+      final lost = await _picker.retrieveLostData();
+      final file = lost.file;
+      if (lost.isEmpty || file == null || !mounted || _phase != _Phase.pick) return;
+      final bytes = await file.readAsBytes();
+      if (!mounted || _phase != _Phase.pick) return;
+      setState(() => _image = bytes);
+      await _scan();
+    } catch (_) {
+      // Tidak ada foto tertinggal, atau plugin tidak tersedia (tes): tetap di layar pilih foto.
     }
   }
 
