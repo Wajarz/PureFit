@@ -12,7 +12,18 @@ Folder ini berisi seluruh backend PureFit dalam bentuk kode: skema database, atu
 | `migrations/20261203100200_rls_policies.sql` | Row Level Security: user hanya bisa mengakses datanya sendiri |
 | `migrations/20261203100300_rpc_functions.sql` | Fungsi RPC: `get_daily_summary`, `get_calorie_history`, `search_foods` |
 | `migrations/20261203100400_seed_foods.sql` | 44 makanan awal (nilai gizi masih perkiraan) |
+| `migrations/20261203110000_storage_buckets.sql` | Bucket foto `avatars` & `food-photos`, aturan folder per user, kolom `food_logs.photo_path` |
+| `functions/delete-account/` | Edge Function untuk menghapus akun beserta semua data & fotonya |
+| `tests/database/*.test.sql` | Tes otomatis (pgTAP) untuk trigger, RPC, RLS, dan Storage |
 | `seed.sql` | Data contoh khusus lokal (belum ada isinya) |
+
+Workflow GitHub Actions ada di `.github/workflows/`:
+
+| Workflow | Kapan jalan | Isi |
+|---|---|---|
+| `flutter-ci.yml` | Setiap PR & push ke `main` | `flutter analyze` + `flutter test` |
+| `supabase-ci.yml` | PR/push yang mengubah `supabase/` | Jalankan semua migration, lint skema, tes pgTAP, cek Edge Functions |
+| `supabase-deploy.yml` | **Manual** (tab Actions → Run workflow) | Kirim migration & Edge Functions ke project cloud |
 
 ## Tabel
 
@@ -84,6 +95,49 @@ final history = await supabase.rpc('get_calorie_history',
 
 `remaining_calories` = target − kalori dimakan + kalori terbakar olahraga.
 
+### Foto (Storage)
+
+File **wajib** disimpan di folder bernama id user. Kalau tidak, upload akan ditolak.
+
+```dart
+final uid = supabase.auth.currentUser!.id;
+
+// Foto profil (bucket public, maks 2 MB, jpg/png/webp)
+await supabase.storage.from('avatars').upload('$uid/avatar.jpg', file,
+    fileOptions: const FileOptions(upsert: true, contentType: 'image/jpeg'));
+final url = supabase.storage.from('avatars').getPublicUrl('$uid/avatar.jpg');
+await supabase.from('profiles').update({'avatar_url': url}).eq('id', uid);
+
+// Foto makanan (bucket private, maks 5 MB) -> simpan path-nya di food_logs
+final path = '$uid/${DateTime.now().millisecondsSinceEpoch}.jpg';
+await supabase.storage.from('food-photos').upload(path, file);
+await supabase.from('food_logs').insert({
+  'food_id': 9, 'meal_type': 'lunch', 'photo_path': path,
+});
+// Menampilkan foto private: buat link sementara (berlaku 1 jam)
+final signedUrl = await supabase.storage.from('food-photos').createSignedUrl(path, 3600);
+```
+
+### Hapus akun
+
+Google Play mewajibkan fitur hapus akun di dalam aplikasi. Fungsi ini menghapus akun, semua data tabel, dan semua foto milik user:
+
+```dart
+await supabase.functions.invoke('delete-account', body: {'confirm': true});
+await supabase.auth.signOut();
+```
+
+## Tes otomatis
+
+Tes ada di `tests/database/`, ditulis dengan [pgTAP](https://pgtap.org/). Setiap tes berjalan di dalam transaksi yang di-rollback, jadi tidak meninggalkan data.
+
+```powershell
+supabase db start   # atau supabase start
+supabase test db
+```
+
+Tes yang sama dijalankan otomatis oleh GitHub Actions (`supabase-ci.yml`) setiap ada PR yang mengubah folder `supabase/`. Kalau kamu menambah fitur backend, tambahkan juga tesnya.
+
 ## Menjalankan di lokal
 
 Yang dibutuhkan: Docker Desktop dan [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).
@@ -98,10 +152,23 @@ Studio lokal tersedia di http://127.0.0.1:54323. Untuk menghubungkan aplikasi ke
 
 ## Deploy ke project cloud
 
+### Lewat GitHub Actions (disarankan)
+
+1. Isi 3 secrets di GitHub: **Settings → Secrets and variables → Actions → New repository secret**
+   - `SUPABASE_ACCESS_TOKEN`: dashboard Supabase → avatar kanan atas → **Account → Access Tokens**
+   - `SUPABASE_PROJECT_ID`: project ref, yaitu bagian `xxxx` dari `https://xxxx.supabase.co`
+   - `SUPABASE_DB_PASSWORD`: password database yang dibuat saat membuat project
+2. Buka tab **Actions → Supabase Deploy → Run workflow**.
+   - Biarkan `dry_run` tercentang dulu untuk melihat migration apa saja yang akan dikirim, tanpa mengubah apa pun.
+   - Kalau sudah yakin, jalankan lagi dengan `dry_run` tidak dicentang.
+
+### Lewat laptop
+
 ```powershell
 supabase login
 supabase link --project-ref <project-ref>   # project-ref ada di URL dashboard
 supabase db push                            # kirim migration baru ke cloud
+supabase functions deploy                   # kirim Edge Functions
 ```
 
 Sebelum `db push` pertama, pastikan project cloud belum punya tabel dengan nama yang sama. Kalau sudah ada tabel buatan manual, diskusikan dulu dengan tim.
@@ -116,6 +183,5 @@ Sebelum `db push` pertama, pastikan project cloud belum punya tabel dengan nama 
 ## Yang masih perlu dikerjakan
 
 - Verifikasi nilai gizi katalog makanan dengan TKPI, lalu set `is_verified = true`.
-- Storage bucket untuk foto profil dan foto makanan.
-- Edge Functions (misalnya proxy API nutrisi, notifikasi pengingat).
-- CI/CD GitHub Actions untuk tes dan deploy migration otomatis.
+- Proxy API nutrisi eksternal (perlu memilih penyedia API dulu).
+- Notifikasi pengingat (perlu project Firebase Cloud Messaging).

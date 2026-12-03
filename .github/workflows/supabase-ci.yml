@@ -1,0 +1,58 @@
+# Cek otomatis backend Supabase setiap ada perubahan di folder supabase/:
+#   - semua migration dijalankan di database Supabase sementara
+#   - lint skema + tes pgTAP (supabase/tests/database)
+#   - type-check & lint Edge Functions
+name: Supabase CI
+
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-*.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-*.yml"
+
+concurrency:
+  group: supabase-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database:
+    name: Migration & tes database
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Nyalakan database & jalankan semua migration
+        run: supabase db start
+
+      - name: Lint skema database
+        run: supabase db lint --fail-on error
+
+      - name: Tes database (pgTAP)
+        run: supabase test db
+
+  edge-functions:
+    name: Cek Edge Functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check
+        run: deno check supabase/functions/*/index.ts
+
+      - name: Lint
+        run: deno lint supabase/functions

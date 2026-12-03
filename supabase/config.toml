@@ -38,3 +38,16 @@ enable_signup = true
 # Lokal: tidak perlu konfirmasi email supaya cepat dites.
 # Di project cloud, atur lewat Dashboard -> Authentication.
 enable_confirmations = false
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[edge_runtime]
+enabled = true
+policy = "per_worker"
+
+# Token login dicek di dalam fungsi (admin.auth.getUser),
+# jadi pengecekan JWT bawaan gateway dimatikan.
+[functions.delete-account]
+verify_jwt = false
