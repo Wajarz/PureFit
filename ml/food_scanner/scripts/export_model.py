@@ -261,7 +261,7 @@ def spec(classes: list[str], ref: dict[str, float], shapes: dict, threshold: flo
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--checkpoint", type=Path, required=True)
+    p.add_argument("--checkpoint", type=Path, help="wajib, kecuali dengan --recalibrate")
     p.add_argument("--data", type=Path, default=Path("data/coco"))
     p.add_argument("--out", type=Path, default=Path("exports/final"))
     p.add_argument("--threshold", type=float, default=0.6)
@@ -273,6 +273,8 @@ def main() -> None:
     p.add_argument("--recalibrate", action="store_true",
                    help="hanya hitung ulang ref_ratio/merge_pieces di <out>/food_scanner_labels.json (ambang tetap)")
     args = p.parse_args()
+    if not args.recalibrate and not args.checkpoint:
+        p.error("--checkpoint wajib")
 
     args.out.mkdir(parents=True, exist_ok=True)
     classes = json.loads((args.data / "class_masks.json").read_text(encoding="utf-8"))["classes"]

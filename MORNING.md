@@ -1,6 +1,6 @@
 # Morning summary — overnight run, 2026-12-04
 
-Branch **`overnight/claude-tasks`**, 13 local commits (the last one adds this file) on top of `bec5959` (the `purefit-kunyit` tip). Worktree folder: `.claude/worktrees/cranky-banach-2131b1`. **Nothing was pushed** and no PR was opened (see "Needs your review"). Your main folder and `purefit-kunyit` are untouched.
+Branch **`overnight/claude-tasks`**, 14 local commits (the last two add this file and fix `--recalibrate`) on top of `bec5959` (the `purefit-kunyit` tip). Worktree folder: `.claude/worktrees/cranky-banach-2131b1`. **Nothing was pushed** and no PR was opened (see "Needs your review"). Your main folder and `purefit-kunyit` are untouched.
 
 Every commit was checked with `flutter analyze` (no issues) and `flutter test` (all pass; 80 tests at the start, 86 now). One exception: the task 9 commit had 1 lint info; the next commit fixed it (DECISIONS.md #16).
 
@@ -64,7 +64,7 @@ Caveats:
    - Client-generated ids, so a retry after a lost reply doesn't duplicate a meal.
 3. **int8 over fp32.** The export script's 95% agreement check failed (94.3%), but full test scores are equal. I overruled the check for the 38 MB file (DECISIONS #17).
 4. **Opt-in "perkiraan" items.** This changes how the result screen feels; see if you like it.
-5. **The merge rule.** It is driven by the serving text in `indonesian_food_data.dart`: "1 potong/buah/butir/..." stays per piece, everything else merges (35 of 62 foods). If you edit serving labels, the rule follows; run `export_model.py --recalibrate` after.
+5. **The merge rule.** It is driven by the serving text in `indonesian_food_data.dart`: "1 potong/buah/butir/..." stays per piece, everything else merges (35 of 62 foods). If you edit serving labels, the rule follows. After such an edit, run this in `ml/food_scanner`: `.venv\Scripts\python -I -X utf8 scripts/export_model.py --recalibrate --out exports/nf-int8`, then copy `exports/nf-int8/food_scanner_labels.json` to `assets/models/`.
 6. **The attribution CSV (186 KB) now ships in the app** so the CC BY 2.0 photo credits travel with it.
 7. **Safety settings.** I added your deny rules plus `.env` read-blocking to `.claude/settings.json` (main folder and worktree; not committed). Still for you to do:
    - Run `/sandbox`.

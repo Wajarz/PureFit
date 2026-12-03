@@ -85,7 +85,8 @@ py -3.12 -m venv .venv
 # 6. evaluasi (memilih ambang "yakin" di valid, lapor di test, LeFood, foto bebas)
 .venv\Scripts\python -I -X utf8 scripts/evaluate.py --model exports/final/food_scanner.onnx --labels exports/final/food_scanner_labels.json --data data/coco --out exports/final/eval --write-threshold --photos FOTO1.jpg FOTO2.jpg
 # 7. salin exports/final/food_scanner.onnx & food_scanner_labels.json ke assets/models/
-#    (model_id di label = sha256 model; flutter test memeriksanya. Model diganti manual? jalankan --recalibrate)
+#    (model_id di label = 16 heksa awal sha256 model. Model diganti manual tanpa labelnya? flutter test gagal
+#    dan menampilkan model_id yang benar ("Expected"); salin ke food_scanner_labels.json)
 # Fine-tune dari model lama (04-12-2026: 3 epoch, lr 5e-5, ~3 jam):
 #   ... supervise_train.py --run runs/seg-small-nf --epochs 3 -- --data data/coco-nf --out runs/seg-small-nf --epochs 3 --lr 5e-5 --weights runs/seg-small/checkpoint_best_total.pth (opsi lain sama dengan langkah 4)
 # Aturan porsi berubah tanpa melatih ulang: hitung ulang ref_ratio/merge_pieces saja (ambang tetap):
