@@ -53,6 +53,13 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
   late String _mealType = widget.mealType;
   String? _error;
 
+  /// Pemilih foto sedang terbuka: ketukan kedua diabaikan (kalau tidak,
+  /// image_picker melempar "already_active" dan muncul pesan izin palsu).
+  bool _picking = false;
+
+  /// Hasil kosong karena pengguna menghapus semua item, bukan karena model.
+  bool _removedAll = false;
+
   @override
   void initState() {
     super.initState();
@@ -64,10 +71,13 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
   }
 
   Future<void> _pick(ImageSource source) async {
+    if (_picking) return;
+    _picking = true;
     try {
       final file = await _picker.pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
-      if (file == null) return;
+      if (file == null || !mounted) return;
       final bytes = await file.readAsBytes();
+      if (!mounted) return;
       setState(() => _image = bytes);
       await _scan();
     } catch (_) {
@@ -78,6 +88,8 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
             ? 'Kamera tidak bisa dibuka. Pastikan izin kamera sudah diberikan.'
             : 'Foto tidak bisa dibuka. Coba pilih foto lain.';
       });
+    } finally {
+      _picking = false;
     }
   }
 
@@ -87,6 +99,7 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
     setState(() {
       _phase = _Phase.scanning;
       _error = null;
+      _removedAll = false;
     });
     try {
       final result = await ref.read(foodScannerProvider).scan(image);
@@ -117,6 +130,7 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
     _result = null;
     _items = [];
     _error = null;
+    _removedAll = false;
   });
 
   NutritionValues get _total => totalOf(_items);
@@ -169,7 +183,10 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
     setState(() {
       if (updated.remove) {
         _items.removeAt(index);
-        if (_items.isEmpty) _phase = _Phase.empty;
+        if (_items.isEmpty) {
+          _phase = _Phase.empty;
+          _removedAll = true;
+        }
         return;
       }
       var item = _items[index];
@@ -208,8 +225,10 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
             key: const ValueKey('empty'),
             image: _image,
             icon: Icons.no_food_outlined,
-            title: 'Tidak ada makanan yang terdeteksi',
-            message: 'Pastikan makanan terlihat jelas dari atas dengan cahaya yang cukup, lalu coba lagi.',
+            title: _removedAll ? 'Semua makanan dihapus dari hasil' : 'Tidak ada makanan yang terdeteksi',
+            message: _removedAll
+                ? 'Tidak ada yang disimpan. Ambil foto lain jika ingin memindai lagi.'
+                : 'Pastikan makanan terlihat jelas dari atas dengan cahaya yang cukup, lalu coba lagi.',
             onRetry: _reset,
           ),
           _Phase.error => _MessageView(

@@ -266,7 +266,8 @@ void main() {
     expect(find.text('Bukan ini? Pilih tebakan lain'), findsOneWidget);
     await tester.tap(find.text('Hapus dari hasil'));
     await tester.pumpAndSettle();
-    expect(find.text('Tidak ada makanan yang terdeteksi'), findsOneWidget);
+    expect(find.text('Semua makanan dihapus dari hasil'), findsOneWidget);
+    expect(find.text('Tidak ada makanan yang terdeteksi'), findsNothing);
   });
 
   testWidgets('layar pindai: item perkiraan tidak dihitung sampai dicentang', (tester) async {
