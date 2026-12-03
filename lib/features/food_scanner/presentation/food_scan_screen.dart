@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -173,11 +174,18 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
     final result = _result;
     final spec = ref.read(foodScannerProvider).spec;
     if (result == null) return;
+    final item = _items[index];
     final updated = await showModalBottomSheet<_ItemEdit>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _ItemSheet(item: _items[index], color: scanColors[index % scanColors.length]),
+      builder: (_) => _ItemSheet(
+        item: item,
+        color: scanColors[index % scanColors.length],
+        swap: (food) => spec == null
+            ? item.copyWith(food: food, grams: food.servingSize)
+            : swapFood(item, food, spec, result.containers),
+      ),
     );
     if (updated == null || !mounted) return;
     setState(() {
@@ -189,15 +197,8 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
         }
         return;
       }
-      var item = _items[index];
-      if (updated.food != null && updated.food!.id != item.food.id) {
-        item = spec == null
-            ? item.copyWith(food: updated.food, grams: updated.food!.servingSize)
-            : swapFood(item, updated.food!, spec, result.containers);
-      }
-      if (updated.grams != null) item = item.copyWith(grams: updated.grams);
       // Sudah dicek pengguna -> ikut dihitung.
-      _items[index] = item.copyWith(included: true);
+      _items[index] = updated.item!.copyWith(included: true);
     });
   }
 
@@ -553,27 +554,32 @@ class _Tag extends StatelessWidget {
 }
 
 class _ItemEdit {
-  final FoodItem? food;
-  final double? grams;
+  final ScanItem? item;
   final bool remove;
-  const _ItemEdit({this.food, this.grams, this.remove = false});
+  const _ItemEdit({this.item, this.remove = false});
 }
 
 /// Ubah satu item: ganti ke tebakan model lain, geser porsi, atau hapus.
 class _ItemSheet extends StatefulWidget {
   final ScanItem item;
   final Color color;
-  const _ItemSheet({required this.item, required this.color});
+
+  /// Item yang sama dengan makanan lain: porsi ditaksir ulang dari piring.
+  final ScanItem Function(FoodItem food) swap;
+  const _ItemSheet({required this.item, required this.color, required this.swap});
 
   @override
   State<_ItemSheet> createState() => _ItemSheetState();
 }
 
 class _ItemSheetState extends State<_ItemSheet> {
-  late FoodItem _food = widget.item.food;
-  late double _grams = widget.item.grams;
+  late ScanItem _item = widget.item;
 
-  double get _max => (widget.item.estimate.grams * 3).clamp(_food.servingSize * 2, 2000).toDouble();
+  FoodItem get _food => _item.food;
+  double get _grams => _item.grams;
+
+  double get _max =>
+      math.max(_grams, (_item.estimate.grams * 3).clamp(_food.servingSize * 2, 2000).toDouble());
 
   @override
   Widget build(BuildContext context) {
@@ -607,9 +613,7 @@ class _ItemSheetState extends State<_ItemSheet> {
                       label: Text(f.name),
                       selected: f.id == _food.id,
                       onSelected: (_) => setState(() {
-                        // Pertahankan kelipatan porsi saat berganti makanan.
-                        _grams = (f.servingSize * (_grams / _food.servingSize)).roundToDouble();
-                        _food = f;
+                        _item = f.id == widget.item.food.id ? widget.item : widget.swap(f);
                       }),
                     ),
                 ],
@@ -626,7 +630,7 @@ class _ItemSheetState extends State<_ItemSheet> {
               max: _max,
               divisions: ((_max - 5) / 5).round().clamp(1, 400),
               label: '${formatThousands(_grams)} ${_food.unit}',
-              onChanged: (v) => setState(() => _grams = (v / 5).round() * 5.0),
+              onChanged: (v) => setState(() => _item = _item.copyWith(grams: (v / 5).round() * 5.0)),
             ),
             Text('1 porsi standar = ${_food.servingDescription}', style: theme.textTheme.bodySmall),
             const SizedBox(height: 12),
@@ -641,10 +645,7 @@ class _ItemSheetState extends State<_ItemSheet> {
                   label: Text('Hapus dari hasil', style: TextStyle(color: theme.colorScheme.error)),
                 ),
                 FilledButton(
-                  onPressed: () => Navigator.pop(
-                    context,
-                    _ItemEdit(food: _food.id == widget.item.food.id ? null : _food, grams: _grams),
-                  ),
+                  onPressed: () => Navigator.pop(context, _ItemEdit(item: _item)),
                   child: const Text('Terapkan'),
                 ),
               ],

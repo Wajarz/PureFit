@@ -270,6 +270,46 @@ void main() {
     expect(find.text('Tidak ada makanan yang terdeteksi'), findsNothing);
   });
 
+  testWidgets('layar pindai: ganti tebakan memakai taksiran piring makanan baru', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final png = Uint8List.fromList(img.encodePng(img.Image(width: 8, height: 8)));
+    final spec = _spec();
+    final (l, b, m) = _outputs([
+      ([0.9, 0.2, 0.0], [0.5, 0.5, 0.5, 0.5], _riceMask),
+      ([0.0, 0.0, 0.9], [0.5, 0.5, 1.0, 1.0], _plateMask),
+      ([0.0, 0.0, 0.0], [0, 0, 0, 0], _riceMask),
+    ]);
+    final result = buildScanResult(
+      postprocessScan(logits: l, boxes: b, masks: m, spec: spec),
+      spec,
+      foods,
+      imageWidth: 8,
+      imageHeight: 8,
+    );
+    // Nasi putih 1 porsi (150 g); nasi goreng punya rasio acuan 2x -> setengah porsi 250 g.
+    final expected = swapFood(result.items.single, foods['nasi_goreng']!, spec, result.containers).grams;
+    expect(expected, 125);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [foodScannerProvider.overrideWithValue(_FakeScanner(spec, result))],
+        child: MaterialApp(
+          home: FoodScanScreen(mealType: 'makan_siang', initialImage: png),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byType(ListTile).first);
+    await tester.tap(find.byType(ListTile).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, foods['nasi_goreng']!.name));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terapkan'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('± 125 '), findsOneWidget);
+  });
+
   testWidgets('layar pindai: item perkiraan tidak dihitung sampai dicentang', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
