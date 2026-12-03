@@ -78,6 +78,11 @@ def sigmoid(x: np.ndarray) -> np.ndarray:
     return 1.0 / (1.0 + np.exp(-x.astype(np.float64)))
 
 
+def smaller_inside(a: Detection, b: Detection) -> float:
+    """Bagian mask yang lebih kecil yang berada di dalam mask yang lebih besar."""
+    return a.inside_fraction(b) if a.pixels <= b.pixels else b.inside_fraction(a)
+
+
 def postprocess(logits: np.ndarray, boxes: np.ndarray, masks: np.ndarray, kinds: list[str],
                 min_score: float, container_score: float, max_det: int = 20) -> list[Detection]:
     """logits (Q, L), boxes (Q, 4) cxcywh relatif, masks (Q, M, M) logit."""
@@ -111,7 +116,7 @@ def postprocess(logits: np.ndarray, boxes: np.ndarray, masks: np.ndarray, kinds:
                 continue
             if container and d.mask_iou(k) > 0.7:
                 dup = True
-            elif not container and k.cls == d.cls and d.mask_iou(k) > 0.5:
+            elif not container and k.cls == d.cls and (d.mask_iou(k) > 0.5 or smaller_inside(d, k) >= 0.8):
                 dup = True
         if not dup:
             kept.append(d)

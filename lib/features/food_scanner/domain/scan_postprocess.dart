@@ -91,6 +91,10 @@ ScanDetection mergeDetections(List<ScanDetection> parts) {
 
 double _sigmoid(double x) => 1 / (1 + math.exp(-x));
 
+/// Bagian mask yang lebih kecil yang berada di dalam mask yang lebih besar.
+double _smallerInside(ScanDetection a, ScanDetection b) =>
+    a.maskPixels <= b.maskPixels ? a.insideFraction(b) : b.insideFraction(a);
+
 /// Ubah keluaran mentah RF-DETR-Seg menjadi daftar objek (sama dengan
 /// `ml/food_scanner/scripts/scan_rules.py`, diuji dengan fixture).
 ///
@@ -101,7 +105,8 @@ double _sigmoid(double x) => 1 / (1 + math.exp(-x));
 ///
 /// Tiap query diberi kelas dengan skor tertinggi. Makanan disimpan jika
 /// skornya ≥ [minScore], piring/mangkuk jika ≥ [containerScore]. Duplikat
-/// (kelas sama, IoU mask > 0,5; piring/mangkuk: IoU > 0,7) dibuang.
+/// (kelas sama, IoU mask > 0,5 atau yang lebih kecil ≥ 80% di dalam yang
+/// lebih besar; piring/mangkuk: IoU > 0,7) dibuang.
 List<ScanDetection> postprocessScan({
   required List<double> logits,
   required List<double> boxes,
@@ -172,7 +177,7 @@ List<ScanDetection> postprocessScan({
       final kContainer = spec.classes[k.classIndex].isContainer;
       if (container != kContainer) return false;
       if (container) return d.maskIou(k) > 0.7;
-      return k.classIndex == d.classIndex && d.maskIou(k) > 0.5;
+      return k.classIndex == d.classIndex && (d.maskIou(k) > 0.5 || _smallerInside(d, k) >= 0.8);
     });
     if (!duplicate) kept.add(d);
     if (kept.length >= maxDetections) break;

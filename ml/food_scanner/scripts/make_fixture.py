@@ -44,12 +44,15 @@ def main() -> None:
     masks[5] = np.where((xx >= 2) & (xx <= 3) & (yy == 5), 4, -4)
     masks[6] = np.where((xx >= 5) & (xx <= 6) & (yy == 1), 4, -4)
     masks[7] = np.where((xx == 0) & (yy == 7), 4, -4)
+    # q8: nasi kecil di dalam nasi q1 (IoU 0,44 tapi 100% di dalam) -> duplikat
+    masks[8] = np.where((xx >= 2) & (xx <= 3) & (yy >= 2) & (yy <= 3), 4, -4)
     logits[0, 3] = 2.5
     logits[1, 0], logits[1, 1] = 2.0, -0.5
     logits[2, 0] = 1.0
     logits[3, 1], logits[3, 2] = 0.3, -0.2
     logits[4, 2] = 0.1
     logits[5, 5], logits[6, 5], logits[7, 5] = 1.5, 0.8, 0.0
+    logits[8, 0] = 0.5
     kinds = [c["kind"] for c in CLASSES]
     dets = sr.postprocess(logits, boxes, masks, kinds, min_score=0.3, container_score=0.4)
     foods = sr.load_foods()

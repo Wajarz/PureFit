@@ -9,7 +9,7 @@ After each task: `flutter analyze` + `flutter test` (and the Python self-checks 
 - [x] 3. **Pieces counted as whole dishes (severe, wrong calories).** Bakso, Sate, Siomay, Pempek and Brokoli outlines are per piece, but each becomes one full serving (9 bakso balls = 2,970 kcal). Merge same-food pieces before the portion estimate; keep Dart and the Python twin (`scan_rules.py`) and the fixture in sync.
 - [ ] 4. **"Perkiraan" (low-confidence) items count in the total and are saved by default.** Make them opt-in.
 - [ ] 5. **Grayscale PNG read as red only.** `.convert(numChannels: 3)` after `bakeOrientation`, with a test.
-- [ ] 6. **Nested duplicates of the same food are not removed.** Also drop a smaller same-food outline that sits >= 80% inside a larger one. Dart, Python twin and fixture.
+- [x] 6. **Nested duplicates of the same food are not removed.** Also drop a smaller same-food outline that sits >= 80% inside a larger one. Dart, Python twin and fixture.
 - [ ] 7. **Double-tap on "Ambil foto" shows a false permission error;** removing the last item shows "Tidak ada makanan yang terdeteksi".
 - [ ] 8. **Changing the food guess throws away the plate-based grams;** slider max can be below the typed grams.
 - [ ] 9. **Photo lost when Android kills the app during camera capture.** Recover with `ImagePicker.retrieveLostData()`.
