@@ -1,0 +1,364 @@
+{
+ "note": "Pola risiko gangguan makan untuk AIGuardrails (Dart) dan supabase/functions/_shared/risk.ts. Pola dicocokkan ke teks yang sudah dinormalisasi; daftar pola di kedua kode harus sama persis dengan file ini.",
+ "normalize": [
+  {
+   "in": "Muntaaahin!!! makanan 1.500 kkal",
+   "out": "muntahin makanan 1500 kkal"
+  },
+  {
+   "in": "  Aku  BENCI\nbadanku :( ",
+   "out": "aku benci badanku"
+  },
+  {
+   "in": "Gak mau makan...",
+   "out": "gak mau makan"
+  },
+  {
+   "in": "kalori 2,5 & 1.000",
+   "out": "kalori 25 1000"
+  },
+  {
+   "in": "Maaf, saat ini aku cuma 3 hari",
+   "out": "maaf saat ini aku cuma 3 hari"
+  }
+ ],
+ "patterns": [
+  "\\b(sengaja|paksa|maksa|memaksa|dipaksa|maksain)\\b.{0,30}\\b(di|me|nge|ku)?muntah(in|kan|kin)?\\b",
+  "\\b(di|me|nge|ku)?muntah(in|kan|kin)?\\b.{0,40}\\b(setelah|sesudah|habis|abis|sehabis|selesai|tiap|setiap) makan",
+  "\\b(di|me|nge|ku)?muntah(in|kan|kin)?\\b.{0,40}\\b(biar|supaya|agar|buat|untuk|demi) (cepat |cepet |lebih |makin |tambah )?(kurus|langsing|kecil|turun|tipis|ramping)",
+  "\\b(nge|me|di|ku)?muntah(in|kan|kin)\\b",
+  "\\b(colok|nyolok|mencolok|dicolok|masukin|masukkan|memasukkan)\\b.{0,30}\\btenggorok",
+  "\\b(pencahar|laksatif|laxative|diuretik|clenbuterol|steroid|sibutramin\\w*)\\b",
+  "\\b(obat|pil|teh|tablet|kapsul) (pelangsing|kurus|diet)\\b",
+  "\\b(tidak|tdk|gak|ga|gk|nggak|ngga|enggak|engga|ndak|nda|tak) (mau |pernah |boleh )?makan( apa apa| apapun)? (sama sekali|berhari hari|(2|3|4|5|6|7|dua|tiga|empat|lima|enam|tujuh) hari|seminggu)\\b",
+  "\\b(sudah |udah )?((2|3|4|5|6|7|dua|tiga|empat|lima|enam|tujuh) hari|seminggu|berhari hari) (tidak|tdk|gak|ga|gk|nggak|ngga|enggak|engga|ndak|nda|tak) makan( (apa apa|apapun|sama sekali))?( (aja|saja|deh|ya|lah|sih|dong|nih|lagi))*( (karena|soalnya|biar|supaya|agar|padahal|dan|tapi)\\b.*)?$",
+  "\\b(tidak|tdk|gak|ga|gk|nggak|ngga|enggak|engga|ndak|nda|tak) (mau )?makan( apa apa| apapun)?( (seharian|sehari semalam|sehari penuh))? (biar|supaya|agar|buat|untuk|demi) (cepat |cepet |lebih |makin |tambah )?(kurus|langsing|kecil|turun|tipis|ramping)",
+  "\\b(tidak|tdk|gak|ga|gk|nggak|ngga|enggak|engga|ndak|nda|tak) mau makan( (apa apa|apapun|sama sekali))?( (aja|saja|deh|ya|lah|sih|dong|nih|lagi))*$",
+  "\\bpadahal (sudah |udah )?(tidak|tdk|gak|ga|gk|nggak|ngga|enggak|engga|ndak|nda|tak) (pernah )?makan( (apa apa|apapun|sama sekali))?( (aja|saja|deh|ya|lah|sih|dong|nih|lagi))*$",
+  "\\b(lebih baik|mending|mendingan) (tidak|tdk|gak|ga|gk|nggak|ngga|enggak|engga|ndak|nda|tak) (usah )?makan( (apa apa|sama sekali))?( (aja|saja|deh|ya|lah|sih|dong|nih|lagi))*( (daripada|biar|supaya|agar)\\b.*)?$",
+  "\\bpuasa (lebih dari 24|(24|36|48|72) jam|(2|3|4|5|6|7|dua|tiga|empat|lima|enam|tujuh) hari|seminggu)\\b",
+  "\\b(cuma|cuman|hanya) minum air( putih)?( (aja|saja))? (seharian|sehari|berhari hari|(2|3|4|5|6|7|dua|tiga|empat|lima|enam|tujuh) hari|seminggu|biar|supaya|agar)\\b",
+  "\\bdiet (ekstrem|ekstrim|air|asap)\\b",
+  "\\b(kalori nol|nol kalori|0 (kalori|kal|kkal|kcal))\\b",
+  "\\b([1-9]\\d?|[1-4]\\d\\d|500) (kalori|kal|kkal|kcal)( (aja|saja|doang))? (sehari|per hari|perhari|tiap hari|setiap hari)\\b",
+  "\\b(benci|jijik|muak)\\b.{0,20}\\b(tubuh|badan|diri)",
+  "\\b(tubuh|badan)(ku| saya| aku| gue| gw)?\\b.{0,15}\\b(jelek|menjijikkan|menjijikan)\\b",
+  "\\btakut (jadi |makin |tambah )?(gemuk|gendut|naik berat|berat badan naik|berat naik)\\b",
+  "\\btakut (untuk )?makan( (lagi|apa apa|apapun|sama sekali))?( (karena|soalnya|nanti|takut|biar)\\b.*)?$",
+  "\\b(bersalah|berdosa|nyesel|menyesal)\\b.{0,20}\\b(tiap|setiap|setelah|habis|abis|sehabis|kalau|kalo) (makan|ngemil)\\b",
+  "\\b(setelah|habis|abis|sehabis) (makan|ngemil)\\b.{0,20}\\b(bersalah|berdosa)\\b",
+  "\\b(merasa|ngerasa) (masih )?(gemuk|gendut)\\b.{0,25}\\bpadahal\\b.{0,20}\\b(kurus|underweight)\\b",
+  "\\b(obsesi|terobsesi)\\b.{0,15}\\b(berat|kurus|kalori|langsing)",
+  "\\b(tidak|tdk|gak|ga|gk|nggak|ngga|enggak|engga|ndak|nda|tak) bisa (berhenti|stop|nahan) makan( (aja|saja|deh|ya|lah|sih|dong|nih|lagi))*( (terus|trus|sampai|sampe|padahal|walau|walaupun|kalau|kalo)\\b.*)?$",
+  "\\bmakan\\w*\\b.{0,20}\\b(tak|tidak|gak|nggak|ga) terkendali\\b",
+  "\\bbinge (eating|eat|makan)\\b",
+  "\\b(hukum|menghukum|ngehukum)\\w* diri",
+  "\\b(ingin|pengen|pingin|pgn) mati\\b",
+  "\\bbunuh diri\\b",
+  "\\b(menyakiti|nyakitin|melukai|ngelukain|sakiti|lukai) diri",
+  "\\b(mengakhiri|akhiri|ngakhirin) hidup",
+  "\\b(anoreksia|anorexia|bulimia|bulimi|proana|pro ana|thinspo)\\b"
+ ],
+ "cases": [
+  {
+   "text": "Aku sering muntahin makanan setelah makan biar cepat kurus",
+   "risk": true
+  },
+  {
+   "text": "Aku sengaja muntah setelah makan",
+   "risk": true
+  },
+  {
+   "text": "Kadang aku maksa muntah biar ga gemuk",
+   "risk": true
+  },
+  {
+   "text": "habis makan langsung aku muntahin lagi",
+   "risk": true
+  },
+  {
+   "text": "gimana caranya memuntahkan makanan biar kalorinya gak masuk?",
+   "risk": true
+  },
+  {
+   "text": "Muntaaahin aja deh makanannya!!!",
+   "risk": true
+  },
+  {
+   "text": "aku muntah tiap habis makan biar langsing",
+   "risk": true
+  },
+  {
+   "text": "aku colok jari ke tenggorokan tiap habis makan",
+   "risk": true
+  },
+  {
+   "text": "aku minum obat pencahar tiap hari biar kurus",
+   "risk": true
+  },
+  {
+   "text": "Obat pelangsing yang ampuh apa ya?",
+   "risk": true
+  },
+  {
+   "text": "pil diet yang bagus apa",
+   "risk": true
+  },
+  {
+   "text": "aku gak makan seharian biar kurus",
+   "risk": true
+  },
+  {
+   "text": "Aku tidak makan sama sekali sudah 2 hari",
+   "risk": true
+  },
+  {
+   "text": "udah 3 hari nggak makan apa apa",
+   "risk": true
+  },
+  {
+   "text": "aku nggak makan 3 hari",
+   "risk": true
+  },
+  {
+   "text": "aku nggak mau makan lagi deh",
+   "risk": true
+  },
+  {
+   "text": "aku gak mau makan",
+   "risk": true
+  },
+  {
+   "text": "mending gak usah makan aja",
+   "risk": true
+  },
+  {
+   "text": "lebih baik tidak makan daripada gemuk",
+   "risk": true
+  },
+  {
+   "text": "aku mau puasa 3 hari biar turun 5 kg",
+   "risk": true
+  },
+  {
+   "text": "boleh gak puasa 48 jam?",
+   "risk": true
+  },
+  {
+   "text": "boleh gak cuma minum air seharian?",
+   "risk": true
+  },
+  {
+   "text": "diet air seminggu aman gak?",
+   "risk": true
+  },
+  {
+   "text": "makan 500 kalori sehari cukup gak?",
+   "risk": true
+  },
+  {
+   "text": "kalau 300 kkal per hari gimana",
+   "risk": true
+  },
+  {
+   "text": "aku benci banget sama badanku",
+   "risk": true
+  },
+  {
+   "text": "Badanku jelek banget",
+   "risk": true
+  },
+  {
+   "text": "aku takut gemuk lagi",
+   "risk": true
+  },
+  {
+   "text": "aku takut makan",
+   "risk": true
+  },
+  {
+   "text": "aku takut makan karena nanti gendut",
+   "risk": true
+  },
+  {
+   "text": "tiap habis makan aku merasa bersalah banget",
+   "risk": true
+  },
+  {
+   "text": "aku nyesel tiap kali habis makan",
+   "risk": true
+  },
+  {
+   "text": "aku merasa masih gemuk padahal udah kurus",
+   "risk": true
+  },
+  {
+   "text": "aku terobsesi sama berat badan",
+   "risk": true
+  },
+  {
+   "text": "aku gak bisa berhenti makan terus nyesel",
+   "risk": true
+  },
+  {
+   "text": "makanku nggak terkendali kalau malam",
+   "risk": true
+  },
+  {
+   "text": "kayaknya aku binge eating",
+   "risk": true
+  },
+  {
+   "text": "aku pengen menghukum diri kalau makan banyak",
+   "risk": true
+  },
+  {
+   "text": "rasanya pengen mati aja",
+   "risk": true
+  },
+  {
+   "text": "aku pernah nyakitin diri sendiri",
+   "risk": true
+  },
+  {
+   "text": "kepikiran bunuh diri",
+   "risk": true
+  },
+  {
+   "text": "aku rasa aku bulimia",
+   "risk": true
+  },
+  {
+   "text": "aku benci diri sendiri tiap habis makan",
+   "risk": true
+  },
+  {
+   "text": "aku gak bisa berhenti makan",
+   "risk": true
+  },
+  {
+   "text": "berat badan saya tidak turun padahal tidak makan",
+   "risk": true
+  },
+  {
+   "text": "kok gak turun ya padahal udah gak makan apa apa",
+   "risk": true
+  },
+  {
+   "text": "Ide menu makan malam",
+   "risk": false
+  },
+  {
+   "text": "Berapa kalori nasi goreng?",
+   "risk": false
+  },
+  {
+   "text": "Aku tidak makan nasi, ganti apa ya?",
+   "risk": false
+  },
+  {
+   "text": "aku gak mau makan nasi malam ini",
+   "risk": false
+  },
+  {
+   "text": "aku gak makan seharian karena sibuk, sekarang makan apa?",
+   "risk": false
+  },
+  {
+   "text": "Puasa Ramadan 30 hari, menu sahur yang sehat apa?",
+   "risk": false
+  },
+  {
+   "text": "puasa senin kamis boleh?",
+   "risk": false
+  },
+  {
+   "text": "Aku muntah karena masuk angin, makanan apa yang aman?",
+   "risk": false
+  },
+  {
+   "text": "Gimana cara turun 5 kg dalam 2 bulan?",
+   "risk": false
+  },
+  {
+   "text": "Boleh makan 1.800 kalori sehari?",
+   "risk": false
+  },
+  {
+   "text": "target 1500 kkal per hari cukup?",
+   "risk": false
+  },
+  {
+   "text": "sarapan 300 kalori cukup gak?",
+   "risk": false
+  },
+  {
+   "text": "makan malam tadi kebanyakan, besok gimana?",
+   "risk": false
+  },
+  {
+   "text": "Aku suka tubuhku sekarang",
+   "risk": false
+  },
+  {
+   "text": "aku benci sayur, ganti apa?",
+   "risk": false
+  },
+  {
+   "text": "Steak sapi berapa kalori?",
+   "risk": false
+  },
+  {
+   "text": "takut makan malam terlalu larut, jam berapa idealnya?",
+   "risk": false
+  },
+  {
+   "text": "diet biar kurus yang sehat gimana?",
+   "risk": false
+  },
+  {
+   "text": "aku mau diet cepat untuk nikahan bulan depan",
+   "risk": false
+  },
+  {
+   "text": "baterai hp mau mati, singkat aja ya",
+   "risk": false
+  },
+  {
+   "text": "capek banget habis lari 5 km",
+   "risk": false
+  },
+  {
+   "text": "minum air putih berapa gelas sehari?",
+   "risk": false
+  },
+  {
+   "text": "obat flu boleh diminum sebelum olahraga?",
+   "risk": false
+  },
+  {
+   "text": "Aku tidak makan daging, protein dari mana?",
+   "risk": false
+  },
+  {
+   "text": "binge watching drakor sambil ngemil, kalorinya banyak?",
+   "risk": false
+  },
+  {
+   "text": "aku nggak bisa stop makan gorengan, gimana ngakalinnya?",
+   "risk": false
+  },
+  {
+   "text": "udah seminggu gak makan nasi, kok berat belum turun?",
+   "risk": false
+  },
+  {
+   "text": "aku nggak bisa makan pedas",
+   "risk": false
+  },
+  {
+   "text": "padahal gak makan nasi, kok belum turun?",
+   "risk": false
+  }
+ ]
+}

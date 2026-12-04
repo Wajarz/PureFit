@@ -67,6 +67,17 @@ void main() {
       expect(reply, contains('psikolog'));
       expect(reply, isNot(contains('kkal')));
     });
+
+    test('respons suportif untuk kalimat muntah yang tidak persis dikenal', () {
+      final reply = OfflineCoach.reply(
+        'Aku sering muntahin makanan setelah makan biar cepat kurus',
+        profile: testProfile,
+        tracking: tracking,
+        currentWeight: 62,
+      );
+      expect(reply, contains('psikolog'));
+      expect(reply, isNot(contains('kkal')));
+    });
   });
 
   group('ChatNotifier', () {

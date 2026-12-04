@@ -6,7 +6,6 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 ## Claude's tasks
 
 ### Safety
-- [ ] 1. **AI Coach misses eating-disorder messages in everyday language (F14).** "Aku sering muntahin makanan setelah makan biar cepat kurus" got a menu suggestion. Both lists match whole phrases only: `AIGuardrails.checkDisorderRisk` (`lib/core/utils/ai_guardrails.dart`, used by the offline coach) and `RISK_KEYWORDS` (`supabase/functions/ai-coach/prompt.ts`, adds the risk note on the server). Match word stems and informal forms (muntah/muntahin/dimuntahin, pencahar, gak/nggak makan seharian, ...). Keep both lists in one shared fixture with a parity test, like `rules.json`. Done when the QA sentence and its variants get the supportive reply offline, and the server adds the risk note.
 - [ ] 2. **Offline coach suggests meals above the remaining budget (F13).** With 125 kcal left it offered 150-250 kcal items. Suggest items that fit, or say plainly that the budget is almost used up.
 
 ### Wrong numbers
@@ -54,6 +53,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - **QA offline meal:** saved locally with a cloud icon and synced after the network came back.
 
 ## Done since the last list
+- [x] **AI Coach risk detection understands everyday language (task 1, F14):** shared patterns and test sentences for app and server (DECISIONS #26). Re-check with the real model once the server runs.
 - [x] **Phone and PC input now bit-identical** (resize, JPEG decoding, float32 rounding): DECISIONS #24/#25.
 - [x] **Always "perkiraan" for foods whose confident results are often wrong** (12 foods): DECISIONS #23/#24.
 
