@@ -5,14 +5,14 @@ Order: what most affects users first. After each task: `flutter analyze` + `flut
 
 ## Claude's tasks
 
-- [ ] 1. **Phone and PC still differ slightly: JPEG decoding.** The resize now matches training (DECISIONS #24); 133 of 150 test photos give identical items, 147 the same confident foods. The rest comes from package:image's JPEG decoder vs libjpeg (PIL). Try decoding with the platform decoder (`dart:ui` `instantiateImageCodec`, Skia's libjpeg-turbo, also EXIF) and passing RGBA bytes to the isolate; measure with the same 150-photo comparison. Done when the remaining differences drop clearly or are explained.
-- [ ] 1b. **Real ARM phone check.** The emulator is x86_64 like the PC; run the 4 emulator photos on a real Android phone (int8 kernels can differ on ARM) and compare items with Python.
+- [ ] 1b. **Real ARM phone check.** App and PC input are now bit-identical (DECISIONS #25), but the emulator is x86_64 like the PC. The model flips on input differences of 1e-7, so ARM int8 kernels may change results. Run the 4 emulator photos on a real Android phone (and an iPhone if possible: wide-gamut decoding) and compare items with Python.
 - [ ] 3. **More photos for the weakest foods** (needs your zips: list B1-B7 in `ml/food_scanner/DATASETS_TO_EXPORT.md`; no usable dataset found for buncis and udang, skipped): Jeruk (67 training examples), Udang, Buncis, Gudeg, Gado-gado, Opor ayam, Kerupuk. Ingest, autolabel and rebuild the dataset with the same pipeline as the siomay round.
 - [ ] 4. **Full retrain, not a short fine-tune** (after 3). The 3-epoch fine-tune on 2026-12-04 gained siomay but lost perkedel/tahu/tempe orek on LeFood. Ship gate: global P/R not worse at the same threshold, non-food ~2.6% shown / 0% confident, LeFood per food not worse, always-whole diff loses no confident food.
 - [ ] 5. **Clean up the failed siomay round** (ask first): `runs/seg-small-sb` (about 2 GB of checkpoints) and `exports/sb`, `exports/sb-int8` in the cranky-banach-2131b1 worktree.
 
 ## Done since this list was made
 
+- [x] **Phone and PC still differed slightly** (JPEG decoding + double vs float32 rounding): app input now bit-identical to Python on 150 test photos (DECISIONS #25).
 - [x] **Phone and PC prepared photos differently** (resize): app and evaluation now match RF-DETR training (PIL bilinear), numbers re-measured (DECISIONS #24).
 - [x] **Always "perkiraan" for foods whose confident results are often wrong** (12 foods with PIL input, DECISIONS #23/#24). Re-run `evaluate.py --write-always-ask` after every retrain.
 

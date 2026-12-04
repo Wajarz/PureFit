@@ -68,8 +68,9 @@ class OnnxFoodScanner implements FoodScanner {
   Future<ScanResult> scan(Uint8List imageBytes) async {
     final (spec, session) = await _load();
     final size = spec.inputSize;
-    final args = (imageBytes, size, spec.mean, spec.std);
-    final prepared = kIsWeb ? scanImageToTensorTask(args) : await compute(scanImageToTensorTask, args);
+    final photo = await decodePhoto(imageBytes);
+    final args = (photo, size, spec.mean, spec.std);
+    final prepared = kIsWeb ? photoToTensorTask(args) : await compute(photoToTensorTask, args);
     final values = <OrtValue>[];
     try {
       final input = await OrtValue.fromList(prepared.tensor, [1, 3, size, size]);

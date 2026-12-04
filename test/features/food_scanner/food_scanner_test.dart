@@ -93,6 +93,7 @@ const _bitLeft = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 const _bitRight = [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized(); // decode dart:ui di test() biasa
   final foods = {for (final f in indonesianFoods) f.id: f};
 
   group('ScannerSpec', () {
@@ -377,10 +378,11 @@ void main() {
     expect(t[3], closeTo(1.0, 1e-6)); // G piksel 1
   });
 
-  test('pra-proses: PNG abu-abu (1 kanal) terbaca di ketiga kanal', () {
+  test('pra-proses: PNG abu-abu (1 kanal) terbaca di ketiga kanal', () async {
     final gray = img.Image(width: 2, height: 2, numChannels: 1)..clear(img.ColorUint8.rgb(128, 128, 128));
     for (final png in [img.encodePng(gray), img.encodePng(gray.convert(numChannels: 2, alpha: 255))]) {
-      final t = scanImageToTensor(Uint8List.fromList(png), size: 2, mean: const [0, 0, 0], std: const [1, 1, 1]);
+      final photo = await decodePhoto(Uint8List.fromList(png));
+      final t = photoToTensor(photo, size: 2, mean: const [0, 0, 0], std: const [1, 1, 1]);
       for (final v in t.tensor) {
         expect(v, closeTo(128 / 255, 1e-3));
       }
