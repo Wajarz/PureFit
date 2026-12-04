@@ -137,7 +137,7 @@ ScanResult buildScanResult(
         pieces: group.length,
         mergePieces: cls.mergePieces,
         grams: food.servingSize * (cls.mergePieces ? 1 : group.length),
-        confident: d.score >= spec.threshold,
+        confident: d.score >= spec.threshold && !cls.alwaysAsk,
       ),
     );
   }

@@ -16,12 +16,16 @@ class ScannerClass {
   /// makanan per potong: berat = jumlah potong yang terlihat × porsi standar.
   final bool mergePieces;
 
+  /// true jika hasil makanan ini selalu "perkiraan" (tidak pernah "yakin"), berapa pun skornya.
+  final bool alwaysAsk;
+
   const ScannerClass({
     required this.index,
     required this.label,
     required this.foodId,
     required this.kind,
     this.mergePieces = false,
+    this.alwaysAsk = false,
   });
 
   bool get isContainer => kind != 'food';
@@ -84,6 +88,7 @@ class ScannerSpec {
           foodId: (c['food_id'] as String?) ?? '',
           kind: (c['kind'] as String?) ?? 'food',
           mergePieces: (c['merge_pieces'] as bool?) ?? false,
+          alwaysAsk: (c['always_ask'] as bool?) ?? false,
         ),
     ]..sort((a, b) => a.index.compareTo(b.index));
     for (var i = 0; i < classes.length; i++) {

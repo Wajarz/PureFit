@@ -66,7 +66,8 @@
    "food_id": "lontong",
    "kind": "food",
    "ref_ratio": 0.0976,
-   "merge_pieces": false
+   "merge_pieces": false,
+   "always_ask": true
   },
   {
    "index": 5,
@@ -90,7 +91,8 @@
    "food_id": "mie_ayam",
    "kind": "food",
    "ref_ratio": 0.53548,
-   "merge_pieces": true
+   "merge_pieces": true,
+   "always_ask": true
   },
   {
    "index": 8,
@@ -122,7 +124,8 @@
    "food_id": "spaghetti",
    "kind": "food",
    "ref_ratio": 0.62804,
-   "merge_pieces": true
+   "merge_pieces": true,
+   "always_ask": true
   },
   {
    "index": 12,
@@ -234,7 +237,8 @@
    "food_id": "ikan_nila_bakar",
    "kind": "food",
    "ref_ratio": 0.59231,
-   "merge_pieces": true
+   "merge_pieces": true,
+   "always_ask": true
   },
   {
    "index": 26,
@@ -258,7 +262,8 @@
    "food_id": "telur_dadar",
    "kind": "food",
    "ref_ratio": 0.19202,
-   "merge_pieces": false
+   "merge_pieces": false,
+   "always_ask": true
   },
   {
    "index": 29,
@@ -346,7 +351,8 @@
    "food_id": "siomay",
    "kind": "food",
    "ref_ratio": 0.32506,
-   "merge_pieces": true
+   "merge_pieces": true,
+   "always_ask": true
   },
   {
    "index": 40,
@@ -378,7 +384,8 @@
    "food_id": "donat",
    "kind": "food",
    "ref_ratio": 0.1388,
-   "merge_pieces": false
+   "merge_pieces": false,
+   "always_ask": true
   },
   {
    "index": 44,
@@ -410,7 +417,8 @@
    "food_id": "capcay",
    "kind": "food",
    "ref_ratio": 0.56445,
-   "merge_pieces": true
+   "merge_pieces": true,
+   "always_ask": true
   },
   {
    "index": 48,
@@ -418,7 +426,8 @@
    "food_id": "tumis_kangkung",
    "kind": "food",
    "ref_ratio": 0.56226,
-   "merge_pieces": true
+   "merge_pieces": true,
+   "always_ask": true
   },
   {
    "index": 49,
@@ -514,7 +523,8 @@
    "food_id": "kiwi",
    "kind": "food",
    "ref_ratio": 0.16781,
-   "merge_pieces": false
+   "merge_pieces": false,
+   "always_ask": true
   },
   {
    "index": 61,
@@ -522,7 +532,8 @@
    "food_id": "alpukat",
    "kind": "food",
    "ref_ratio": 0.03641,
-   "merge_pieces": false
+   "merge_pieces": false,
+   "always_ask": true
   },
   {
    "index": 62,

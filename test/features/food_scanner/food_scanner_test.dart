@@ -19,28 +19,35 @@ import 'package:purefit/features/food_scanner/presentation/food_scan_screen.dart
 
 const _ms = 4; // ukuran mask uji
 
-ScannerSpec _spec({double threshold = 0.5, double minScore = 0.3}) => ScannerSpec.fromJson({
-  'input': {'name': 'input', 'size': 384},
-  'outputs': {
-    'boxes': 'dets',
-    'logits': 'labels',
-    'masks': 'masks',
-    'num_queries': 3,
-    'num_logits': 6,
-    'mask_size': _ms,
-  },
-  'threshold': threshold,
-  'min_score': minScore,
-  'container_score': 0.4,
-  'classes': [
-    {'index': 0, 'label': 'Nasi putih', 'food_id': 'nasi_putih', 'kind': 'food', 'merge_pieces': true},
-    {'index': 1, 'label': 'Nasi goreng', 'food_id': 'nasi_goreng', 'kind': 'food', 'merge_pieces': true},
-    {'index': 2, 'label': 'Piring', 'food_id': '', 'kind': 'plate'},
-    {'index': 3, 'label': 'Tempe goreng', 'food_id': 'tempe_goreng', 'kind': 'food'},
-    {'index': 4, 'label': 'Nasi padang', 'food_id': 'nasi_padang', 'kind': 'food', 'merge_pieces': true},
-    {'index': 5, 'label': 'Siomay', 'food_id': 'siomay', 'kind': 'food', 'merge_pieces': true},
-  ],
-});
+ScannerSpec _spec({double threshold = 0.5, double minScore = 0.3, Set<int> alwaysAsk = const {}}) =>
+    ScannerSpec.fromJson({
+      'input': {'name': 'input', 'size': 384},
+      'outputs': {
+        'boxes': 'dets',
+        'logits': 'labels',
+        'masks': 'masks',
+        'num_queries': 3,
+        'num_logits': 6,
+        'mask_size': _ms,
+      },
+      'threshold': threshold,
+      'min_score': minScore,
+      'container_score': 0.4,
+      'classes': [
+        {'index': 0, 'label': 'Nasi putih', 'food_id': 'nasi_putih', 'kind': 'food', 'merge_pieces': true},
+        {'index': 1, 'label': 'Nasi goreng', 'food_id': 'nasi_goreng', 'kind': 'food', 'merge_pieces': true},
+        {'index': 2, 'label': 'Piring', 'food_id': '', 'kind': 'plate'},
+        {
+          'index': 3,
+          'label': 'Tempe goreng',
+          'food_id': 'tempe_goreng',
+          'kind': 'food',
+          if (alwaysAsk.contains(3)) 'always_ask': true,
+        },
+        {'index': 4, 'label': 'Nasi padang', 'food_id': 'nasi_padang', 'kind': 'food', 'merge_pieces': true},
+        {'index': 5, 'label': 'Siomay', 'food_id': 'siomay', 'kind': 'food', 'merge_pieces': true},
+      ],
+    });
 
 double _logit(double p) => p <= 0 ? -20 : (p >= 1 ? 20 : math.log(p / (1 - p)));
 
@@ -317,6 +324,14 @@ void main() {
       expect(item.grams, foods['nasi_putih']!.servingSize);
       expect(item.confident, isFalse);
     });
+  });
+
+  test('always_ask: skor di atas threshold tetap "perkiraan" dan tidak dihitung', () {
+    final tempe = _det(3, _riceMask);
+    final item = buildScanResult([tempe], _spec(alwaysAsk: {3}), foods).items.single;
+    expect(item.confident, isFalse);
+    expect(item.included, isFalse);
+    expect(buildScanResult([tempe], _spec(), foods).items.single.confident, isTrue);
   });
 
   test('aturan sama persis dengan Python (fixture make_fixture.py)', () {

@@ -188,5 +188,5 @@ def build_result(dets: list[Detection], classes: list[dict], foods: dict[str, di
         # hidangan: 1 porsi standar; per potong: jumlah potong x porsi standar
         grams = foods[c["food_id"]]["serving"] * (1 if c.get("merge_pieces") else len(g))
         alts = [classes[a]["food_id"] for a, _ in d.alternatives if a != d.cls and classes[a]["food_id"] in foods]
-        items.append(Item(d, c["food_id"], grams, len(g), d.score >= threshold, alts))
+        items.append(Item(d, c["food_id"], grams, len(g), d.score >= threshold and not c.get("always_ask", False), alts))
     return items

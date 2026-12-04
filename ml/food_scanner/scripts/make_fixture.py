@@ -18,7 +18,8 @@ import scan_rules as sr  # noqa: E402
 
 CLASSES = [
     {"index": 0, "label": "Nasi putih", "food_id": "nasi_putih", "kind": "food", "ref_ratio": 0.22, "merge_pieces": True},
-    {"index": 1, "label": "Ayam goreng", "food_id": "ayam_goreng", "kind": "food", "ref_ratio": 0.12},
+    {"index": 1, "label": "Ayam goreng", "food_id": "ayam_goreng", "kind": "food", "ref_ratio": 0.12,
+     "always_ask": True},
     {"index": 2, "label": "Tempe goreng", "food_id": "tempe_goreng", "kind": "food", "ref_ratio": 0.05},
     {"index": 3, "label": "Piring", "food_id": "", "kind": "plate"},
     {"index": 4, "label": "Mangkuk", "food_id": "", "kind": "bowl"},
