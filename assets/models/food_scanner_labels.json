@@ -75,7 +75,8 @@
    "food_id": "bubur_ayam",
    "kind": "food",
    "ref_ratio": 0.55224,
-   "merge_pieces": true
+   "merge_pieces": true,
+   "always_ask": true
   },
   {
    "index": 6,

@@ -29,6 +29,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from PIL import Image, ImageOps
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import scan_rules as sr  # noqa: E402
@@ -90,13 +91,19 @@ def quantize(fp32: Path, dst: Path) -> Path:
 
 
 def preprocess(path: Path, size: int) -> tuple[np.ndarray, int, int]:
-    """Sama dengan aplikasi: RGB, resize bilinear ke size x size (tanpa menjaga rasio), normalisasi ImageNet."""
-    img = cv2.imread(str(path), cv2.IMREAD_COLOR)
-    if img is None:
-        raise ValueError(f"tidak bisa membaca {path}")
-    h, w = img.shape[:2]
-    rgb = cv2.cvtColor(cv2.resize(img, (size, size), interpolation=cv2.INTER_LINEAR), cv2.COLOR_BGR2RGB)
-    x = (rgb.astype(np.float32) / 255.0 - np.array(MEAN, np.float32)) / np.array(STD, np.float32)
+    """Sama dengan pipeline val RF-DETR (dipakai saat training) dan aplikasi: orientasi EXIF, RGB, resize PIL
+    BILINEAR (dengan antialias) ke size x size tanpa menjaga rasio, normalisasi ImageNet.
+
+    Bukan cv2.INTER_LINEAR: cv2 tidak menghaluskan saat mengecilkan, jadi berbeda dari input training
+    (rata-rata 1-3, maks. >170 dari 255 pada foto uji)."""
+    try:
+        with Image.open(path) as im:
+            rgb = ImageOps.exif_transpose(im).convert("RGB")
+    except OSError as e:
+        raise ValueError(f"tidak bisa membaca {path}") from e
+    w, h = rgb.size
+    small = np.asarray(rgb.resize((size, size), Image.BILINEAR), np.float32)
+    x = (small / 255.0 - np.array(MEAN, np.float32)) / np.array(STD, np.float32)
     return x.transpose(2, 0, 1)[None].copy(), w, h
 
 
