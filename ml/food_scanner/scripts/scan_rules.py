@@ -65,7 +65,7 @@ def load_foods(path: Path = FOOD_DB) -> dict[str, dict]:
 
 
 MIN_ALT_SCORE = 0.15  # skor minimum sebuah kelas makanan untuk jadi tebakan lain
-WHOLE_MEAL_FOOD_IDS = {"nasi_padang", "gado_gado"}  # porsi standarnya sudah termasuk nasi, lauk, telur, tahu, dll.
+WHOLE_MEAL_FOOD_IDS = {"nasi_padang", "gado_gado", "siomay", "batagor"}  # porsi standarnya sudah termasuk nasi, lauk, telur, tahu, dll.
 
 ONE_PIECE = re.compile(r"^(1|1/2) (potong|buah|butir|lembar|ekor|keping|biji|batang)\b")
 

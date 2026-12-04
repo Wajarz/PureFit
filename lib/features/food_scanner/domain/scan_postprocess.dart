@@ -93,7 +93,7 @@ ScanDetection mergeDetections(List<ScanDetection> parts) {
 const minAlternativeScore = 0.15;
 
 /// Hidangan lengkap: porsi standarnya sudah termasuk nasi, lauk, telur, tahu, dll.
-const wholeMealFoodIds = {'nasi_padang', 'gado_gado'};
+const wholeMealFoodIds = {'nasi_padang', 'gado_gado', 'siomay', 'batagor'};
 
 double _sigmoid(double x) => 1 / (1 + math.exp(-x));
 
