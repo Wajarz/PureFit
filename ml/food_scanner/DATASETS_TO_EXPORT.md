@@ -55,3 +55,30 @@ Sengaja tidak dipakai: "Batagor kering" (kemungkinan keripik batagor kemasan, ka
 
 Label siomay/batagor dari sumber mana pun digabung menjadi satu outline per piring, termasuk isinya
 (kentang, telur, tahu, kol, bumbu kacang): lihat `WHOLE_PLATE_DISHES` di `scripts/build_coco.py`.
+
+## Tambahan makanan lemah (Desember 2026, belum diunduh)
+
+Makanan yang paling sering terlewat model (test set, model sekarang): udang, buncis, gudeg, jeruk, kerupuk,
+gado-gado, opor ayam. Ekspor dengan cara yang sama (YOLOv8, zip, versi terbaru bila tautan tidak menyebut
+versi). Tautan B3-B7 dan halaman pencarian diambil dari hasil mesin pencari: halaman Roboflow menolak akses
+otomatis, jadi **lisensi, tipe, dan isinya belum dicek**. Sebelum mengunduh, pastikan lisensinya CC BY 4.0,
+CC0, atau Public Domain, dan tipenya Object Detection atau Instance Segmentation (bukan Classification).
+
+| # | Dataset | Isi yang dicari | Catatan |
+|---|---|---|---|
+| B1 | #7 [Food (hujan rintik) v1](https://universe.roboflow.com/hujan-rintik-makeup-vcz1h/food-5ayb7/dataset/1) | perkedel, telur balado, rendang | dari daftar November, lisensi sudah dicek, belum pernah diunduh |
+| B2 | #11 [FOOD (makanan daerah) v2](https://universe.roboflow.com/makanandaerah/food-v66yo/dataset/2) | gudeg, rawon, pempek | dari daftar November, lisensi sudah dicek, belum pernah diunduh |
+| B3 | [kalori ADI](https://universe.roboflow.com/kalori-makanan/kalori-adi) | gudeg, opor ayam (95 kelas) | |
+| B4 | [Indonesian-Traditional-Cuisine](https://universe.roboflow.com/president-university-y2m5p/indonesian-traditional-cuisine) | gado-gado, rawon, mungkin gudeg (718 foto) | |
+| B5 | [Ayam](https://universe.roboflow.com/ayam/ayam-qxplc) | "Opor ayam dan telur" (±1.018 foto) | |
+| B6 | [Warteg Enak](https://universe.roboflow.com/iris-eye-so978/warteg-enak) | kerupuk putih (265 foto, 36 kelas) | hasil pencarian menyebut CC0 |
+| B7 | [Pengenalan kualitas buah jeruk](https://universe.roboflow.com/kualitas-jeruk/pengenalan-kualitas-buah-jeruk) | jeruk (±2.628 foto) | hasil pencarian menyebut CC0; kemungkinan foto buah close-up, bukan di piring |
+
+Belum ada tautan langsung yang meyakinkan untuk gado-gado, buncis, dan udang; halaman pencarian per kelas:
+[gado-gado](https://universe.roboflow.com/search?q=class:%22gado-gado%22) (cari "Dietary App Segment", instance
+segmentation, ±3.490 foto), [tumis buncis](https://universe.roboflow.com/search?q=class%3Atumis+buncis) (cari
+"NUTRIPEDIA", juga berisi jeruk), [shrimp](https://universe.roboflow.com/search?q=class%3Ashrimp) (hanya foto udang
+matang di piring; bukan udang hidup atau benur).
+
+Sengaja tidak dipakai: "kerupuk augmentasi" (50 foto hasil augmentasi) dan "Deteksi Kerupuk" (kelasnya babi,
+kambing, sapi; label tidak cocok).
