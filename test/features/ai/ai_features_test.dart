@@ -103,7 +103,33 @@ void main() {
 
       final last = container.read(chatProvider).messages.last;
       expect(last.isOffline, isTrue);
+      expect(last.offlineReason, 'offline');
       expect(last.content, contains('Target harianmu'));
+    });
+
+    test('jawaban AI asli tidak ditandai offline', () async {
+      final container = containerWith(FakeAiCoachRepository(chunks: ['Halo!']));
+      await Future<void>.delayed(Duration.zero);
+
+      await container.read(chatProvider.notifier).send('Halo');
+
+      final last = container.read(chatProvider).messages.last;
+      expect(last.isOffline, isFalse);
+      expect(last.offlineReason, isNull);
+    });
+
+    test('Mode Demo menandai jawaban offline beserta alasannya', () async {
+      final container = ProviderContainer(overrides: [
+        aiCoachRepositoryProvider.overrideWithValue(null),
+      ]);
+      addTearDown(container.dispose);
+      await Future<void>.delayed(Duration.zero);
+
+      await container.read(chatProvider.notifier).send('Sisa kalori hari ini?');
+
+      final last = container.read(chatProvider).messages.last;
+      expect(last.isOffline, isTrue);
+      expect(last.offlineReason, contains('Mode Demo'));
     });
 
     test('menampilkan pesan error dari server (misal rate limit)', () async {

@@ -1,4 +1,4 @@
-// Edge Function: AI Coach PureFit (chat streaming dengan Claude).
+// Edge Function: AI Coach PureFit (chat streaming lewat adapter callLLM).
 //
 // Request  (POST, Authorization: Bearer <access token user>):
 //   { "message": "...", "timezone_offset_minutes": 420,
@@ -9,14 +9,8 @@
 //
 // Riwayat chat dibaca & disimpan di tabel chat_messages, konteks pengguna
 // (profil, catatan makan 7 hari, tren berat) dibaca dari database.
+// Provider & model dipilih lewat secret LLM_PROVIDER dan LLM_MODEL.
 
-import {
-  Anthropic,
-  CLAUDE_MODEL,
-  createAnthropic,
-  FALLBACK_BETA,
-  friendlyAnthropicError,
-} from "../_shared/anthropic.ts";
 import { requireUser } from "../_shared/auth.ts";
 import {
   clampNumber,
@@ -26,24 +20,27 @@ import {
   readJson,
   sanitizeText,
 } from "../_shared/http.ts";
+import {
+  assertLlmConfigured,
+  callLLM,
+  coachEffort,
+  coachMaxTokens,
+  friendlyLlmError,
+  type LlmMessage,
+  type LlmResult,
+  llmTarget,
+} from "../_shared/llm/index.ts";
 import { enforceRateLimit } from "../_shared/rate_limit.ts";
 import { buildUserContext } from "./context.ts";
-import {
-  COACH_SYSTEM_PROMPT,
-  hasRiskSignal,
-  REFUSAL_MESSAGE,
-  RISK_SYSTEM_NOTE,
-} from "./prompt.ts";
+import { buildSystemBlocks, REFUSAL_MESSAGE, TRUNCATED_NOTE } from "./prompt.ts";
 
 const MAX_MESSAGE_LENGTH = 1000;
 const HISTORY_LIMIT = 12;
 
-type MessageParam = Anthropic.Beta.BetaMessageParam;
-
 async function loadHistory(
   supabase: Parameters<typeof buildUserContext>[0],
   userId: string,
-): Promise<MessageParam[]> {
+): Promise<LlmMessage[]> {
   const { data, error } = await supabase
     .from("chat_messages")
     .select("role, content")
@@ -57,10 +54,11 @@ async function loadHistory(
   const rows = (data ?? []).reverse() as { role: string; content: string }[];
   // Percakapan ke API harus diawali pesan user.
   while (rows.length && rows[0].role !== "user") rows.shift();
-  return rows.map((row) => ({
-    role: row.role === "assistant" ? "assistant" : "user",
-    content: row.content.slice(0, 4000),
-  }));
+  return rows.map((row): LlmMessage =>
+    row.role === "assistant"
+      ? { role: "assistant", content: row.content.slice(0, 4000) }
+      : { role: "user", content: row.content.slice(0, 4000) }
+  );
 }
 
 Deno.serve(async (req) => {
@@ -87,7 +85,8 @@ Deno.serve(async (req) => {
       burnedCalories: clampNumber(body.burned_calories, 0, 5_000),
     };
 
-    const anthropic = createAnthropic();
+    const target = llmTarget();
+    assertLlmConfigured(target);
     await enforceRateLimit(supabase, user.id, "chat");
 
     const [context, history] = await Promise.all([
@@ -100,15 +99,9 @@ Deno.serve(async (req) => {
       .insert({ user_id: user.id, role: "user", content: message });
     if (saveUserError) console.error("save user message failed", saveUserError);
 
-    const messages: MessageParam[] = [
-      ...history,
-      { role: "user", content: message },
-    ];
-    if (hasRiskSignal(message)) {
-      // Pesan sistem di tengah percakapan: instruksi operator tambahan
-      // tanpa mengubah system prompt utama.
-      messages.push({ role: "system", content: RISK_SYSTEM_NOTE });
-    }
+    const messages: LlmMessage[] = [...history, { role: "user", content: message }];
+    const { system, risky } = buildSystemBlocks(context, message);
+    const effort = coachEffort();
 
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
@@ -118,36 +111,48 @@ Deno.serve(async (req) => {
 
         let fullText = "";
         try {
-          const claudeStream = anthropic.beta.messages.stream({
-            model: CLAUDE_MODEL,
-            max_tokens: 16000,
-            betas: [FALLBACK_BETA],
-            fallbacks: "default",
-            // Chat santai: effort rendah agar respons cepat.
-            output_config: { effort: "low" },
-            system: [
-              { type: "text", text: COACH_SYSTEM_PROMPT },
-              { type: "text", text: context },
-            ],
-            messages,
-          });
-
-          for await (const event of claudeStream) {
-            if (
-              event.type === "content_block_delta" &&
-              event.delta.type === "text_delta"
-            ) {
-              fullText += event.delta.text;
-              send({ type: "delta", text: event.delta.text });
+          let result: LlmResult | null = null;
+          for await (
+            const event of callLLM(
+              { system, messages, maxTokens: coachMaxTokens(), effort },
+              target,
+            )
+          ) {
+            if (event.type === "text") {
+              fullText += event.text;
+              send({ type: "delta", text: event.text });
+            } else {
+              result = event.result;
             }
           }
 
-          const finalMessage = await claudeStream.finalMessage();
-          if (finalMessage.stop_reason === "refusal") {
-            console.warn("refusal", finalMessage.stop_details);
-            const note = fullText.trim() ? `\n\n${REFUSAL_MESSAGE}` : REFUSAL_MESSAGE;
-            fullText += note;
-            send({ type: "delta", text: note });
+          if (result) {
+            // Satu baris per pesan agar biaya bisa dipantau lewat
+            // `npx supabase functions logs ai-coach`.
+            console.log(JSON.stringify({
+              event: "ai_coach_usage",
+              provider: result.provider,
+              model: result.model,
+              effort: result.provider === "anthropic" ? effort : null,
+              risk_note: risky,
+              stop_reason: result.rawStopReason,
+              input_tokens: result.usage.inputTokens,
+              output_tokens: result.usage.outputTokens,
+              cache_read_tokens: result.usage.cacheReadTokens,
+              cache_write_tokens: result.usage.cacheWriteTokens,
+            }));
+
+            let note = "";
+            if (result.stopReason === "refusal") {
+              note = REFUSAL_MESSAGE;
+            } else if (result.stopReason === "max_tokens") {
+              note = fullText.trim() ? TRUNCATED_NOTE : REFUSAL_MESSAGE;
+            }
+            if (note) {
+              const text = fullText.trim() ? `\n\n${note}` : note;
+              fullText += text;
+              send({ type: "delta", text });
+            }
           }
 
           if (fullText.trim()) {
@@ -160,8 +165,8 @@ Deno.serve(async (req) => {
           }
           send({ type: "done" });
         } catch (error) {
-          console.error("claude stream failed", error);
-          send({ type: "error", message: friendlyAnthropicError(error).message });
+          console.error("llm stream failed", error);
+          send({ type: "error", message: friendlyLlmError(error).message });
         } finally {
           controller.close();
         }

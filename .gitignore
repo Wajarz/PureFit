@@ -51,3 +51,6 @@ app.*.map.json
 # Sisa lokal detektor makanan lama (kodenya sudah dihapus dari git): dataset unduhan,
 # hasil training, dan lingkungan Python. Boleh dihapus dari disk.
 ml/food_detector/
+
+# Hasil uji AI Coach (dibuat ulang dengan run_eval.ts)
+supabase/functions/ai-coach/eval/results/

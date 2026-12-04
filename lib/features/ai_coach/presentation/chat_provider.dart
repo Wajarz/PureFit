@@ -112,7 +112,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
     final repository = _repository;
     if (repository == null) {
-      _answerOffline(clipped);
+      _answerOffline(clipped, reason: 'Mode Demo, belum terhubung ke server AI.');
       return;
     }
 
@@ -142,7 +142,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
     } on AiCoachException catch (error) {
       if (!mounted) return;
       if (!received && error.canUseOffline) {
-        _answerOffline(clipped);
+        _answerOffline(clipped, reason: error.message);
         return;
       }
       _updateReply((m) => m.copyWith(
@@ -152,7 +152,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
     } catch (_) {
       if (!mounted) return;
       if (!received) {
-        _answerOffline(clipped);
+        _answerOffline(clipped, reason: 'Server AI tidak bisa dihubungi.');
         return;
       }
       _updateReply((m) => m.copyWith(status: ChatStatus.error));
@@ -161,7 +161,9 @@ class ChatNotifier extends StateNotifier<ChatState> {
     }
   }
 
-  void _answerOffline(String text) {
+  /// Jawaban berbasis aturan di HP (bukan AI). Selalu ditandai isOffline
+  /// beserta alasannya supaya pengguna tahu bedanya.
+  void _answerOffline(String text, {required String reason}) {
     final profile = _ref.read(userProfileProvider);
     final tracking = _ref.read(trackingProvider);
     final weight = _ref.read(weightProvider).currentWeight ?? profile.currentWeightKg;
@@ -171,7 +173,12 @@ class ChatNotifier extends StateNotifier<ChatState> {
       tracking: tracking,
       currentWeight: weight,
     );
-    _updateReply((m) => m.copyWith(content: answer, status: ChatStatus.done, isOffline: true));
+    _updateReply((m) => m.copyWith(
+          content: answer,
+          status: ChatStatus.done,
+          isOffline: true,
+          offlineReason: reason,
+        ));
     state = state.copyWith(isSending: false);
   }
 

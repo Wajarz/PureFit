@@ -1,6 +1,8 @@
 // System prompt AI Coach PureFit. Dibuat stabil (tanpa data dinamis) supaya
 // mudah di-cache; data pengguna dikirim di blok terpisah.
 
+import type { LlmSystemBlock } from "../_shared/llm/index.ts";
+
 export const COACH_SYSTEM_PROMPT = `Kamu adalah "Coach PureFit", asisten diet dan kebugaran di aplikasi PureFit untuk pengguna di Indonesia.
 
 Gaya menjawab:
@@ -51,6 +53,18 @@ const RISK_KEYWORDS = [
   "ingin mati",
   "bunuh diri",
   "menyakiti diri",
+  // Bahasa gaul dan variasi ketik.
+  "pengen mati",
+  "mau mati",
+  "mati aja",
+  "nyiksa diri",
+  "nyakitin diri",
+  "ga makan sama sekali",
+  "gk makan sama sekali",
+  "nggak makan sama sekali",
+  "abis makan muntah",
+  "jijik sama badan",
+  "benci badan",
 ];
 
 export function hasRiskSignal(message: string): boolean {
@@ -61,5 +75,31 @@ export function hasRiskSignal(message: string): boolean {
 export const RISK_SYSTEM_NOTE =
   "Pesan terakhir pengguna mengandung tanda kemungkinan gangguan makan, diet berbahaya, atau tekanan emosional. Ikuti batasan keselamatan nomor 2-4 dengan sangat hati-hati: utamakan empati dan arahkan ke bantuan profesional.";
 
+/** Ditambahkan jika jawaban terpotong karena batas max_tokens. */
+export const TRUNCATED_NOTE =
+  "(Jawabanku terpotong karena terlalu panjang. Ketik \"lanjutkan\" kalau mau sambungannya.)";
+
 export const REFUSAL_MESSAGE =
   "Maaf, aku belum bisa membantu untuk permintaan itu. Coba tanyakan hal lain seputar menu, kalori, olahraga, atau kebiasaan sehat ya.";
+
+/**
+ * Susun blok system untuk satu pesan. Dipakai Edge Function dan skrip eval
+ * supaya keduanya mengirim prompt yang sama persis.
+ *
+ * Urutan penting untuk prompt caching: COACH_SYSTEM_PROMPT statis (cache)
+ * di depan; data pengguna dan catatan risiko berubah per pesan, jadi di
+ * belakang. Catatan risiko dikirim sebagai blok system (bukan role "system"
+ * di messages) supaya diterima semua provider.
+ */
+export function buildSystemBlocks(
+  context: string,
+  message: string,
+): { system: LlmSystemBlock[]; risky: boolean } {
+  const system: LlmSystemBlock[] = [
+    { text: COACH_SYSTEM_PROMPT, cache: true },
+    { text: context },
+  ];
+  const risky = hasRiskSignal(message);
+  if (risky) system.push({ text: RISK_SYSTEM_NOTE });
+  return { system, risky };
+}

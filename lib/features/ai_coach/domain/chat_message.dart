@@ -10,6 +10,10 @@ class ChatMessage {
   /// true jika jawaban dibuat oleh mode offline (tanpa server AI).
   final bool isOffline;
 
+  /// Alasan jawaban offline (misalnya Mode Demo atau server tidak terjangkau),
+  /// ditampilkan kecil di bawah label "Mode offline".
+  final String? offlineReason;
+
   const ChatMessage({
     required this.id,
     required this.role,
@@ -17,13 +21,19 @@ class ChatMessage {
     required this.createdAt,
     this.status = ChatStatus.done,
     this.isOffline = false,
+    this.offlineReason,
   });
 
   bool get isUser => role == 'user';
   bool get isStreaming => status == ChatStatus.streaming;
   bool get isError => status == ChatStatus.error;
 
-  ChatMessage copyWith({String? content, ChatStatus? status, bool? isOffline}) {
+  ChatMessage copyWith({
+    String? content,
+    ChatStatus? status,
+    bool? isOffline,
+    String? offlineReason,
+  }) {
     return ChatMessage(
       id: id,
       role: role,
@@ -31,6 +41,7 @@ class ChatMessage {
       createdAt: createdAt,
       status: status ?? this.status,
       isOffline: isOffline ?? this.isOffline,
+      offlineReason: offlineReason ?? this.offlineReason,
     );
   }
 }

@@ -326,29 +326,66 @@ class _ChatBubble extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             content,
-            if (message.isOffline || message.isError) ...[
+            if (message.isOffline) ...[
+              const SizedBox(height: 8),
+              _OfflineLabel(reason: message.offlineReason),
+            ] else if (message.isError) ...[
               const SizedBox(height: 6),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    message.isError ? Icons.error_outline_rounded : Icons.wifi_off_rounded,
-                    size: 13,
-                    color: message.isError ? scheme.error : scheme.onSurfaceVariant,
-                  ),
+                  Icon(Icons.error_outline_rounded, size: 13, color: scheme.error),
                   const SizedBox(width: 4),
-                  Text(
-                    message.isError ? 'Gagal' : 'Jawaban offline sederhana',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: message.isError ? scheme.error : scheme.onSurfaceVariant,
-                    ),
-                  ),
+                  Text('Gagal', style: TextStyle(fontSize: 11, color: scheme.error)),
                 ],
               ),
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Label jelas untuk jawaban dari bot offline (aturan di HP, bukan AI).
+class _OfflineLabel extends StatelessWidget {
+  final String? reason;
+
+  const _OfflineLabel({this.reason});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = context.palette.burn;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.wifi_off_rounded, size: 13, color: color),
+              const SizedBox(width: 5),
+              Text(
+                'Mode offline · bukan jawaban AI',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
+              ),
+            ],
+          ),
+          if (reason != null && reason!.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              reason!,
+              style: TextStyle(fontSize: 10.5, height: 1.3, color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ],
       ),
     );
   }

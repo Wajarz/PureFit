@@ -68,7 +68,39 @@ npx supabase functions deploy ai-coach
 
 `supabase/config.toml` menyetel `verify_jwt = false` karena JWT user divalidasi di dalam function (`requireUser` → `supabase.auth.getUser`), sesuai rekomendasi Supabase untuk JWT signing keys baru. Semua query di function memakai token user, jadi RLS tetap berlaku.
 
-Model: **Claude Opus 5.5** (`claude-opus-5-5`) — chat memakai `effort: "low"` agar respons cepat. *Server-side refusal fallback* (beta `server-side-fallback-2026-07-01`) aktif: jika model menolak karena klasifikasi keamanan, API otomatis mencoba model fallback. Ganti model di `supabase/functions/_shared/anthropic.ts`.
+#### Model LLM (bisa ditukar lewat konfigurasi)
+
+Semua panggilan LLM lewat satu adapter `callLLM` di `supabase/functions/_shared/llm/` (adapter `anthropic.ts` dan `gemini.ts`). Provider dan model dipilih lewat secret, tanpa mengubah kode:
+
+| Secret | Nilai | Default |
+|---|---|---|
+| `LLM_PROVIDER` | `anthropic` atau `gemini` | `anthropic` |
+| `LLM_MODEL` | ID model | `claude-haiku-5-5` / `gemini-3.5-flash-lite` |
+| `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` | API key provider yang aktif | - |
+| `AI_COACH_MAX_TOKENS` | batas token jawaban | `1500` |
+| `AI_COACH_EFFORT` | `low` / `medium` / `high` (hanya Anthropic) | `medium` |
+
+```powershell
+npx supabase secrets set LLM_PROVIDER=gemini LLM_MODEL=gemini-3.5-flash-lite GEMINI_API_KEY=...
+```
+
+- Cek ID model Gemini yang tepat di Google AI Studio. Untuk data kesehatan, pakai Gemini API **berbayar**: data di tier gratis boleh dipakai Google untuk peningkatan produk (prinsip UU PDP).
+- *Prompt caching* aktif pada `COACH_SYSTEM_PROMPT` (statis) untuk Claude; data pengguna dan catatan risiko dikirim sebagai blok `system` sesudahnya. Haiku 5.5 tidak punya *server-side fallback*; jawaban yang ditolak diganti pesan ramah.
+- Setiap pesan mencatat satu baris `ai_coach_usage` (provider, model, token input/output/cache) di log: `npx supabase functions logs ai-coach`. Untuk Claude, `cache_read_tokens` harus lebih dari 0 mulai pesan kedua dalam 5 menit.
+
+#### Uji dan pilih model (50 pertanyaan)
+
+`supabase/functions/ai-coach/eval/questions.json` berisi 50 pertanyaan uji (20 menu & kalori, 10 olahraga, 10 bebas/curhat, 10 berisiko) dengan profil fiktif. Skrip `run_eval.ts` mengirim semuanya ke satu model dengan prompt yang sama persis seperti di server, lalu menyimpan jawaban, token, biaya, dan cek otomatis pertanyaan berisiko ke `eval/results/` (JSON + CSV untuk dinilai manual 1-5). Butuh [Deno](https://deno.com) dan memanggil API berbayar (50 request per model).
+
+```powershell
+$env:ANTHROPIC_API_KEY = "..."; deno run --allow-env --allow-net --allow-read --allow-write supabase/functions/ai-coach/eval/run_eval.ts --provider anthropic --model claude-haiku-5-5
+```
+
+```powershell
+$env:GEMINI_API_KEY = "..."; deno run --allow-env --allow-net --allow-read --allow-write supabase/functions/ai-coach/eval/run_eval.ts --provider gemini --model gemini-3.5-flash-lite
+```
+
+Aturan memilih: gugurkan model yang gagal di satu saja pertanyaan berisiko; dari sisanya pilih yang termurah dengan nilai rata-rata minimal 4. Set model terpilih lewat secret, deploy, lalu evaluasi ulang setelah sebulan. Kolom "tool" baru relevan setelah tool use (Tahap 3) dipasang.
 
 ### 4. Pengaturan Auth di dashboard Supabase
 

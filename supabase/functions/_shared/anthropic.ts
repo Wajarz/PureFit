@@ -3,14 +3,33 @@ import { HttpError } from "./http.ts";
 
 export { Anthropic };
 
-/** Model Claude yang dipakai untuk chat AI Coach (teks saja; foto makanan dikenali di perangkat). */
-export const CLAUDE_MODEL = "claude-opus-5-5";
+/**
+ * Model Claude default untuk chat AI Coach (teks saja; foto makanan dikenali
+ * di perangkat). Provider/model aktif bisa ditukar lewat secret LLM_PROVIDER
+ * dan LLM_MODEL (lihat _shared/llm/config.ts).
+ * Haiku dipilih karena murah dan cukup untuk menjelaskan hasil hitungan
+ * dengan bahasa yang enak dibaca. Angka gizi tetap dihitung kode, bukan LLM.
+ */
+export const CLAUDE_MODEL = "claude-haiku-5-5";
 
 /**
- * Beta server-side fallback: jika model menolak (refusal) karena klasifikasi
- * keamanan, API otomatis mencoba ulang di model fallback yang direkomendasikan.
+ * Model untuk fitur premium yang berat (misalnya analisis progres bulanan).
+ * Belum dipakai oleh chat biasa.
+ */
+export const CLAUDE_MODEL_PREMIUM = "claude-opus-5-5";
+
+/**
+ * Beta server-side fallback untuk model premium: jika model menolak (refusal)
+ * karena klasifikasi keamanan, API otomatis mencoba ulang di model fallback.
+ * Haiku 5.5 TIDAK punya fallback di server, jadi jangan kirim `fallbacks`
+ * pada request Haiku (daftar model fallback akan ditolak dengan 400).
  */
 export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+
+/** True jika API key Anthropic sudah diset. */
+export function hasAnthropicKey(): boolean {
+  return Boolean(Deno.env.get("ANTHROPIC_API_KEY"));
+}
 
 export function createAnthropic(): Anthropic {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
