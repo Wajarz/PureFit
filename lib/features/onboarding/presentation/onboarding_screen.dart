@@ -1137,13 +1137,9 @@ class _SummaryStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final macros = profile.macroTargets;
-    final rawTarget = profile.goalType == 'weight_loss'
-        ? profile.tdee - 500
-        : profile.goalType == 'weight_gain'
-            ? profile.tdee + 500
-            : profile.tdee;
-    final clamped = rawTarget < profile.minimumCalories;
+    final needs = profile.needs;
+    final macros = needs.macros;
+    final clamped = needs.clampedToMinimum;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

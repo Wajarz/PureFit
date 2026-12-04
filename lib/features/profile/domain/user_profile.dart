@@ -1,4 +1,5 @@
 import 'package:purefit/core/utils/calorie_calculator.dart';
+import 'package:purefit/features/ai_coach/engine/nutrition_needs.dart';
 
 /// Profil pengguna yang dipakai untuk menghitung BMR, TDEE, target kalori,
 /// dan konteks AI Coach.
@@ -89,15 +90,23 @@ class UserProfile {
 
   double get tdee => CalorieCalculator.calculateTDEE(bmr, activityLevel);
 
-  int get minimumCalories => gender == 'male' ? 1500 : 1200;
+  /// Kebutuhan kalori & makro dari mesin hitung (satu sumber kebenaran).
+  NutritionNeeds get needs => NutritionNeeds.calculate(
+        weightKg: currentWeightKg,
+        heightCm: heightCm,
+        age: age,
+        gender: gender,
+        activityLevel: activityLevel,
+        goalType: goalType,
+        targetWeightKg: targetWeightKg,
+        targetWeeks: targetWeeks,
+      );
 
-  int get dailyCalorieTarget {
-    final target = CalorieCalculator.calculateDailyTarget(tdee, goalType);
-    return target < minimumCalories ? minimumCalories : target;
-  }
+  int get minimumCalories => NutritionNeeds.minimumFor(gender);
 
-  Map<String, int> get macroTargets =>
-      CalorieCalculator.calculateMacros(dailyCalorieTarget);
+  int get dailyCalorieTarget => needs.targetCalories;
+
+  Map<String, int> get macroTargets => needs.macros;
 
   /// Perubahan berat yang diminta per minggu (kg, nilai absolut).
   double get requestedWeeklyChange {

@@ -73,17 +73,30 @@ function cleanList(values: string[] | null | undefined): string {
   return list.length ? list.join(", ") : "-";
 }
 
-/** Target kalori dengan rumus yang sama seperti di aplikasi. */
+/**
+ * Defisit/surplus harian sesuai laju yang diminta (kg/minggu × 7700 / 7),
+ * dibatasi 300–500 kkal; 500 jika target waktu tidak jelas. Identik dengan
+ * NutritionNeeds.adjustmentFor di aplikasi (nutrition_needs.dart).
+ */
+function adjustmentFor(profile: ProfileRow): number {
+  if (profile.goal_type !== "weight_loss" && profile.goal_type !== "weight_gain") return 0;
+  const diff = Math.abs((profile.weight_kg ?? 0) - (profile.target_weight_kg ?? profile.weight_kg ?? 0));
+  const weeks = profile.target_weeks ?? 0;
+  if (weeks <= 0 || diff <= 0) return 500;
+  return Math.min(500, Math.max(300, Math.round((diff / weeks) * 7700 / 7)));
+}
+
+/** Target kalori dengan rumus yang sama seperti di aplikasi (NutritionNeeds). */
 export function dailyTarget(profile: ProfileRow): number | null {
   const { weight_kg: w, height_cm: h, age, gender } = profile;
   if (!w || !h || !age || !gender) return null;
   const bmr = 10 * w + 6.25 * h - 5 * age + (gender === "male" ? 5 : -161);
   const tdee = bmr * (ACTIVITY[profile.activity_level ?? ""]?.factor ?? 1.2);
   let target = tdee;
-  if (profile.goal_type === "weight_loss") target -= 500;
-  if (profile.goal_type === "weight_gain") target += 500;
+  if (profile.goal_type === "weight_loss") target -= adjustmentFor(profile);
+  if (profile.goal_type === "weight_gain") target += adjustmentFor(profile);
   const minimum = gender === "male" ? 1500 : 1200;
-  return Math.round(Math.max(target, minimum));
+  return Math.max(Math.round(target), minimum);
 }
 
 function localDayKey(date: Date, offsetMinutes: number): string {

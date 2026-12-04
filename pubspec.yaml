@@ -83,6 +83,7 @@ flutter:
     - assets/fonts/OFL-Gelasio.txt
     - assets/images/CREDITS.txt
     - assets/images/food/
+    - assets/data/coach_faq.json
 
   fonts:
     - family: Rubik

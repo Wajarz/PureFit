@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/supabase/supabase_provider.dart';
+import 'package:purefit/features/ai_coach/engine/nutrition_needs.dart';
 import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/calorie_tracker/data/food_log_repository.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
@@ -104,13 +105,7 @@ class TrackingState {
     return {'protein': protein, 'carbs': carbs, 'fat': fat};
   }
 
-  Map<String, int> get macroTargets {
-    return {
-      'protein': (targetCalories * 0.30 / 4).round(),
-      'carbs': (targetCalories * 0.40 / 4).round(),
-      'fat': (targetCalories * 0.30 / 9).round(),
-    };
-  }
+  Map<String, int> get macroTargets => NutritionNeeds.macrosFor(targetCalories);
 
   double get rawCalorieProgress {
     if (targetCalories <= 0) return 0;
