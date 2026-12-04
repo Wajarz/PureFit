@@ -1,7 +1,7 @@
 """Aturan aplikasi pemindai, versi Python (SAMA dengan Dart):
 
     lib/features/food_scanner/domain/scan_postprocess.dart  -> postprocess()
-    lib/features/food_scanner/domain/scan_result.dart       -> estimate_portion(), build_result()
+    lib/features/food_scanner/domain/scan_result.dart       -> build_result()
 
 Dipakai evaluate.py supaya angka evaluasi = apa yang tampil di aplikasi. Kesamaan dengan Dart
 diuji lewat fixture (make_fixture.py -> test/fixtures/food_scanner/rules.json).
@@ -16,7 +16,6 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 FOOD_DB = ROOT.parents[1] / "lib" / "features" / "food_database" / "data" / "indonesian_food_data.dart"
-MIN_PORTION, MAX_PORTION = 0.35, 3.0
 
 
 @dataclass
@@ -50,8 +49,7 @@ class Item:
     det: Detection
     food_id: str
     grams: float
-    factor: float
-    from_container: bool
+    pieces: int  # jumlah potong yang digabung (1 jika tidak digabung)
     confident: bool
     alternatives: list[str] = field(default_factory=list)
 
@@ -144,17 +142,6 @@ def merge_detections(parts: list[Detection]) -> Detection:
                      np.logical_or.reduce([p.mask for p in parts]))
 
 
-def estimate_portion(food: Detection, ref_ratio: float, serving: float, containers: list[Detection]):
-    """-> (gram, kelipatan porsi, pakai wadah?)"""
-    container = container_for(food, containers)
-    if container is None or ref_ratio <= 0:
-        return serving, 1.0, False
-    ratio = food.pixels / container.pixels
-    factor = float(np.clip(ratio / ref_ratio, MIN_PORTION, MAX_PORTION))
-    grams = round(serving * factor / 5) * 5.0
-    return max(grams, 5.0), factor, True
-
-
 def build_result(dets: list[Detection], classes: list[dict], foods: dict[str, dict], threshold: float) -> list[Item]:
     containers = [d for d in dets if classes[d.cls]["kind"] != "food"]
     groups: list[list[Detection]] = []
@@ -162,9 +149,6 @@ def build_result(dets: list[Detection], classes: list[dict], foods: dict[str, di
     for d in dets:
         c = classes[d.cls]
         if c["kind"] != "food":
-            continue
-        if not c.get("merge_pieces"):
-            groups.append([d])
             continue
         cont = container_for(d, containers)
         key = (d.cls, -1 if cont is None else next(i for i, x in enumerate(containers) if x is cont))
@@ -179,7 +163,8 @@ def build_result(dets: list[Detection], classes: list[dict], foods: dict[str, di
         c = classes[d.cls]
         if c["food_id"] not in foods:
             continue
-        grams, factor, used = estimate_portion(d, c.get("ref_ratio", 0.0), foods[c["food_id"]]["serving"], containers)
+        # hidangan: 1 porsi standar; per potong: jumlah potong x porsi standar
+        grams = foods[c["food_id"]]["serving"] * (1 if c.get("merge_pieces") else len(g))
         alts = [classes[a]["food_id"] for a, _ in d.alternatives if a != d.cls and classes[a]["food_id"] in foods]
-        items.append(Item(d, c["food_id"], grams, factor, used, d.score >= threshold, alts))
+        items.append(Item(d, c["food_id"], grams, len(g), d.score >= threshold, alts))
     return items

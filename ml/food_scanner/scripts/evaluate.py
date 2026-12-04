@@ -214,7 +214,7 @@ def lefood(scanner: Scanner):
         res[target].append({
             "top_correct": top is not None and top.food_id == want,
             "found": hit is not None,
-            "grams": hit.grams if hit else None, "from_container": bool(hit and hit.from_container),
+            "grams": hit.grams if hit else None, "pieces": hit.pieces if hit else None,
             "real": real, "serving": serving,
         })
     out = {}
@@ -226,7 +226,7 @@ def lefood(scanner: Scanner):
         out[name] = {
             "photos": len(v), "top_correct": round(sum(x["top_correct"] for x in v) / len(v), 3),
             "found": round(len(found) / len(v), 3),
-            "from_plate": round(sum(x["from_container"] for x in found) / len(found), 3) if found else None,
+            "median_pieces": float(np.median([x["pieces"] for x in found])) if found else None,
             "median_real_g": float(np.median([x["real"] for x in v])),
             "median_estimate_g": float(np.median([x["grams"] for x in found])) if found else None,
             "mdape_estimate": round(float(np.median(err)), 3) if err else None,
@@ -255,7 +255,7 @@ def overlay(scanner: Scanner, path: Path, out: Path) -> dict:
         food = scanner.foods[it.food_id]
         kcal = round(it.grams * food["kcal"] / 100)
         summary.append({"food": food["name"], "grams": it.grams, "kcal": kcal, "score": round(it.det.score, 3),
-                        "confident": it.confident, "from_plate": it.from_container,
+                        "confident": it.confident, "pieces": it.pieces,
                         "alternatives": [scanner.foods[a]["name"] for a in it.alternatives]})
     img = cv2.addWeighted(layer, 0.4, img, 0.6, 0)
     for k, it in enumerate(items):

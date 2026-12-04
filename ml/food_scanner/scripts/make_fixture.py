@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import scan_rules as sr  # noqa: E402
 
 CLASSES = [
-    {"index": 0, "label": "Nasi putih", "food_id": "nasi_putih", "kind": "food", "ref_ratio": 0.22},
+    {"index": 0, "label": "Nasi putih", "food_id": "nasi_putih", "kind": "food", "ref_ratio": 0.22, "merge_pieces": True},
     {"index": 1, "label": "Ayam goreng", "food_id": "ayam_goreng", "kind": "food", "ref_ratio": 0.12},
     {"index": 2, "label": "Tempe goreng", "food_id": "tempe_goreng", "kind": "food", "ref_ratio": 0.05},
     {"index": 3, "label": "Piring", "food_id": "", "kind": "plate"},
@@ -44,6 +44,9 @@ def main() -> None:
     masks[5] = np.where((xx >= 2) & (xx <= 3) & (yy == 5), 4, -4)
     masks[6] = np.where((xx >= 5) & (xx <= 6) & (yy == 1), 4, -4)
     masks[7] = np.where((xx == 0) & (yy == 7), 4, -4)
+    # q9, q10: dua potong tempe di piring (digabung: 2 potong); nasi (hidangan) selalu 1 porsi
+    masks[9] = np.where((xx >= 5) & (xx <= 6) & (yy == 6), 4, -4)
+    masks[10] = np.where((xx == 1) & (yy == 6), 4, -4)
     # q8: nasi kecil di dalam nasi q1 (IoU 0,44 tapi 100% di dalam) -> duplikat
     masks[8] = np.where((xx >= 2) & (xx <= 3) & (yy >= 2) & (yy <= 3), 4, -4)
     logits[0, 3] = 2.5
@@ -53,6 +56,7 @@ def main() -> None:
     logits[4, 2] = 0.1
     logits[5, 5], logits[6, 5], logits[7, 5] = 1.5, 0.8, 0.0
     logits[8, 0] = 0.5
+    logits[9, 2], logits[10, 2] = 1.2, 0.7
     kinds = [c["kind"] for c in CLASSES]
     dets = sr.postprocess(logits, boxes, masks, kinds, min_score=0.3, container_score=0.4)
     foods = sr.load_foods()
@@ -69,14 +73,14 @@ def main() -> None:
         "masks": masks.flatten().round(6).tolist(),
         "detections": [{"query": d.query, "class": d.cls, "score": round(d.score, 9), "pixels": d.pixels,
                         "alternatives": [a for a, _ in d.alternatives]} for d in dets],
-        "items": [{"food_id": i.food_id, "grams": i.grams, "from_container": i.from_container,
+        "items": [{"food_id": i.food_id, "grams": i.grams, "pieces": i.pieces,
                    "confident": i.confident, "pixels": i.det.pixels} for i in items],
     }
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(fixture), encoding="utf-8")
     print(f"{len(dets)} deteksi, {len(items)} item ->", out)
     for i in items:
-        print(" ", i.food_id, i.grams, i.from_container, i.confident)
+        print(" ", i.food_id, i.grams, i.pieces, i.confident)
 
 
 if __name__ == "__main__":

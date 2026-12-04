@@ -18,12 +18,12 @@ dan tidak ada API berbayar.
 2. Tiap query model → kelas terbaik. Makanan tampil jika skor ≥ `min_score` (0,3); piring/mangkuk
    jika ≥ `container_score` (0,4). Mask < 0,2% foto dibuang, duplikat (kelas sama: IoU mask > 0,5,
    atau outline yang lebih kecil ≥ 80% di dalam yang lebih besar) dibuang.
-3. **Gram dari ukuran di piring**: `gram = porsi_standar × clamp((piksel makanan / piksel piring) / ref_ratio, 0,35, 3)`,
-   dibulatkan 5 g. `ref_ratio` = median rasio itu di data latih (dianggap "1 porsi standar").
-   Tanpa piring/mangkuk → porsi standar (ditandai "porsi standar").
-   Makanan yang porsi standarnya bukan satu potong (`merge_pieces`: bakso "1 mangkuk", sate "10 tusuk",
-   siomay "1 porsi", ...) digabung dulu: semua potongan di wadah yang sama (atau semua tanpa wadah) =
-   satu item, dan `ref_ratio`-nya diukur dari gabungan itu. Tahu, tempe, telur, ayam tetap per potong.
+3. **Gram dari porsi standar, bukan luas piring**: potongan makanan yang sama di wadah yang sama
+   (atau semua tanpa wadah) digabung jadi satu item (`pieces` = jumlahnya).
+   Makanan per potong (porsi standar "1 butir", "1 potong", "1/2 buah": telur, tempe, ayam, ...):
+   `gram = pieces × porsi_standar`. Hidangan (`merge_pieces`: bakso "1 mangkuk", sate "10 tusuk",
+   nasi "1 porsi", ...): selalu 1 porsi standar. Di item ada tombol cepat (½/1/1½/2× untuk
+   hidangan, 1-4 potong untuk per potong) di samping slider. `ref_ratio` di file label tidak dipakai lagi.
 4. Skor < `threshold` → tetap tampil sebagai tebakan terbaik bertanda "perkiraan", tetapi **tidak
    dihitung** sampai dicentang (atau diubah) pengguna; ketuk untuk memilih tebakan lain (maks. 4) atau
    menggeser porsi. Tidak ada pencarian/"tambah makanan sendiri"
@@ -123,8 +123,8 @@ CPU 148 ms vs 281 ms. Jalan di ONNX Runtime 1.28 (versi aplikasi).
   Lemah (recall < 0,3): kerupuk, gado-gado, lalapan, opor ayam, udang, buncis, gudeg, nasi padang,
   mi ayam, alpukat, tempe orek, telur balado — data latih sedikit atau bentuknya mirip makanan lain.
 
-**Gram vs berat asli (LeFood, foto ditimbang):** perkiraan dari ukuran di piring **belum lebih baik**
-dari porsi standar. Nasi putih (78 foto): median 95 g vs asli 146 g, galat median 33% (porsi standar
+**Gram vs berat asli (LeFood, foto ditimbang):** taksiran dari luas piring (aturan lama, kini dibuang)
+**tidak lebih baik** dari porsi standar. Nasi putih (78 foto): median 95 g vs asli 146 g, galat median 33% (porsi standar
 150 g: 14%). Telur ceplok 58% vs 8%, tempe goreng 113% vs 32%; hanya perkedel (38% vs 56%) dan tahu
 goreng sedikit lebih baik. LeFood memakai piring/ompreng besar, sedangkan `ref_ratio` dihitung dari
 foto restoran — rasio makanan/piring tidak sebanding antar jenis wadah. Rendang, telur balado, opor

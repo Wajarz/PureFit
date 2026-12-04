@@ -11,13 +11,9 @@ class ScannerClass {
   /// 'food', 'plate', atau 'bowl'.
   final String kind;
 
-  /// Rasio luas makanan ÷ luas piring/mangkuk untuk SATU porsi standar
-  /// database (median dari data training). 0 = tidak diketahui.
-  final double refRatio;
-
-  /// true jika porsi standar bukan satu potong (bakso 1 mangkuk, sate
-  /// 10 tusuk): semua potongan makanan ini di wadah yang sama dihitung satu
-  /// item, dan [refRatio] diukur dari gabungan potongan itu.
+  /// true jika porsi standar adalah satu hidangan, bukan satu potong (bakso
+  /// 1 mangkuk, sate 10 tusuk): beratnya selalu 1 porsi standar. false =
+  /// makanan per potong: berat = jumlah potong yang terlihat × porsi standar.
   final bool mergePieces;
 
   const ScannerClass({
@@ -25,7 +21,6 @@ class ScannerClass {
     required this.label,
     required this.foodId,
     required this.kind,
-    this.refRatio = 0,
     this.mergePieces = false,
   });
 
@@ -88,7 +83,6 @@ class ScannerSpec {
           label: c['label'] as String,
           foodId: (c['food_id'] as String?) ?? '',
           kind: (c['kind'] as String?) ?? 'food',
-          refRatio: ((c['ref_ratio'] as num?) ?? 0).toDouble(),
           mergePieces: (c['merge_pieces'] as bool?) ?? false,
         ),
     ]..sort((a, b) => a.index.compareTo(b.index));

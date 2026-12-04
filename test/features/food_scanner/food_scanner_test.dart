@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/features/food_database/data/indonesian_food_data.dart';
 import 'package:purefit/features/food_scanner/data/food_scanner.dart';
 import 'package:purefit/features/food_scanner/data/scan_image.dart';
@@ -32,9 +33,10 @@ ScannerSpec _spec({double threshold = 0.5, double minScore = 0.3}) => ScannerSpe
   'min_score': minScore,
   'container_score': 0.4,
   'classes': [
-    {'index': 0, 'label': 'Nasi putih', 'food_id': 'nasi_putih', 'kind': 'food', 'ref_ratio': 0.25},
-    {'index': 1, 'label': 'Nasi goreng', 'food_id': 'nasi_goreng', 'kind': 'food', 'ref_ratio': 0.5},
+    {'index': 0, 'label': 'Nasi putih', 'food_id': 'nasi_putih', 'kind': 'food', 'merge_pieces': true},
+    {'index': 1, 'label': 'Nasi goreng', 'food_id': 'nasi_goreng', 'kind': 'food', 'merge_pieces': true},
     {'index': 2, 'label': 'Piring', 'food_id': '', 'kind': 'plate'},
+    {'index': 3, 'label': 'Tempe goreng', 'food_id': 'tempe_goreng', 'kind': 'food'},
   ],
 });
 
@@ -58,13 +60,36 @@ double _logit(double p) => p <= 0 ? -20 : (p >= 1 ? 20 : math.log(p / (1 - p)));
 const _plateMask = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
 const _riceMask = [0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0];
 
+ScanDetection _det(int classIndex, List<int> mask) => ScanDetection(
+  query: 0,
+  classIndex: classIndex,
+  score: 0.9,
+  alternatives: const [],
+  x0: 0,
+  y0: 0,
+  x1: 1,
+  y1: 1,
+  mask: Uint8List.fromList(mask),
+  maskSize: _ms,
+  maskPixels: mask.where((v) => v == 1).length,
+);
+
+// Dua kotak 1 piksel yang terpisah, di dalam piring.
+const _leftMask = [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+const _rightMask = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+// Dua piring berdampingan (kiri/kanan) dengan satu potong di tiap piring.
+const _plateLeft = [1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0];
+const _plateRight = [0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1];
+const _bitLeft = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+const _bitRight = [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
 void main() {
   final foods = {for (final f in indonesianFoods) f.id: f};
 
   group('ScannerSpec', () {
     test('membaca spesifikasi dan menolak indeks kelas tidak berurutan', () {
       final spec = _spec();
-      expect(spec.classes.length, 3);
+      expect(spec.classes.length, 4);
       expect(spec.classes[2].isContainer, isTrue);
       expect(spec.mean, [0.485, 0.456, 0.406]);
       expect(
@@ -144,7 +169,7 @@ void main() {
   });
 
   group('porsi & hasil', () {
-    test('berat dari rasio luas makanan terhadap piring', () {
+    test('hidangan (nasi putih) di piring: selalu 1 porsi standar, berapa pun luasnya', () {
       final (l, b, m) = _outputs([
         ([0.9, 0.0, 0.0], [0.5, 0.5, 0.5, 0.5], _riceMask),
         ([0.0, 0.0, 0.9], [0.5, 0.5, 1.0, 1.0], _plateMask),
@@ -152,18 +177,69 @@ void main() {
       ]);
       final spec = _spec();
       final result = buildScanResult(postprocessScan(logits: l, boxes: b, masks: m, spec: spec), spec, foods);
-      expect(result.items.length, 1);
       final item = result.items.single;
-      // nasi = 4/16 piring = 0,25 = refRatio -> tepat 1 porsi standar (150 g)
-      expect(item.estimate.fromContainer, isTrue);
       expect(item.grams, 150);
+      expect(item.pieces, 1);
       expect(item.confident, isTrue);
       expect(result.total.calories, closeTo(foods['nasi_putih']!.nutritionFor(150).calories, 1e-6));
 
-      // Ganti ke nasi goreng: refRatio 0,5 -> 0,5 porsi standar (250 g) = 125 g
-      final swapped = swapFood(item, foods['nasi_goreng']!, spec, result.containers);
-      expect(swapped.food.id, 'nasi_goreng');
-      expect(swapped.grams, 125);
+      // Nasi sangat kecil di piring besar: tetap 1 porsi.
+      final tiny = buildScanResult([_det(2, _plateMask), _det(0, _leftMask)], spec, foods).items.single;
+      expect(tiny.grams, 150);
+    });
+
+    test('3 potong tempe di satu piring -> satu item, 3 × porsi', () {
+      final spec = _spec();
+      final tempe = [
+        _det(3, [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+        _det(3, _leftMask),
+        _det(3, _rightMask),
+      ];
+      final result = buildScanResult([_det(2, _plateMask), ...tempe], spec, foods);
+      final item = result.items.single;
+      expect(item.pieces, 3);
+      expect(item.mergePieces, isFalse);
+      expect(item.grams, 120); // 3 × 40 g
+    });
+
+    test('tempe di dua piring berbeda -> dua item', () {
+      final spec = _spec();
+      final result = buildScanResult(
+        [_det(2, _plateLeft), _det(2, _plateRight), _det(3, _bitLeft), _det(3, _bitRight)],
+        spec,
+        foods,
+      );
+      expect(result.items.length, 2);
+      expect(result.items.map((i) => i.pieces), [1, 1]);
+    });
+
+    test('ganti makanan: potong -> hidangan = 1 porsi; hidangan -> potong = porsi × jumlah', () {
+      final spec = _spec();
+      final tempe = buildScanResult(
+        [
+          _det(2, _plateMask),
+          _det(3, _leftMask),
+          _det(3, _rightMask),
+          _det(3, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+        ],
+        spec,
+        foods,
+      ).items.single;
+      expect(tempe.pieces, 3);
+      final rice = swapFood(tempe, foods['nasi_putih']!, spec);
+      expect(rice.grams, 150);
+      expect(rice.mergePieces, isTrue);
+
+      final nasi = buildScanResult(
+        [_det(2, _plateMask), _det(0, _leftMask), _det(0, _rightMask)],
+        spec,
+        foods,
+      ).items.single;
+      expect(nasi.pieces, 2);
+      expect(nasi.grams, 150);
+      final back = swapFood(nasi, foods['tempe_goreng']!, spec);
+      expect(back.grams, 80); // 2 × 40 g
+      expect(back.mergePieces, isFalse);
     });
 
     test('tanpa piring -> porsi standar; skor di bawah threshold -> bukan "yakin"', () {
@@ -178,31 +254,8 @@ void main() {
         spec,
         foods,
       ).items.single;
-      expect(item.estimate.fromContainer, isFalse);
       expect(item.grams, foods['nasi_putih']!.servingSize);
       expect(item.confident, isFalse);
-    });
-
-    test('kelipatan porsi dibatasi', () {
-      final rice = foods['nasi_putih']!;
-      ScanDetection det(List<int> mask) => ScanDetection(
-        query: 0,
-        classIndex: 0,
-        score: 0.9,
-        alternatives: const [],
-        x0: 0,
-        y0: 0,
-        x1: 1,
-        y1: 1,
-        mask: Uint8List.fromList(mask),
-        maskSize: _ms,
-        maskPixels: mask.where((v) => v == 1).length,
-      );
-      final plate = det(_plateMask);
-      final tiny = det([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-      final cls = _spec().classes[0];
-      final e = estimatePortion(food: tiny, cls: cls, item: rice, containers: [plate]);
-      expect(e.factor, minPortionFactor);
     });
   });
 
@@ -228,13 +281,14 @@ void main() {
       final e = expectedItems[i] as Map<String, dynamic>;
       expect(items[i].food.id, e['food_id']);
       expect(items[i].grams, (e['grams'] as num).toDouble());
-      expect(items[i].estimate.fromContainer, e['from_container']);
+      expect(items[i].pieces, e['pieces']);
       expect(items[i].confident, e['confident']);
       expect(items[i].detection.maskPixels, e['pixels']);
     }
-    // Fixture: dua butir bakso di piring -> satu item; tempe (porsi = 1 potong) tidak digabung.
+    // Fixture: potongan sejenis di piring yang sama jadi satu item (2 tempe = 2 potong, 80 g);
+    // bakso (hidangan) tetap 1 porsi walau 2 butir.
     expect(items.where((i) => i.food.id == 'bakso').length, 2);
-    expect(items.where((i) => i.food.id == 'tempe_goreng').length, 2);
+    expect(items.where((i) => i.food.id == 'tempe_goreng' && i.pieces == 2).length, 1);
   });
 
   test('pra-proses: normalisasi mean/std per kanal', () {
@@ -298,7 +352,7 @@ void main() {
     expect(find.text('Tidak ada makanan yang terdeteksi'), findsNothing);
   });
 
-  testWidgets('layar pindai: ganti tebakan memakai taksiran piring makanan baru', (tester) async {
+  testWidgets('layar pindai: ganti tebakan memakai porsi standar makanan baru', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -316,9 +370,6 @@ void main() {
       imageWidth: 8,
       imageHeight: 8,
     );
-    // Nasi putih 1 porsi (150 g); nasi goreng punya rasio acuan 2x -> setengah porsi 250 g.
-    final expected = swapFood(result.items.single, foods['nasi_goreng']!, spec, result.containers).grams;
-    expect(expected, 125);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [foodScannerProvider.overrideWithValue(_FakeScanner(spec, result))],
@@ -335,7 +386,40 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Terapkan'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('± 125 '), findsOneWidget);
+    expect(find.textContaining('± 250 '), findsOneWidget); // 1 porsi nasi goreng
+  });
+
+  testWidgets('layar pindai: tombol 2× menggandakan porsi hidangan', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final png = Uint8List.fromList(img.encodePng(img.Image(width: 8, height: 8)));
+    final spec = _spec();
+    final result = buildScanResult(
+      [_det(2, _plateMask), _det(0, _riceMask)],
+      spec,
+      foods,
+      imageWidth: 8,
+      imageHeight: 8,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [foodScannerProvider.overrideWithValue(_FakeScanner(spec, result))],
+        child: MaterialApp(
+          home: FoodScanScreen(mealType: 'makan_siang', initialImage: png),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byType(ListTile).first);
+    await tester.tap(find.byType(ListTile).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, '2×'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terapkan'));
+    await tester.pumpAndSettle();
+    final kcal = foods['nasi_putih']!.nutritionFor(300).calories;
+    expect(find.text('Simpan · ${formatThousands(kcal)} kkal'), findsOneWidget);
   });
 
   testWidgets('layar pindai: item perkiraan tidak dihitung sampai dicentang', (tester) async {
@@ -368,10 +452,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('0 dari 1 makanan dihitung'), findsOneWidget);
-    FilledButton save() => tester.widget<FilledButton>(find.ancestor(
-      of: find.textContaining('Simpan ·'),
-      matching: find.byWidgetPredicate((w) => w is FilledButton),
-    ));
+    FilledButton save() => tester.widget<FilledButton>(
+      find.ancestor(of: find.textContaining('Simpan ·'), matching: find.byWidgetPredicate((w) => w is FilledButton)),
+    );
     expect(save().onPressed, isNull);
 
     await tester.ensureVisible(find.byType(Checkbox));

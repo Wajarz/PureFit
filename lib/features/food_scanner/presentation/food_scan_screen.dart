@@ -28,7 +28,7 @@ const scanColors = [
 enum _Phase { pick, scanning, result, empty, error }
 
 /// Pindai makanan: foto → model di HP menandai setiap makanan (outline),
-/// menaksir beratnya dari ukuran di piring, dan langsung menghitung kalori.
+/// menghitung beratnya dari porsi standar, dan langsung menghitung kalori.
 ///
 /// Tidak ada pencarian/penambahan makanan manual di layar ini: pengguna
 /// hanya bisa mengganti ke tebakan model berikutnya, menggeser porsi, atau
@@ -154,7 +154,10 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
 
   NutritionValues get _total => totalOf(_items);
 
-  List<ScanItem> get _included => [for (final i in _items) if (i.included) i];
+  List<ScanItem> get _included => [
+    for (final i in _items)
+      if (i.included) i,
+  ];
 
   void _save() {
     final included = _included;
@@ -200,9 +203,7 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
       builder: (_) => _ItemSheet(
         item: item,
         color: scanColors[index % scanColors.length],
-        swap: (food) => spec == null
-            ? item.copyWith(food: food, grams: food.servingSize)
-            : swapFood(item, food, spec, result.containers),
+        swap: (food) => spec == null ? item.copyWith(food: food, grams: food.servingSize) : swapFood(item, food, spec),
       ),
     );
     if (updated == null || !mounted) return;
@@ -269,7 +270,6 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
     final result = _result!;
     final total = _total;
     final anyGuess = _items.any((i) => !i.confident);
-    final anyStandard = _items.any((i) => !i.estimate.fromContainer);
     return ListView(
       key: const ValueKey('result'),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -304,8 +304,8 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
         const SizedBox(height: 8),
         Text(
           [
-            'Berat ditaksir dari ukuran makanan dibanding piring/mangkuknya.',
-            if (anyStandard) 'Item bertanda "porsi standar" tidak punya piring sebagai patokan.',
+            'Berat memakai porsi standar. Makanan per potong (telur, tempe, ayam, dll.) '
+                'dihitung dari jumlah potong yang terlihat.',
             if (anyGuess)
               'Item bertanda "perkiraan" kurang pasti dan belum dihitung: centang jika benar, '
                   'atau ketuk untuk mengganti tebakan.',
@@ -539,7 +539,7 @@ class _ItemTile extends StatelessWidget {
           children: [
             Text('± ${formatThousands(item.grams)} ${item.food.unit}'),
             if (!item.confident) const _Tag('perkiraan'),
-            if (!item.estimate.fromContainer) const _Tag('porsi standar'),
+            if (!item.mergePieces) _Tag(_pieceText(item.food, item.pieces)),
           ],
         ),
         trailing: Text(
@@ -554,6 +554,12 @@ class _ItemTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "3 potong" untuk porsi "1 potong"; "2 × 1/2 buah" untuk porsi lain.
+String _pieceText(FoodItem food, int count) {
+  final label = food.servingLabel;
+  return label.startsWith('1 ') ? '$count ${label.substring(2)}' : '$count × $label';
 }
 
 class _Tag extends StatelessWidget {
@@ -582,7 +588,7 @@ class _ItemSheet extends StatefulWidget {
   final ScanItem item;
   final Color color;
 
-  /// Item yang sama dengan makanan lain: porsi ditaksir ulang dari piring.
+  /// Item yang sama dengan makanan lain: porsi dihitung ulang.
   final ScanItem Function(FoodItem food) swap;
   const _ItemSheet({required this.item, required this.color, required this.swap});
 
@@ -596,8 +602,10 @@ class _ItemSheetState extends State<_ItemSheet> {
   FoodItem get _food => _item.food;
   double get _grams => _item.grams;
 
-  double get _max =>
-      math.max(_grams, (_item.estimate.grams * 3).clamp(_food.servingSize * 2, 2000).toDouble());
+  /// Pilihan cepat (kelipatan porsi standar): ½/1/1½/2 untuk hidangan, 1-4 potong untuk makanan per potong.
+  List<double> get _steps => _item.mergePieces ? const [0.5, 1, 1.5, 2] : const [1, 2, 3, 4];
+
+  double get _max => math.max(_grams, _food.servingSize * 4);
 
   @override
   Widget build(BuildContext context) {
@@ -641,6 +649,25 @@ class _ItemSheetState extends State<_ItemSheet> {
             Text(
               'Porsi: ${formatThousands(_grams)} ${_food.unit} · ${formatThousands(nutrition.calories)} kkal',
               style: theme.textTheme.titleSmall,
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final k in _steps)
+                  ChoiceChip(
+                    label: Text(
+                      _item.mergePieces
+                          ? '${k == 0.5
+                                ? '½'
+                                : k == 1.5
+                                ? '1½'
+                                : k.round()}×'
+                          : _pieceText(_food, k.round()),
+                    ),
+                    selected: _grams == _food.servingSize * k,
+                    onSelected: (_) => setState(() => _item = _item.copyWith(grams: _food.servingSize * k)),
+                  ),
+              ],
             ),
             Slider(
               value: _grams.clamp(5, _max).toDouble(),
@@ -723,10 +750,7 @@ class _PickView extends StatelessWidget {
         const SizedBox(height: 18),
         Text('Tips agar hasilnya akurat', style: theme.textTheme.titleSmall),
         const SizedBox(height: 8),
-        const _Tip(
-          icon: Icons.crop_free_rounded,
-          text: 'Foto dari atas, seluruh piring/mangkuk terlihat (dipakai sebagai patokan ukuran).',
-        ),
+        const _Tip(icon: Icons.crop_free_rounded, text: 'Foto dari atas, seluruh piring/mangkuk terlihat.'),
         const _Tip(icon: Icons.wb_sunny_outlined, text: 'Cahaya terang, hindari bayangan.'),
         const _Tip(icon: Icons.pan_tool_outlined, text: 'Makanan tidak tertutup tangan atau alat makan.'),
         const SizedBox(height: 6),
@@ -853,10 +877,7 @@ class _ScanLineState extends State<_ScanLine> with SingleTickerProviderStateMixi
             child: Container(
               height: 3,
               margin: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(3),
-              ),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3)),
             ),
           ),
         ),
