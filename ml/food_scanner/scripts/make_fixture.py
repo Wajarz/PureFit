@@ -24,14 +24,15 @@ CLASSES = [
     {"index": 4, "label": "Mangkuk", "food_id": "", "kind": "bowl"},
     {"index": 5, "label": "Bakso", "food_id": "bakso", "kind": "food", "ref_ratio": 0.3, "merge_pieces": True},
     {"index": 6, "label": "Nasi padang", "food_id": "nasi_padang", "kind": "food", "ref_ratio": 0.4, "merge_pieces": True},
+    {"index": 7, "label": "Siomay", "food_id": "siomay", "kind": "food", "ref_ratio": 0.3, "merge_pieces": True},
 ]
-Q0, Q, L, M = 12, 20, 7, 8  # Q0 = query acak lama; sisanya (hidangan lengkap & tebakan lain) bersih
+Q0, Q, L, M = 12, 20, 8, 8  # Q0 = query acak lama; sisanya (hidangan lengkap & tebakan lain) bersih
 
 
 def main() -> None:
     out = Path(sys.argv[1])
     rng = np.random.default_rng(3)
-    logits = rng.normal(-3, 1.5, (Q0, L))
+    logits = np.hstack([rng.normal(-3, 1.5, (Q0, L - 1)), np.full((Q0, 1), -8.0)])  # L-1 kolom lama: acak tetap sama
     boxes = np.clip(rng.random((Q0, 4)), 0.05, 0.95)
     masks = rng.normal(-1, 1, (Q0, M, M))
     logits = np.vstack([logits, np.full((Q - Q0, L), -8.0)])
@@ -60,6 +61,9 @@ def main() -> None:
     masks[13] = np.where((xx <= 3) & (yy == 6), 4, -4)
     masks[14] = np.where((xx >= 4) & (yy >= 2) & (yy <= 3), 4, -4)
     masks[15] = np.where((xx == 7) & (yy == 2), 4, -4)
+    # Siomay: q18 hidangan (baris bawah, 4 sel), isi q19 (nasi) menutup 50% -> isi dibuang, siomay tetap
+    masks[18] = np.where((xx >= 4) & (yy == 7), 4, -4)
+    masks[19] = np.where((xx >= 4) & (xx <= 5) & (yy == 7), 4, -4)
     # q16: tebakan lain 0,1 (tidak tampil); q17: tebakan lain 0,2 (tampil)
     masks[16] = np.where((xx == 7) & (yy == 4), 4, -4)
     masks[17] = np.where((xx == 7) & (yy == 5), 4, -4)
@@ -67,6 +71,7 @@ def main() -> None:
     logits[14, 6], logits[15, 2] = 1.8, 0.9
     logits[16, 1], logits[16, 0] = 1.2, -2.2
     logits[17, 1], logits[17, 0] = 1.1, -1.4
+    logits[18, 7], logits[19, 0] = 2.0, 1.5
     logits[0, 3] = 2.5
     logits[1, 0], logits[1, 1] = 2.0, -0.5
     logits[2, 0] = 1.0
@@ -77,7 +82,8 @@ def main() -> None:
     logits[9, 2], logits[10, 2] = 1.2, 0.7
     kinds = [c["kind"] for c in CLASSES]
     dets = sr.postprocess(logits, boxes, masks, kinds, min_score=0.3, container_score=0.4,
-                         meals=frozenset(i for i, c in enumerate(CLASSES) if c["food_id"] in sr.WHOLE_MEAL_FOOD_IDS))
+                         meals=frozenset(i for i, c in enumerate(CLASSES) if c["food_id"] in sr.WHOLE_MEAL_FOOD_IDS),
+                         always=frozenset(i for i, c in enumerate(CLASSES) if c["food_id"] in sr.ALWAYS_WHOLE_FOOD_IDS))
     foods = sr.load_foods()
     items = sr.build_result(dets, CLASSES, foods, threshold=0.6)
     fixture = {

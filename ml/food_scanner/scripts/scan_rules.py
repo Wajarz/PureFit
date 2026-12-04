@@ -66,6 +66,7 @@ def load_foods(path: Path = FOOD_DB) -> dict[str, dict]:
 
 MIN_ALT_SCORE = 0.15  # skor minimum sebuah kelas makanan untuk jadi tebakan lain
 WHOLE_MEAL_FOOD_IDS = {"nasi_padang", "gado_gado", "siomay", "batagor"}  # porsi standarnya sudah termasuk nasi, lauk, telur, tahu, dll.
+ALWAYS_WHOLE_FOOD_IDS = {"siomay", "batagor"}  # porsi database sudah memuat semua isi piring: hidangan tidak pernah dibuang
 
 ONE_PIECE = re.compile(r"^(1|1/2) (potong|buah|butir|lembar|ekor|keping|biji|batang)\b")
 
@@ -86,7 +87,7 @@ def smaller_inside(a: Detection, b: Detection) -> float:
 
 def postprocess(logits: np.ndarray, boxes: np.ndarray, masks: np.ndarray, kinds: list[str],
                 min_score: float, container_score: float, max_det: int = 20,
-                meals: frozenset[int] = frozenset()) -> list[Detection]:
+                meals: frozenset[int] = frozenset(), always: frozenset[int] = frozenset()) -> list[Detection]:
     """logits (Q, L), boxes (Q, 4) cxcywh relatif, masks (Q, M, M) logit."""
     nc = len(kinds)
     probs = sigmoid(logits[:, :nc])
@@ -124,11 +125,13 @@ def postprocess(logits: np.ndarray, boxes: np.ndarray, masks: np.ndarray, kinds:
             kept.append(d)
         if len(kept) >= max_det:
             break
-    return drop_whole_meal_overlaps(kept, kinds, meals)
+    return drop_whole_meal_overlaps(kept, kinds, meals, always)
 
 
-def drop_whole_meal_overlaps(kept: list[Detection], kinds: list[str], meals: frozenset[int]) -> list[Detection]:
-    """Hidangan lengkap vs isinya: isi menutup >= 50% mask hidangan -> hidangan dibuang, jika tidak isinya."""
+def drop_whole_meal_overlaps(kept: list[Detection], kinds: list[str], meals: frozenset[int],
+                            always: frozenset[int] = frozenset()) -> list[Detection]:
+    """Hidangan lengkap vs isinya: isi menutup >= 50% mask hidangan -> hidangan dibuang, jika tidak isinya.
+    Kelas di `always` (siomay, batagor): isinya selalu yang dibuang."""
     dropped: set[int] = set()  # id() deteksi
     for w in kept:
         if w.cls not in meals or id(w) in dropped:
@@ -137,7 +140,7 @@ def drop_whole_meal_overlaps(kept: list[Detection], kinds: list[str], meals: fro
                  and p.pixels < w.pixels and p.inside_fraction(w) >= 0.5]
         if not parts:
             continue
-        covered = int((w.mask & np.logical_or.reduce([p.mask for p in parts])).sum())
+        covered = 0 if w.cls in always else int((w.mask & np.logical_or.reduce([p.mask for p in parts])).sum())
         dropped.update([id(w)] if covered / w.pixels >= 0.5 else [id(p) for p in parts])
     return [d for d in kept if id(d) not in dropped]
 

@@ -95,6 +95,9 @@ const minAlternativeScore = 0.15;
 /// Hidangan lengkap: porsi standarnya sudah termasuk nasi, lauk, telur, tahu, dll.
 const wholeMealFoodIds = {'nasi_padang', 'gado_gado', 'siomay', 'batagor'};
 
+/// Hidangan yang porsi database-nya sudah memuat semua isi piring: hidangan tidak pernah dibuang, isinya selalu.
+const alwaysWholeFoodIds = {'siomay', 'batagor'};
+
 double _sigmoid(double x) => 1 / (1 + math.exp(-x));
 
 /// Bagian mask yang lebih kecil yang berada di dalam mask yang lebih besar.
@@ -193,6 +196,7 @@ List<ScanDetection> postprocessScan({
 
 /// Hidangan lengkap vs isinya (jangan dihitung dobel): jika isi yang terlihat
 /// menutup >= 50% mask hidangan, hidangannya dibuang; jika tidak, isinya yang dibuang.
+/// Untuk [alwaysWholeFoodIds] (siomay, batagor) isinya selalu yang dibuang.
 List<ScanDetection> _dropWholeMealOverlaps(List<ScanDetection> kept, ScannerSpec spec) {
   final dropped = <ScanDetection>{};
   for (final w in kept) {
@@ -208,8 +212,10 @@ List<ScanDetection> _dropWholeMealOverlaps(List<ScanDetection> kept, ScannerSpec
     ];
     if (parts.isEmpty) continue;
     var covered = 0;
-    for (var i = 0; i < w.mask.length; i++) {
-      if (w.mask[i] != 0 && parts.any((p) => p.mask[i] != 0)) covered++;
+    if (!alwaysWholeFoodIds.contains(spec.classes[w.classIndex].foodId)) {
+      for (var i = 0; i < w.mask.length; i++) {
+        if (w.mask[i] != 0 && parts.any((p) => p.mask[i] != 0)) covered++;
+      }
     }
     if (covered / w.maskPixels >= 0.5) {
       dropped.add(w);

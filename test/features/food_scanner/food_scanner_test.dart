@@ -26,7 +26,7 @@ ScannerSpec _spec({double threshold = 0.5, double minScore = 0.3}) => ScannerSpe
     'logits': 'labels',
     'masks': 'masks',
     'num_queries': 3,
-    'num_logits': 5,
+    'num_logits': 6,
     'mask_size': _ms,
   },
   'threshold': threshold,
@@ -38,6 +38,7 @@ ScannerSpec _spec({double threshold = 0.5, double minScore = 0.3}) => ScannerSpe
     {'index': 2, 'label': 'Piring', 'food_id': '', 'kind': 'plate'},
     {'index': 3, 'label': 'Tempe goreng', 'food_id': 'tempe_goreng', 'kind': 'food'},
     {'index': 4, 'label': 'Nasi padang', 'food_id': 'nasi_padang', 'kind': 'food', 'merge_pieces': true},
+    {'index': 5, 'label': 'Siomay', 'food_id': 'siomay', 'kind': 'food', 'merge_pieces': true},
   ],
 });
 
@@ -47,7 +48,7 @@ double _logit(double p) => p <= 0 ? -20 : (p >= 1 ? 20 : math.log(p / (1 - p)));
 (List<double>, List<double>, List<double>) _outputs(List<(List<double>, List<double>, List<int>)> queries) {
   final logits = <double>[], boxes = <double>[], masks = <double>[];
   for (final (probs, box, mask) in queries) {
-    for (var c = 0; c < 5; c++) {
+    for (var c = 0; c < 6; c++) {
       logits.add(_logit(c < probs.length ? probs[c] : 0.0));
     }
     boxes.addAll(box);
@@ -90,7 +91,7 @@ void main() {
   group('ScannerSpec', () {
     test('membaca spesifikasi dan menolak indeks kelas tidak berurutan', () {
       final spec = _spec();
-      expect(spec.classes.length, 5);
+      expect(spec.classes.length, 6);
       expect(spec.classes[2].isContainer, isTrue);
       expect(spec.mean, [0.485, 0.456, 0.406]);
       expect(
@@ -200,6 +201,16 @@ void main() {
       ]);
       final dets = postprocessScan(logits: l, boxes: b, masks: m, spec: _spec());
       expect(dets.map((d) => d.classIndex), [4]);
+    });
+
+    test('siomay: isi menutup >= 50% -> siomay tetap, isi dibuang (aturan 50% tidak berlaku)', () {
+      final (l, b, m) = _outputs([
+        ([0.0, 0.0, 0.0, 0.0, 0.0, 0.9], [0.5, 0.5, 1, 1], _plateMask),
+        ([0.8, 0.0, 0.0], [0.5, 0.5, 0.5, 0.5], _plateLeft), // nasi putih (8 sel = 50%)
+        ([0.0, 0.0, 0.0], [0, 0, 0, 0], _riceMask),
+      ]);
+      final dets = postprocessScan(logits: l, boxes: b, masks: m, spec: _spec());
+      expect(dets.map((d) => d.classIndex), [5]);
     });
 
     test('nasi goreng (bukan hidangan lengkap) dengan tempe di atasnya: keduanya tetap', () {

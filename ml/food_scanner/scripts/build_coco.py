@@ -16,6 +16,8 @@ Aturan:
 - Piring/mangkuk dari Grounding DINO ada di semua foto, jadi selalu dianggap dilabeli.
 - Split mengikuti dataset asal; foto valid/test yang hampir sama (dHash <= 6 bit) dengan foto
   train mana pun dibuang supaya angka evaluasi jujur.
+- Siomay/batagor = SATU item per piring: potongan dan isi lain di piring itu (telur, bakso, kentang,
+  bumbu kacang, ...) dilebur jadi satu outline (convex hull), karena entri database-nya satu porsi utuh.
 - Kelas dengan < --min-train box di train dihapus dari daftar.
 """
 from __future__ import annotations
@@ -28,6 +30,7 @@ import shutil
 import sys
 from pathlib import Path
 
+import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -40,6 +43,8 @@ SOURCE_OVERRIDES = {
     "merged-v4": {"ayam": "Ayam goreng", "ikan": "Ikan goreng", "tempe": "Tempe goreng", "tahu": "Tahu goreng",
                   "telur ceplok": "Telur ceplok", "telur rebus": "Telur rebus", "telur dadar": "Telur dadar"},
 }
+# Hidangan yang dihitung SATU item per piring (potongan dan isi lain di piring itu dilebur jadi satu outline).
+WHOLE_PLATE_DISHES = {"Siomay", "Batagor"}
 SPLITS = ("train", "valid", "test")
 # Foto negatif lama dari masakan asing (CAFSD Asia Tengah, FoodBD Bangladesh): tidak ada hidangan yang
 # jelas khas Indonesia, jadi kelas-kelas ini dianggap "dilabeli" (= tidak ada) di foto itu. Nasi, telur,
@@ -92,6 +97,41 @@ def hamming(arr: np.ndarray, h: int) -> np.ndarray:
     return np.unpackbits(x.view(np.uint8).reshape(-1, 8), axis=1).sum(1)
 
 
+def _center_in(box, region) -> bool:
+    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    return region[0] <= cx <= region[2] and region[1] <= cy <= region[3]
+
+
+def merge_whole_plate(items, raw_polys):
+    """Lebur tiap piring WHOLE_PLATE_DISHES jadi satu item; `raw_polys` = [(box, polys)] semua anotasi mentah."""
+    for d in sorted(WHOLE_PLATE_DISHES):
+        pieces = [it for it in items if it[0] == d]
+        if not pieces:
+            continue
+        conts = [it for it in items if it[0] in tx.SCALE_CLASSES]
+        groups: dict[int, list] = {}  # indeks container -> potongan; -1 = lepas
+        for pc in pieces:
+            cands = [i for i, c in enumerate(conts) if _center_in(pc[1], c[1])]
+            k = min(cands, key=lambda i: (conts[i][1][2] - conts[i][1][0]) * (conts[i][1][3] - conts[i][1][1])) if cands else -1
+            groups.setdefault(k, []).append(pc)
+        drop, new = {id(pc) for pc in pieces}, []
+        for k, pcs in groups.items():
+            region = conts[k][1] if k >= 0 else [min(b[0] for _, b, _ in pcs), min(b[1] for _, b, _ in pcs),
+                                                 max(b[2] for _, b, _ in pcs), max(b[3] for _, b, _ in pcs)]
+            parts = [it for it in items if it[0] != d and it[0] not in tx.SCALE_CLASSES and _center_in(it[1], region)]
+            drop |= {id(it) for it in parts}
+            polys = [q for _, _, ps in pcs + parts for q in ps]
+            polys += [q for b, ps in raw_polys if _center_in(b, region) for q in ps]
+            pts = np.array([[q[i], q[i + 1]] for q in polys for i in range(0, len(q) - 1, 2)], dtype=np.float32)
+            hull = cv2.convexHull(pts).reshape(-1, 2)
+            flat = [round(float(v), 1) for pt in hull for v in pt]
+            box = [round(float(hull[:, 0].min()), 1), round(float(hull[:, 1].min()), 1),
+                   round(float(hull[:, 0].max()), 1), round(float(hull[:, 1].max()), 1)]
+            new.append((d, box, [flat]))
+        items = [it for it in items if id(it) not in drop] + new
+    return items
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--labels", type=Path, required=True)
@@ -124,6 +164,8 @@ def main() -> None:
                     name = "Piring" if pl["name"] == "plate" else "Mangkuk"
                     if not any(n == name and iou(b, pl["box"]) > 0.7 for n, b, _ in items):
                         items.append((name, pl["box"], pl.get("poly") or box_poly(pl["box"])))
+            raw_polys = [(a["box"], a.get("poly") or box_poly(a["box"])) for a in rec["anns"]]
+            items = merge_whole_plate(items, raw_polys)
             rec["items"], rec["groups"] = items, groups
             records.append(rec)
 

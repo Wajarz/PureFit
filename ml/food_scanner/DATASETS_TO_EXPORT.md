@@ -34,3 +34,24 @@ Kalau satu dataset gagal/terlalu lama, lewati saja. Urutan = paling penting dulu
 Lisensi dicek di halaman masing-masing dataset pada 25-11-2026. Foto yang sama
 di beberapa dataset akan dibuang otomatis (dHash), dan foto evaluasi tidak
 akan bocor ke training.
+
+## Tambahan siomay & batagor (Desember 2026)
+
+Siomay dan batagor masih lemah di model (test: siomay recall 35%, batagor 46%). Ekspor dengan cara
+yang sama (YOLOv8, zip) ke `C:\Users\user\Documents\PureFit\roboflow\`. Halaman Roboflow menolak
+akses otomatis saat dicari, jadi lisensi dan isi dataset baru (A3, A4) **belum dicek**: buka
+halamannya, pastikan lisensinya CC BY 4.0 atau Public Domain dan tipenya Object Detection atau
+Instance Segmentation. Dataset tipe Classification tidak bisa dipakai (tidak ada kotak per makanan).
+
+| # | Dataset | Isi | Lisensi |
+|---|---|---|---|
+| A1 | #5 [Food (USU) v1](https://universe.roboflow.com/universitas-sumatera-utara-h9u4i/food-0yybl/dataset/1) | ada batagor (+ banyak lauk lain) | CC BY 4.0 (dicek 25-11-2026) |
+| A2 | #10 [Indonesian Food (Jenny) v1](https://universe.roboflow.com/jenny-cfchd/indonesian-food-gahjm/dataset/1) | ada batagor | CC BY 4.0 (dicek 25-11-2026) |
+| A3 | [Deteksi-Gizi-MBG](https://universe.roboflow.com/muhammad-choirun-niam/deteksi-gizi-mbg-nd5og) | ±50 kelas, ada siomay; foto sedikit (39–103) | cek di halaman |
+| A4 | [Batagor classification](https://universe.roboflow.com/clasifikasi-batagor/batagor-classification) | 25 foto batagor (tipe Object Detection walau namanya "classification") | cek di halaman |
+
+Sengaja tidak dipakai: "Batagor kering" (kemungkinan keripik batagor kemasan, kalorinya beda) dan
+"batagor" PKM (tipe Classification). Belum ditemukan dataset deteksi lain yang berisi siomay.
+
+Label siomay/batagor dari sumber mana pun digabung menjadi satu outline per piring, termasuk isinya
+(kentang, telur, tahu, kol, bumbu kacang): lihat `WHOLE_PLATE_DISHES` di `scripts/build_coco.py`.

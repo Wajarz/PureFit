@@ -49,13 +49,14 @@ class Scanner:
         self.kinds = [c["kind"] for c in self.classes]
         self.foods = sr.load_foods()
         self.meals = frozenset(i for i, c in enumerate(self.classes) if c["food_id"] in sr.WHOLE_MEAL_FOOD_IDS)
+        self.always = frozenset(i for i, c in enumerate(self.classes) if c["food_id"] in sr.ALWAYS_WHOLE_FOOD_IDS)
 
     def __call__(self, path: Path):
         x, w, h = preprocess(path, self.labels["input"]["size"])
         o = self.run(x)
         dets = sr.postprocess(o["labels"][0], o["dets"][0], o["masks"][0], self.kinds,
                               min_score=self.labels["min_score"], container_score=self.labels["container_score"],
-                              meals=self.meals)
+                              meals=self.meals, always=self.always)
         items = sr.build_result(dets, self.classes, self.foods, threshold=self.labels["threshold"])
         return dets, items, w, h
 
