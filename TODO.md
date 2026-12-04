@@ -9,7 +9,6 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - (tasks 1-2 done, see below)
 
 ### Wrong numbers
-- [ ] 6. **Deleting a weigh-in doesn't update the profile weight (F11).** `WeightNotifier.removeEntry` only removes the entry, so BMR/TDEE/target stay on the deleted value. Set the profile weight to the latest remaining entry.
 - [ ] 7. **Weight sanity (F07, F19).** Two entries on the same day draw a vertical line in the chart. A jump of +8 kg in one day is accepted without a question. Plot one point per day and ask "yakin?" for big jumps.
 - [ ] 8. **Incomplete Open Food Facts data is shown as real (F05).** Example: ULTRA MILK MINI CHOCO showed 36 kcal and 0 g of every macro. Flag products where macros are missing or kcal doesn't fit 4P+4C+9F ("data tidak lengkap"), or hide them.
 - [ ] 9. **Decimal comma dropped in manual macros (F04).** "1,5" becomes 15. Accept "1,5" and "1.5" the same way the weight sheet does.
@@ -44,6 +43,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - **QA offline meal:** saved locally with a cloud icon and synced after the network came back.
 
 ## Done since the last list
+- [x] **Deleting a weigh-in updates the profile weight (task 6, F11):** the profile weight (and so BMR, TDEE and the kcal target) moves to the newest weigh-in left. DECISIONS #31.
 - [x] **Workouts are saved, limited and deletable (task 5, F10):** table `workouts` (migration not applied yet, see "Waiting for you"), limits 1-600 min / 0-300 km / max 60 km/h / max 5000 kcal, delete with confirmation, "Simpan sesi?" after Stop, kcal from the profile weight. DECISIONS #30.
 - [x] **Workouts count on Home (task 4, F12):** today's saved workouts set "olahraga +X" and the remaining kcal. DECISIONS #29.
 - [x] **Weight prediction uses a real trend (task 3, F08/F16):** at least 14 days, 4 weigh-ins and 7 logged days, ± 500 kcal of the formula; formula TDEE and "butuh X hari lagi" until then. DECISIONS #28.

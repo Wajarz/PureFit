@@ -53,8 +53,15 @@ class WeightScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           _HistoryCard(
             weightState: weightState,
-            onDelete: (id) =>
-                ref.read(weightProvider.notifier).removeEntry(id),
+            onDelete: (id) {
+              ref.read(weightProvider.notifier).removeEntry(id);
+              // Berat profil ikut turun ke timbangan terbaru yang tersisa, agar BMR/TDEE/target kalori tidak basi.
+              final latest = ref.read(weightProvider).currentWeight;
+              if (latest != null &&
+                  (latest - ref.read(userProfileProvider).currentWeightKg).abs() > 0.01) {
+                ref.read(userProfileProvider.notifier).updateCurrentWeight(latest);
+              }
+            },
           ),
           const SizedBox(height: 14),
           Text(
