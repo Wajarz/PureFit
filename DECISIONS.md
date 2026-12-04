@@ -63,7 +63,7 @@ Choices made without asking, newest last. Each says what, why, and how to undo.
    - Rounding: Dart normalized in double, numpy/torch in float32. Differences of at most 4.8e-7 changed the int8 model's logits on 40 of 40 photos and the items on about 1 photo in 8. Normalization now uses a float32-exact lookup table.
    - Identical items on the 150 photos: decoding fix alone 132, rounding fix alone 133, both 150 (bit-identical tensors, same scores).
    - Code: `decodePhoto` (UI isolate, `rawStraightRgba`) then `photoToTensor` in `compute`. `test/features/food_scanner/scan_image_test.dart` compares with the real `export_model.preprocess` bit for bit (JPEG, JPEG with EXIF 6, PNG, grey JPEG; fixture from `make_preprocess_fixture.py`).
-   - Python already matched training, so the evaluation numbers in #24 stand and now describe the app exactly (on x86).
+   - Python already matched training, so the evaluation numbers in #24 stand. Bit-identical tensors are proven in the Flutter test engine on the PC; on the emulator only the items of one photo were compared (no tensor dump).
    - Emulator (2026-12-04): `siomay_komplit_11` now shows Telur rebus, Bakso and Siomay, the same 3 items as Python (Siomay 0.32, above `min_score` 0.3 again).
    - Limits: semi-transparent PNGs still differ (Skia keeps premultiplied alpha); camera JPEGs are not affected. Not checked: Impeller on real devices, iOS (wide gamut), ICC profiles on a device, web decoding.
    - The model reacts to tiny input changes, so scores near `min_score` 0.3 and the threshold 0.7 behave like noise. Real ARM phones may use other int8 kernels and will probably not be bit-identical (TODO 1b).
