@@ -4,6 +4,7 @@ import 'package:purefit/core/supabase/supabase_provider.dart';
 import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/calorie_tracker/data/food_log_repository.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
+import 'package:purefit/features/workout_tracker/presentation/workout_provider.dart';
 
 class FoodEntry {
   final String id;
@@ -181,6 +182,12 @@ final trackingProvider =
   ref.listen<UserProfile>(userProfileProvider, (_, next) {
     notifier.setTargetCalories(next.dailyCalorieTarget);
   });
+  // select history: timer sesi berjalan tidak memicu; hanya sesi tersimpan yang dihitung.
+  ref.listen<List<WorkoutSession>>(
+    workoutProvider.select((s) => s.history),
+    (_, history) => notifier.setBurnedCalories(todayBurnedKcal(history, DateTime.now())),
+    fireImmediately: true,
+  );
   notifier.loadToday();
   return notifier;
 });
@@ -330,8 +337,8 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
     state = state.copyWith(waterMl: value < 0 ? 0 : value);
   }
 
-  void addBurnedCalories(int calories) {
-    state = state.copyWith(burnedCalories: state.burnedCalories + calories);
+  void setBurnedCalories(int kcal) {
+    state = state.copyWith(burnedCalories: kcal < 0 ? 0 : kcal);
   }
 
   void setTargetCalories(int target) {

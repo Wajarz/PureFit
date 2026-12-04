@@ -71,10 +71,13 @@ void main() {
     test('Burned calories should increase remaining calories', () {
       final notifier = TrackingNotifier(TrackingState(date: DateTime.now()));
 
-      notifier.addBurnedCalories(300);
+      notifier.setBurnedCalories(300);
 
       expect(notifier.state.burnedCalories, 300);
       expect(notifier.state.remainingCalories, 2300);
+
+      notifier.setBurnedCalories(-5);
+      expect(notifier.state.burnedCalories, 0);
     });
 
     test('Raw progress keeps over-target value while visual progress clamps',

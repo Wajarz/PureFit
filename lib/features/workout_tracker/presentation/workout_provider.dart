@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:purefit/features/auth/presentation/auth_providers.dart';
 
 class WorkoutSession {
   final String id;
@@ -60,8 +61,21 @@ class WorkoutState {
   }
 }
 
+/// Kalori terbakar hari ini (hari kalender lokal) dari sesi yang sudah tersimpan.
+int todayBurnedKcal(List<WorkoutSession> history, DateTime now) {
+  var total = 0.0;
+  for (final s in history) {
+    if (s.date.year == now.year && s.date.month == now.month && s.date.day == now.day) {
+      total += s.calories;
+    }
+  }
+  return total.round();
+}
+
 final workoutProvider =
     StateNotifierProvider<WorkoutNotifier, WorkoutState>((ref) {
+  // Reset saat ganti user, seperti trackingProvider.
+  ref.watch(currentUserIdProvider);
   return WorkoutNotifier();
 });
 

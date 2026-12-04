@@ -9,8 +9,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - (tasks 1-2 done, see below)
 
 ### Wrong numbers
-- [ ] 4. **Workouts don't count on Home (F12).** `CalorieTracker.addBurnedCalories` (`calorie_providers.dart`) is never called, so Beranda always shows "olahraga +0" and the remaining kcal ignores workouts. Load today's workout kcal into `burnedCalories`, also after adding a workout.
-- [ ] 5. **Workout input has no limits, and workouts can't be deleted (F10).** Duration only checks > 0, so 99999 min (612,494 kcal) was saved. Add limits (e.g. 1-600 min, a sane distance), add delete (and edit) for workouts, and ask before saving a demo session on Stop (F12 note). After this, delete the 3 QA workouts (see "Waiting for you").
+- [ ] 5. **Workouts are not saved, have no limits, and can't be deleted (F10).** Workouts live only in app memory: there is no `workouts` table, so they vanish when the app restarts (spec section 4 asks for one, with route points). Saving them needs a new table with RLS, a production database change, so ask first. Duration only checks > 0, so 99999 min (612,494 kcal) was accepted. Add limits (e.g. 1-600 min, a sane distance), delete (and edit), and ask before saving a demo session on Stop (F12 note). The kcal use a fixed 70 kg instead of the user's weight (`_calculateCalories`; spec E says MET + body weight).
 - [ ] 6. **Deleting a weigh-in doesn't update the profile weight (F11).** `WeightNotifier.removeEntry` only removes the entry, so BMR/TDEE/target stay on the deleted value. Set the profile weight to the latest remaining entry.
 - [ ] 7. **Weight sanity (F07, F19).** Two entries on the same day draw a vertical line in the chart. A jump of +8 kg in one day is accepted without a question. Plot one point per day and ask "yakin?" for big jumps.
 - [ ] 8. **Incomplete Open Food Facts data is shown as real (F05).** Example: ULTRA MILK MINI CHOCO showed 36 kcal and 0 g of every macro. Flag products where macros are missing or kcal doesn't fit 4P+4C+9F ("data tidak lengkap"), or hide them.
@@ -46,6 +45,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - **QA offline meal:** saved locally with a cloud icon and synced after the network came back.
 
 ## Done since the last list
+- [x] **Workouts count on Home (task 4, F12):** today's saved workouts set "olahraga +X" and the remaining kcal. DECISIONS #29.
 - [x] **Weight prediction uses a real trend (task 3, F08/F16):** at least 14 days, 4 weigh-ins and 7 logged days, ± 500 kcal of the formula; formula TDEE and "butuh X hari lagi" until then. DECISIONS #28.
 - [x] **Offline coach menu ideas fit the remaining budget (task 2, F13):** DECISIONS #27.
 - [x] **AI Coach risk detection understands everyday language (task 1, F14):** shared patterns and test sentences for app and server (DECISIONS #26). Re-check with the real model once the server runs.
@@ -54,7 +54,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 
 ## Waiting for you
 - [ ] **AI Coach always answers in "Mode offline" (F13).** The app falls back to offline on a 404 or 5xx from the server, so the `ai-coach` Edge Function is probably not deployed, or its API key secret is not set. I can't check this (no keys). Deploy it and set the secret, then the 5 QA questions can be re-run against the real model.
-- [ ] **QA test data left in your account:** 3 workouts on 2026-12-04 (Gym 30 min 184 kcal, **Gym 99999 min 612,494 kcal**, Lari 1 min 9 kcal) and the custom food "QA Kerupuk Tes". The app can't delete these yet. Either wait for tasks 5 and 12 and delete them in the app, or OK me to delete them in the production database.
+- [ ] **QA test data left in your account:** the custom food "QA Kerupuk Tes". The app can't delete it yet. Either wait for task 12 and delete it in the app, or OK me to delete it in the production database. (The 3 QA workouts were never saved to the server, see task 5; they were gone after the app restarted.)
 - [ ] **Siomay model:** keep the current model (recommended), ship `exports/sb-int8` anyway, or retrain.
 - [ ] **Review and merge/push `porsi-hitung-butir`.**
 - [ ] **Roboflow zips for task 20:** datasets B1-B7 in `ml/food_scanner/DATASETS_TO_EXPORT.md`.
