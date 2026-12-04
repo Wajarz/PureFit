@@ -23,16 +23,20 @@ CLASSES = [
     {"index": 3, "label": "Piring", "food_id": "", "kind": "plate"},
     {"index": 4, "label": "Mangkuk", "food_id": "", "kind": "bowl"},
     {"index": 5, "label": "Bakso", "food_id": "bakso", "kind": "food", "ref_ratio": 0.3, "merge_pieces": True},
+    {"index": 6, "label": "Nasi padang", "food_id": "nasi_padang", "kind": "food", "ref_ratio": 0.4, "merge_pieces": True},
 ]
-Q, L, M = 12, 7, 8
+Q0, Q, L, M = 12, 20, 7, 8  # Q0 = query acak lama; sisanya (hidangan lengkap & tebakan lain) bersih
 
 
 def main() -> None:
     out = Path(sys.argv[1])
     rng = np.random.default_rng(3)
-    logits = rng.normal(-3, 1.5, (Q, L))
-    boxes = np.clip(rng.random((Q, 4)), 0.05, 0.95)
-    masks = rng.normal(-1, 1, (Q, M, M))
+    logits = rng.normal(-3, 1.5, (Q0, L))
+    boxes = np.clip(rng.random((Q0, 4)), 0.05, 0.95)
+    masks = rng.normal(-1, 1, (Q0, M, M))
+    logits = np.vstack([logits, np.full((Q - Q0, L), -8.0)])
+    boxes = np.vstack([boxes, np.full((Q - Q0, 4), 0.5)])
+    masks = np.concatenate([masks, np.full((Q - Q0, M, M), -4.0)])
     yy, xx = np.mgrid[0:M, 0:M]
     # q0: piring besar; q1: nasi di dalam piring; q2: duplikat nasi; q3: ayam; q4: tempe kecil di luar piring
     masks[0] = np.where((xx >= 1) & (xx <= 6) & (yy >= 1) & (yy <= 6), 4, -4)
@@ -49,6 +53,20 @@ def main() -> None:
     masks[10] = np.where((xx == 1) & (yy == 6), 4, -4)
     # q8: nasi kecil di dalam nasi q1 (IoU 0,44 tapi 100% di dalam) -> duplikat
     masks[8] = np.where((xx >= 2) & (xx <= 3) & (yy >= 2) & (yy <= 3), 4, -4)
+    # Nasi padang: q11 piring penuh (kiri bawah), isi q12 (nasi) + q13 (ayam) menutup 75% -> hidangan dibuang;
+    # q14 hidangan lain (kanan atas), isi q15 (tempe) cuma 1/4 -> isi dibuang, hidangan tetap
+    masks[11] = np.where((xx <= 3) & (yy >= 4), 4, -4)
+    masks[12] = np.where((xx <= 3) & (yy >= 4) & (yy <= 5), 4, -4)
+    masks[13] = np.where((xx <= 3) & (yy == 6), 4, -4)
+    masks[14] = np.where((xx >= 4) & (yy >= 2) & (yy <= 3), 4, -4)
+    masks[15] = np.where((xx == 7) & (yy == 2), 4, -4)
+    # q16: tebakan lain 0,1 (tidak tampil); q17: tebakan lain 0,2 (tampil)
+    masks[16] = np.where((xx == 7) & (yy == 4), 4, -4)
+    masks[17] = np.where((xx == 7) & (yy == 5), 4, -4)
+    logits[11, 6], logits[12, 0], logits[13, 1] = 2.0, 1.5, 1.0
+    logits[14, 6], logits[15, 2] = 1.8, 0.9
+    logits[16, 1], logits[16, 0] = 1.2, -2.2
+    logits[17, 1], logits[17, 0] = 1.1, -1.4
     logits[0, 3] = 2.5
     logits[1, 0], logits[1, 1] = 2.0, -0.5
     logits[2, 0] = 1.0
@@ -58,7 +76,8 @@ def main() -> None:
     logits[8, 0] = 0.5
     logits[9, 2], logits[10, 2] = 1.2, 0.7
     kinds = [c["kind"] for c in CLASSES]
-    dets = sr.postprocess(logits, boxes, masks, kinds, min_score=0.3, container_score=0.4)
+    dets = sr.postprocess(logits, boxes, masks, kinds, min_score=0.3, container_score=0.4,
+                         meals=frozenset(i for i, c in enumerate(CLASSES) if c["food_id"] in sr.WHOLE_MEAL_FOOD_IDS))
     foods = sr.load_foods()
     items = sr.build_result(dets, CLASSES, foods, threshold=0.6)
     fixture = {

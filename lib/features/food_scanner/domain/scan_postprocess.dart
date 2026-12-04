@@ -89,6 +89,12 @@ ScanDetection mergeDetections(List<ScanDetection> parts) {
   );
 }
 
+/// Skor minimum sebuah kelas makanan untuk jadi tebakan lain ("Bukan ini?").
+const minAlternativeScore = 0.15;
+
+/// Hidangan lengkap: porsi standarnya sudah termasuk nasi, lauk, telur, tahu, dll.
+const wholeMealFoodIds = {'nasi_padang', 'gado_gado'};
+
 double _sigmoid(double x) => 1 / (1 + math.exp(-x));
 
 /// Bagian mask yang lebih kecil yang berada di dalam mask yang lebih besar.
@@ -132,7 +138,7 @@ List<ScanDetection> postprocessScan({
         bestScore = p;
         best = c;
       }
-      if (!spec.classes[c].isContainer && p >= 0.05) foodScores.add((c, p));
+      if (!spec.classes[c].isContainer && p >= minAlternativeScore) foodScores.add((c, p));
     }
     if (best < 0) continue;
     final isContainer = spec.classes[best].isContainer;
@@ -182,5 +188,37 @@ List<ScanDetection> postprocessScan({
     if (!duplicate) kept.add(d);
     if (kept.length >= maxDetections) break;
   }
-  return kept;
+  return _dropWholeMealOverlaps(kept, spec);
+}
+
+/// Hidangan lengkap vs isinya (jangan dihitung dobel): jika isi yang terlihat
+/// menutup >= 50% mask hidangan, hidangannya dibuang; jika tidak, isinya yang dibuang.
+List<ScanDetection> _dropWholeMealOverlaps(List<ScanDetection> kept, ScannerSpec spec) {
+  final dropped = <ScanDetection>{};
+  for (final w in kept) {
+    if (!wholeMealFoodIds.contains(spec.classes[w.classIndex].foodId) || dropped.contains(w)) continue;
+    final parts = [
+      for (final p in kept)
+        if (!dropped.contains(p) &&
+            !spec.classes[p.classIndex].isContainer &&
+            p.classIndex != w.classIndex &&
+            p.maskPixels < w.maskPixels &&
+            p.insideFraction(w) >= 0.5)
+          p,
+    ];
+    if (parts.isEmpty) continue;
+    var covered = 0;
+    for (var i = 0; i < w.mask.length; i++) {
+      if (w.mask[i] != 0 && parts.any((p) => p.mask[i] != 0)) covered++;
+    }
+    if (covered / w.maskPixels >= 0.5) {
+      dropped.add(w);
+    } else {
+      dropped.addAll(parts);
+    }
+  }
+  return [
+    for (final d in kept)
+      if (!dropped.contains(d)) d,
+  ];
 }

@@ -64,6 +64,9 @@ def load_foods(path: Path = FOOD_DB) -> dict[str, dict]:
             for m in pat.finditer(text)}
 
 
+MIN_ALT_SCORE = 0.15  # skor minimum sebuah kelas makanan untuk jadi tebakan lain
+WHOLE_MEAL_FOOD_IDS = {"nasi_padang", "gado_gado"}  # porsi standarnya sudah termasuk nasi, lauk, telur, tahu, dll.
+
 ONE_PIECE = re.compile(r"^(1|1/2) (potong|buah|butir|lembar|ekor|keping|biji|batang)\b")
 
 
@@ -82,7 +85,8 @@ def smaller_inside(a: Detection, b: Detection) -> float:
 
 
 def postprocess(logits: np.ndarray, boxes: np.ndarray, masks: np.ndarray, kinds: list[str],
-                min_score: float, container_score: float, max_det: int = 20) -> list[Detection]:
+                min_score: float, container_score: float, max_det: int = 20,
+                meals: frozenset[int] = frozenset()) -> list[Detection]:
     """logits (Q, L), boxes (Q, 4) cxcywh relatif, masks (Q, M, M) logit."""
     nc = len(kinds)
     probs = sigmoid(logits[:, :nc])
@@ -99,7 +103,7 @@ def postprocess(logits: np.ndarray, boxes: np.ndarray, masks: np.ndarray, kinds:
         if mask.sum() < mask.size * 0.002:
             continue
         foods = [] if container else sorted(
-            [(c, float(probs[q, c])) for c in range(nc) if kinds[c] == "food" and probs[q, c] >= 0.05],
+            [(c, float(probs[q, c])) for c in range(nc) if kinds[c] == "food" and probs[q, c] >= MIN_ALT_SCORE],
             key=lambda t: -t[1])[:4]
         cx, cy, w, h = (float(v) for v in boxes[q])
         box = tuple(float(np.clip(v, 0, 1)) for v in (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2))
@@ -120,7 +124,22 @@ def postprocess(logits: np.ndarray, boxes: np.ndarray, masks: np.ndarray, kinds:
             kept.append(d)
         if len(kept) >= max_det:
             break
-    return kept
+    return drop_whole_meal_overlaps(kept, kinds, meals)
+
+
+def drop_whole_meal_overlaps(kept: list[Detection], kinds: list[str], meals: frozenset[int]) -> list[Detection]:
+    """Hidangan lengkap vs isinya: isi menutup >= 50% mask hidangan -> hidangan dibuang, jika tidak isinya."""
+    dropped: set[int] = set()  # id() deteksi
+    for w in kept:
+        if w.cls not in meals or id(w) in dropped:
+            continue
+        parts = [p for p in kept if id(p) not in dropped and kinds[p.cls] == "food" and p.cls != w.cls
+                 and p.pixels < w.pixels and p.inside_fraction(w) >= 0.5]
+        if not parts:
+            continue
+        covered = int((w.mask & np.logical_or.reduce([p.mask for p in parts])).sum())
+        dropped.update([id(w)] if covered / w.pixels >= 0.5 else [id(p) for p in parts])
+    return [d for d in kept if id(d) not in dropped]
 
 
 def container_for(food: Detection, containers: list[Detection]) -> Detection | None:

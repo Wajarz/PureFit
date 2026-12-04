@@ -26,7 +26,7 @@ ScannerSpec _spec({double threshold = 0.5, double minScore = 0.3}) => ScannerSpe
     'logits': 'labels',
     'masks': 'masks',
     'num_queries': 3,
-    'num_logits': 4,
+    'num_logits': 5,
     'mask_size': _ms,
   },
   'threshold': threshold,
@@ -37,6 +37,7 @@ ScannerSpec _spec({double threshold = 0.5, double minScore = 0.3}) => ScannerSpe
     {'index': 1, 'label': 'Nasi goreng', 'food_id': 'nasi_goreng', 'kind': 'food', 'merge_pieces': true},
     {'index': 2, 'label': 'Piring', 'food_id': '', 'kind': 'plate'},
     {'index': 3, 'label': 'Tempe goreng', 'food_id': 'tempe_goreng', 'kind': 'food'},
+    {'index': 4, 'label': 'Nasi padang', 'food_id': 'nasi_padang', 'kind': 'food', 'merge_pieces': true},
   ],
 });
 
@@ -46,7 +47,7 @@ double _logit(double p) => p <= 0 ? -20 : (p >= 1 ? 20 : math.log(p / (1 - p)));
 (List<double>, List<double>, List<double>) _outputs(List<(List<double>, List<double>, List<int>)> queries) {
   final logits = <double>[], boxes = <double>[], masks = <double>[];
   for (final (probs, box, mask) in queries) {
-    for (var c = 0; c < 4; c++) {
+    for (var c = 0; c < 5; c++) {
       logits.add(_logit(c < probs.length ? probs[c] : 0.0));
     }
     boxes.addAll(box);
@@ -89,7 +90,7 @@ void main() {
   group('ScannerSpec', () {
     test('membaca spesifikasi dan menolak indeks kelas tidak berurutan', () {
       final spec = _spec();
-      expect(spec.classes.length, 4);
+      expect(spec.classes.length, 5);
       expect(spec.classes[2].isContainer, isTrue);
       expect(spec.mean, [0.485, 0.456, 0.406]);
       expect(
@@ -161,6 +162,54 @@ void main() {
       ]);
       final dets = postprocessScan(logits: l, boxes: b, masks: m, spec: _spec());
       expect(dets.map((d) => d.classIndex), [0, 1]);
+    });
+
+    test('tebakan lain: 0,1 tidak tampil, 0,2 tampil', () {
+      final (l, b, m) = _outputs([
+        ([0.8, 0.1, 0.0], [0.5, 0.5, 0.5, 0.5], _plateLeft),
+        ([0.0, 0.8, 0.2], [0.5, 0.5, 0.5, 0.5], _plateRight),
+        ([0.0, 0.0, 0.0], [0, 0, 0, 0], _riceMask),
+      ]);
+      final dets = postprocessScan(logits: l, boxes: b, masks: m, spec: _spec());
+      expect(dets.firstWhere((d) => d.query == 0).alternatives.map((a) => a.$1), [0]);
+      expect(dets.firstWhere((d) => d.query == 1).alternatives.map((a) => a.$1), [1]);
+      final (l2, b2, m2) = _outputs([
+        ([0.8, 0.2, 0.0], [0.5, 0.5, 0.5, 0.5], _plateLeft),
+        ([0.0, 0.0, 0.0], [0, 0, 0, 0], _riceMask),
+        ([0.0, 0.0, 0.0], [0, 0, 0, 0], _riceMask),
+      ]);
+      final d2 = postprocessScan(logits: l2, boxes: b2, masks: m2, spec: _spec());
+      expect(d2.single.alternatives.map((a) => a.$1), [0, 1]);
+    });
+
+    test('hidangan lengkap: isi menutup >= 50% -> hidangan dibuang, isi tetap', () {
+      final (l, b, m) = _outputs([
+        ([0.0, 0.0, 0.0, 0.0, 0.9], [0.5, 0.5, 1, 1], _plateMask), // nasi padang (16 sel)
+        ([0.8, 0.0, 0.0], [0.5, 0.5, 0.5, 0.5], _plateLeft), // nasi putih (8 sel = 50%)
+        ([0.0, 0.0, 0.0], [0, 0, 0, 0], _riceMask),
+      ]);
+      final dets = postprocessScan(logits: l, boxes: b, masks: m, spec: _spec());
+      expect(dets.map((d) => d.classIndex), [0]);
+    });
+
+    test('hidangan lengkap: isi menutup < 50% -> isi dibuang, hidangan tetap', () {
+      final (l, b, m) = _outputs([
+        ([0.0, 0.0, 0.0, 0.0, 0.9], [0.5, 0.5, 1, 1], _plateMask),
+        ([0.8, 0.0, 0.0], [0.5, 0.5, 0.5, 0.5], _riceMask), // 4 sel = 25%
+        ([0.0, 0.0, 0.0], [0, 0, 0, 0], _riceMask),
+      ]);
+      final dets = postprocessScan(logits: l, boxes: b, masks: m, spec: _spec());
+      expect(dets.map((d) => d.classIndex), [4]);
+    });
+
+    test('nasi goreng (bukan hidangan lengkap) dengan tempe di atasnya: keduanya tetap', () {
+      final (l, b, m) = _outputs([
+        ([0.0, 0.9, 0.0], [0.5, 0.5, 1, 1], _plateMask),
+        ([0.0, 0.0, 0.0, 0.8], [0.5, 0.5, 0.5, 0.5], _riceMask),
+        ([0.0, 0.0, 0.0], [0, 0, 0, 0], _riceMask),
+      ]);
+      final dets = postprocessScan(logits: l, boxes: b, masks: m, spec: _spec());
+      expect(dets.map((d) => d.classIndex), [1, 3]);
     });
 
     test('bentuk keluaran salah -> FormatException', () {
