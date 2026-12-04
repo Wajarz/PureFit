@@ -20,21 +20,27 @@ class ChatState {
   final bool isSending;
   final bool historyLoaded;
 
+  /// Kuota chat AI hari ini (diketahui setelah pesan pertama ke server).
+  final CoachQuota? quota;
+
   const ChatState({
     this.messages = const [],
     this.isSending = false,
     this.historyLoaded = false,
+    this.quota,
   });
 
   ChatState copyWith({
     List<ChatMessage>? messages,
     bool? isSending,
     bool? historyLoaded,
+    CoachQuota? quota,
   }) {
     return ChatState(
       messages: messages ?? this.messages,
       isSending: isSending ?? this.isSending,
       historyLoaded: historyLoaded ?? this.historyLoaded,
+      quota: quota ?? this.quota,
     );
   }
 }
@@ -240,7 +246,14 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
     var received = false;
     try {
-      await for (final delta in repository.streamReply(clipped, snapshot)) {
+      final replies = repository.streamReply(
+        clipped,
+        snapshot,
+        onQuota: (quota) {
+          if (mounted) state = state.copyWith(quota: quota);
+        },
+      );
+      await for (final delta in replies) {
         if (!mounted) return;
         received = true;
         _updateReply((m) => m.copyWith(content: m.content + delta));

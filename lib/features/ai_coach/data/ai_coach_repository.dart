@@ -12,7 +12,12 @@ abstract class AiCoachRepository {
   Future<List<ChatMessage>> loadHistory();
 
   /// Kirim pesan dan terima jawaban sebagai potongan teks (streaming).
-  Stream<String> streamReply(String message, CoachSnapshot snapshot);
+  /// [onQuota] dipanggil dengan sisa kuota harian jika server mengirimnya.
+  Stream<String> streamReply(
+    String message,
+    CoachSnapshot snapshot, {
+    void Function(CoachQuota quota)? onQuota,
+  });
 
   Future<void> clearHistory();
 
@@ -81,6 +86,8 @@ class SupabaseAiCoachRepository implements AiCoachRepository {
   @override
   Future<void> clearHistory() async {
     await _client.from('chat_messages').delete().eq('user_id', _userId);
+    // Memori Coach adalah ringkasan riwayat, jadi ikut dihapus.
+    await _client.from('coach_memory').delete().eq('user_id', _userId);
   }
 
   @override
@@ -124,7 +131,11 @@ class SupabaseAiCoachRepository implements AiCoachRepository {
   }
 
   @override
-  Stream<String> streamReply(String message, CoachSnapshot snapshot) async* {
+  Stream<String> streamReply(
+    String message,
+    CoachSnapshot snapshot, {
+    void Function(CoachQuota quota)? onQuota,
+  }) async* {
     final token = await _accessToken();
     final request = http.Request('POST', Uri.parse(AppConfig.functionUrl('ai-coach')))
       ..headers.addAll({
@@ -163,6 +174,8 @@ class SupabaseAiCoachRepository implements AiCoachRepository {
               (event['message'] as String?) ?? 'AI Coach sedang bermasalah.',
             );
           case 'done':
+            final quota = CoachQuota.fromJson(event['quota']);
+            if (quota != null) onQuota?.call(quota);
             return;
         }
       }

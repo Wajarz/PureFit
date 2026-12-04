@@ -70,11 +70,13 @@ const testProfile = UserProfile(
 
 /// AI Coach palsu: mengalirkan potongan teks atau melempar error.
 class FakeAiCoachRepository implements AiCoachRepository {
-  FakeAiCoachRepository({this.chunks = const [], this.error});
+  FakeAiCoachRepository({this.chunks = const [], this.error, this.quota});
 
   final List<String> chunks;
   final AiCoachException? error;
+  final CoachQuota? quota;
   final sent = <String>[];
+  var clearCalls = 0;
   final savedExchanges = <(String, String)>[];
   final savedPlans = <(MealPlan, int)>[];
 
@@ -87,17 +89,22 @@ class FakeAiCoachRepository implements AiCoachRepository {
       savedPlans.add((plan, targetCalories));
 
   @override
-  Future<void> clearHistory() async {}
+  Future<void> clearHistory() async => clearCalls++;
 
   @override
   Future<List<ChatMessage>> loadHistory() async => const [];
 
   @override
-  Stream<String> streamReply(String message, CoachSnapshot snapshot) async* {
+  Stream<String> streamReply(
+    String message,
+    CoachSnapshot snapshot, {
+    void Function(CoachQuota quota)? onQuota,
+  }) async* {
     sent.add(message);
     if (error != null) throw error!;
     for (final chunk in chunks) {
       yield chunk;
     }
+    if (quota != null) onQuota?.call(quota!);
   }
 }

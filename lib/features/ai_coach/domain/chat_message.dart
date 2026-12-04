@@ -126,6 +126,28 @@ class CoachSnapshot {
       };
 }
 
+/// Kuota chat LLM harian dari server (event `done`). Pertanyaan yang dijawab
+/// router di HP atau dari cache jawaban umum tidak mengurangi kuota.
+class CoachQuota {
+  final String plan; // 'free' | 'premium'
+  final int used;
+  final int limit;
+
+  const CoachQuota({required this.plan, required this.used, required this.limit});
+
+  int get remaining => (limit - used).clamp(0, limit);
+  bool get isPremium => plan == 'premium';
+
+  /// Null jika data dari server tidak lengkap.
+  static CoachQuota? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final used = json['used'];
+    final limit = json['limit'];
+    if (used is! int || limit is! int || limit <= 0) return null;
+    return CoachQuota(plan: json['plan'] == 'premium' ? 'premium' : 'free', used: used, limit: limit);
+  }
+}
+
 class AiCoachException implements Exception {
   final String message;
   final int? statusCode;

@@ -102,11 +102,14 @@ export const REFUSAL_MESSAGE =
 export function buildSystemBlocks(
   context: string,
   message: string,
+  memoryBlock: string | null = null,
 ): { system: LlmSystemBlock[]; risky: boolean } {
   const system: LlmSystemBlock[] = [
     { text: COACH_SYSTEM_PROMPT, cache: true },
     { text: context },
   ];
+  // Memori percakapan lama (ringkasan, Tahap 5) setelah data pengguna.
+  if (memoryBlock) system.push({ text: memoryBlock });
   const risky = hasRiskSignal(message);
   if (risky) system.push({ text: RISK_SYSTEM_NOTE });
   return { system, risky };

@@ -59,7 +59,9 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Hapus riwayat chat?'),
-        content: const Text('Semua percakapan dengan Coach PureFit akan dihapus permanen dari akunmu.'),
+        content: const Text(
+          'Semua percakapan dengan Coach PureFit, termasuk ringkasan memori Coach, akan dihapus permanen dari akunmu.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hapus')),
@@ -175,6 +177,7 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                 ),
               ),
             ),
+          if (chat.quota != null) _QuotaLine(quota: chat.quota!),
           SafeArea(
             top: false,
             child: Padding(
@@ -239,7 +242,8 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                 '• Pertanyaan lain dijawab model AI melalui server PureFit. API key tidak pernah disimpan di aplikasi.\n'
                 '• Coach membaca profil, target, catatan makan 7 hari terakhir, dan tren beratmu untuk memberi saran yang relevan.\n'
                 '• Coach memberi edukasi umum, bukan diagnosis. Untuk kondisi medis, konsultasikan ke dokter atau ahli gizi.\n'
-                '• Ada batas jumlah pesan per jam agar layanan tetap lancar untuk semua pengguna.',
+                '• Coach menyimpan ringkasan singkat percakapan lama (preferensi dan kebiasaan) supaya tidak perlu mengirim seluruh riwayat. Ringkasan ikut terhapus saat riwayat chat dihapus.\n'
+                '• Ada kuota pesan AI per hari dan batas per jam agar layanan tetap lancar. Pertanyaan yang dijawab langsung di HP tidak dihitung.',
                 style: TextStyle(height: 1.5),
               ),
               const SizedBox(height: 14),
@@ -375,6 +379,30 @@ class _RoutedLabel extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Sisa kuota chat AI hari ini. Pertanyaan yang dijawab di HP tidak dihitung.
+class _QuotaLine extends StatelessWidget {
+  final CoachQuota quota;
+
+  const _QuotaLine({required this.quota});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final empty = quota.remaining == 0;
+    final text = empty
+        ? 'Kuota pesan AI hari ini habis · pertanyaan sederhana tetap dijawab di HP'
+        : 'Sisa ${quota.remaining} dari ${quota.limit} pesan AI hari ini · pertanyaan sederhana tidak dihitung';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 11, color: empty ? context.palette.burn : scheme.onSurfaceVariant),
+      ),
     );
   }
 }

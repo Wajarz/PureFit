@@ -46,6 +46,7 @@ npx supabase db push --remote
 - `20261125000000_reseed_food_items_scanner.sql` — seed ulang (upsert) untuk 5 makanan baru pemindai foto (telur balado, steak sapi, gudeg, nasi padang, kiwi) pada database yang sudah di-seed sebelumnya.
 - `20261204000000_food_items_coach_meta.sql` — kolom mesin hitung AI Coach di `food_items` (peran di piring, waktu makan, tag, alergen, perkiraan harga). **Dibuat otomatis** dari `food_meta.dart` lewat `dart run tool/generate_food_meta_sql.dart`.
 - `20261204100000_meal_plans.sql` — tabel `meal_plans` (RLS: hanya pemilik) untuk meal plan yang disusun AI Coach; rencana terbaru yang masih berlaku dibaca sebagai "meal plan aktif".
+- `20261205000000_ai_cost_control.sql` — kontrol biaya AI: `ai_usage` (token per request), `ai_model_prices`, laporan biaya (`ai_cost_report`, `ai_cost_per_user`, `ai_cost_daily`), `user_plans` (gratis/premium), `coach_memory` (ringkasan riwayat), `ai_answer_cache`, dan kolom `meal_plans.explanation`. Lihat bagian *Kontrol biaya* di bawah.
 
 ### 2. API key Claude (hanya di server, hanya untuk AI Coach)
 
@@ -56,10 +57,17 @@ Buat API key di [console.anthropic.com](https://console.anthropic.com), lalu:
 npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-xxxxx
 ```
 
-Opsional — batas chat per user per jam (default 30):
+Opsional — batas chat LLM per user (pertanyaan yang dijawab langsung di HP atau dari cache jawaban umum tidak dihitung):
+
+| Secret | Arti | Default |
+|---|---|---|
+| `AI_CHAT_HOURLY_LIMIT` | batas per jam (rem lonjakan) | `30` |
+| `AI_CHAT_DAILY_FREE` | kuota harian akun gratis | `10` |
+| `AI_CHAT_DAILY_PREMIUM` | kuota harian akun premium | `60` |
+| `AI_DAILY_BUDGET_USD` | rem darurat: jika biaya hari ini (UTC, semua pengguna) mencapai angka ini, chat LLM ditolak dan aplikasi memakai jawaban offline | kosong (nonaktif) |
 
 ```powershell
-npx supabase secrets set AI_CHAT_HOURLY_LIMIT=30
+npx supabase secrets set AI_CHAT_DAILY_FREE=10 AI_CHAT_DAILY_PREMIUM=60 AI_DAILY_BUDGET_USD=5
 ```
 
 ### 3. Deploy Edge Function
@@ -68,7 +76,7 @@ npx supabase secrets set AI_CHAT_HOURLY_LIMIT=30
 npx supabase functions deploy ai-coach
 ```
 
-`supabase/config.toml` menyetel `verify_jwt = false` karena JWT user divalidasi di dalam function (`requireUser` → `supabase.auth.getUser`), sesuai rekomendasi Supabase untuk JWT signing keys baru. Semua query di function memakai token user, jadi RLS tetap berlaku.
+`supabase/config.toml` menyetel `verify_jwt = false` karena JWT user divalidasi di dalam function (`requireUser` → `supabase.auth.getUser`), sesuai rekomendasi Supabase untuk JWT signing keys baru. Query data pengguna di function memakai token user, jadi RLS tetap berlaku. Hanya tabel yang tidak boleh ditulis aplikasi (`ai_usage`, `coach_memory`, `ai_answer_cache`, penjelasan meal plan) ditulis dengan `SUPABASE_SERVICE_ROLE_KEY`, yang otomatis tersedia di Edge Function dan tidak pernah ada di aplikasi.
 
 #### Model LLM (bisa ditukar lewat konfigurasi)
 
@@ -88,7 +96,33 @@ npx supabase secrets set LLM_PROVIDER=gemini LLM_MODEL=gemini-3.5-flash-lite GEM
 
 - Cek ID model Gemini yang tepat di Google AI Studio. Untuk data kesehatan, pakai Gemini API **berbayar**: data di tier gratis boleh dipakai Google untuk peningkatan produk (prinsip UU PDP).
 - *Prompt caching* aktif pada `COACH_SYSTEM_PROMPT` (statis) untuk Claude; data pengguna dan catatan risiko dikirim sebagai blok `system` sesudahnya. Haiku 5.5 tidak punya *server-side fallback*; jawaban yang ditolak diganti pesan ramah.
-- Setiap pesan mencatat satu baris `ai_coach_usage` (provider, model, token input/output/cache) di log: `npx supabase functions logs ai-coach`. Untuk Claude, `cache_read_tokens` harus lebih dari 0 mulai pesan kedua dalam 5 menit.
+- Setiap pesan mencatat satu baris `ai_coach_usage` (provider, model, token input/output/cache) di log: `npx supabase functions logs ai-coach`, dan satu baris di tabel `ai_usage`. Untuk Claude, `cache_read_tokens` harus lebih dari 0 mulai pesan kedua dalam 5 menit.
+
+#### Kontrol biaya
+
+- **Catat token**: setiap request LLM disimpan di `ai_usage` (pengguna, waktu, model, token input/output/cache, jumlah putaran tool, jenis: `chat`, `cache_fill`, `cache_hit`, `summary`). Hanya server yang bisa menulis tabel ini.
+- **Biaya per pengguna aktif per bulan**: harga per model ada di `ai_model_prices` (patokan Desember 2026: Haiku 5.5 $0,10/$0,50 per 1 juta token; cek ulang di halaman harga resmi, lalu tambahkan baris baru dengan `valid_from` baru jika harga berubah). Jalankan di SQL Editor Supabase:
+
+  ```sql
+  select * from public.ai_cost_report();                 -- bulan ini, kurs Rp16.500
+  select * from public.ai_cost_report('2026-12-01', 16500);
+  select * from public.ai_cost_per_user('2026-12-01') limit 20;
+  select * from public.ai_cost_daily limit 14;          -- pantau lonjakan harian
+  ```
+
+  `ai_cost_report` memberi jumlah pengguna aktif dan pengguna AI, jumlah pesan LLM, cache hit, total biaya, biaya per pengguna AI dan per pengguna aktif (Rupiah), biaya per pesan, dan model yang belum punya harga.
+- **Kuota harian**: gratis 10 dan premium 60 pesan LLM per hari (bisa diubah lewat secret), dihitung dari tengah malam waktu lokal pengguna. Sisa kuota tampil di layar Coach. Paket premium diatur server/admin di tabel `user_plans` (aplikasi hanya bisa membaca), misalnya setelah pembayaran terverifikasi:
+
+  ```sql
+  insert into public.user_plans (user_id, plan, premium_until)
+  values ('<uuid pengguna>', 'premium', now() + interval '30 days')
+  on conflict (user_id) do update set plan = excluded.plan, premium_until = excluded.premium_until, updated_at = now();
+  ```
+- **Ringkasan riwayat**: hanya 6 pesan terakhir dikirim utuh. Pesan yang lebih lama diringkas menjadi memori singkat (preferensi, keluhan, kebiasaan) di `coach_memory`, diperbarui setiap 10 pesan lama baru, bukan setiap pesan. Memori ikut terhapus saat pengguna menghapus riwayat chat.
+- **Cache jawaban umum**: pertanyaan edukasi tanpa data pribadi ("apa itu defisit kalori?") dijawab sekali **tanpa konteks pengguna**, disimpan di `ai_answer_cache`, lalu dipakai ulang untuk semua pengguna selama 60 hari tanpa memotong kuota. Aturannya sengaja ketat (`answer_cache.ts`): pertanyaan yang menyebut diri sendiri, waktu, angka, percakapan sebelumnya, atau tanda risiko tidak memakai cache. Naikkan `ANSWER_CACHE_VERSION` jika prompt berubah.
+- **Simpan hasil berat**: meal plan disimpan di `meal_plans` beserta penjelasan AI-nya (`explanation`), jadi tidak perlu dibuat ulang.
+- **Batch API**: belum dipakai karena belum ada laporan terjadwal; laporan mingguan/bulanan nanti sebaiknya lewat Batch API (lebih murah 50%).
+- **Alarm (manual)**: set batas pengeluaran bulanan dan notifikasi di [Console Anthropic](https://console.anthropic.com) → Settings → Limits. `AI_DAILY_BUDGET_USD` adalah rem tambahan di server.
 
 #### Mesin hitung lewat tool use
 

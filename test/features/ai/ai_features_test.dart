@@ -17,6 +17,21 @@ Stream<List<int>> _bytes(List<String> chunks) =>
     Stream.fromIterable(chunks.map(utf8.encode));
 
 void main() {
+  group('CoachQuota', () {
+    test('membaca kuota dari event done', () {
+      final quota = CoachQuota.fromJson({'plan': 'premium', 'used': 12, 'limit': 60})!;
+      expect(quota.isPremium, isTrue);
+      expect(quota.remaining, 48);
+      expect(CoachQuota.fromJson({'plan': 'free', 'used': 11, 'limit': 10})!.remaining, 0);
+    });
+
+    test('data tidak lengkap diabaikan', () {
+      expect(CoachQuota.fromJson(null), isNull);
+      expect(CoachQuota.fromJson({'used': '3', 'limit': 10}), isNull);
+      expect(CoachQuota.fromJson({'used': 3, 'limit': 0}), isNull);
+    });
+  });
+
   group('SSE parser', () {
     test('menggabungkan event yang terpotong di tengah', () async {
       final events = await parseSseEvents(_bytes([
@@ -183,6 +198,42 @@ void main() {
       expect(container.read(chatProvider).messages.last.isRouted, isFalse);
       final stats = container.read(routerStatsProvider);
       expect((stats.local, stats.forwarded), (0, 1));
+    });
+
+    test('kuota harian dari server disimpan di state', () async {
+      final container = containerWith(FakeAiCoachRepository(
+        chunks: ['Halo!'],
+        quota: const CoachQuota(plan: 'free', used: 3, limit: 10),
+      ));
+      await Future<void>.delayed(Duration.zero);
+
+      await container.read(chatProvider.notifier).send('Halo, apa kabar?');
+
+      final quota = container.read(chatProvider).quota!;
+      expect(quota.remaining, 7);
+      expect(quota.isPremium, isFalse);
+    });
+
+    test('jawaban router tidak mengubah kuota', () async {
+      final container = containerWith(FakeAiCoachRepository(
+        quota: const CoachQuota(plan: 'free', used: 9, limit: 10),
+      ));
+      await Future<void>.delayed(Duration.zero);
+
+      await container.read(chatProvider.notifier).send('Sisa kalori hari ini?');
+
+      expect(container.read(chatProvider).quota, isNull);
+    });
+
+    test('hapus riwayat memanggil server (riwayat + memori Coach)', () async {
+      final repository = FakeAiCoachRepository();
+      final container = containerWith(repository);
+      await Future<void>.delayed(Duration.zero);
+
+      await container.read(chatProvider.notifier).clearHistory();
+
+      expect(repository.clearCalls, 1);
+      expect(container.read(chatProvider).messages, hasLength(1));
     });
 
     test('Mode Demo: pertanyaan sederhana tetap dijawab router', () async {
