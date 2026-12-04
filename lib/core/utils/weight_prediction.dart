@@ -1,8 +1,133 @@
+/// Hasil estimasi TDEE: adaptif (dari data nyata) atau kembali ke rumus.
+class AdaptiveTdee {
+  final double tdee;
+  final bool isAdaptive;
+
+  /// Hari lagi yang dibutuhkan; 0 jika [isAdaptive].
+  final int daysNeeded;
+
+  const AdaptiveTdee({
+    required this.tdee,
+    required this.isAdaptive,
+    required this.daysNeeded,
+  });
+}
+
 /// Model prediksi berat badan berdasarkan Adaptive TDEE
 /// Struktur kode dirancang memudahkan penggantian model prediksi (rule-based -> regresi/ML) di kemudian hari.
 class WeightPredictionModel {
   /// Konstan rumus: +/- 7700 kcal ≈ 1 kg tubuh
   static const double kcalPerKg = 7700.0;
+
+  static const int trendWindowDays = 28;
+  static const int minTrendDays = 14;
+  static const int minWeighInDays = 4;
+  static const int minLoggedDays = 7;
+  static const double maxCorrectionKcal = 500.0;
+
+  // Nomor hari (UTC) supaya selisih hari tidak terganggu DST.
+  static int _dayNo(DateTime d) =>
+      DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 86400000;
+
+  /// Estimasi TDEE dari kemiringan tren berat dan rata-rata asupan tercatat.
+  /// Jendela 28 hari, satu titik per hari, direset setelah lonjakan tidak wajar.
+  static AdaptiveTdee estimateAdaptiveTdee({
+    required double formulaTdee,
+    required List<({DateTime date, double weightKg})> weighIns,
+    required Map<DateTime, int> dailyIntake,
+    required double targetIntake,
+    required DateTime now,
+  }) {
+    final today = _dayNo(now);
+
+    // Satu titik per hari: timbangan terakhir menang (dianggap koreksi).
+    final latest = <int, ({DateTime date, double weightKg})>{};
+    for (final w in weighIns) {
+      final d = _dayNo(w.date);
+      if (d < today - trendWindowDays || d > today) continue;
+      final prev = latest[d];
+      if (prev == null || w.date.isAfter(prev.date)) latest[d] = w;
+    }
+    final days = latest.keys.toList()..sort();
+
+    // Lonjakan mustahil (bukan lemak) -> buang semua titik sebelumnya.
+    var start = 0;
+    for (var i = 1; i < days.length; i++) {
+      final gap = days[i] - days[i - 1];
+      final diff = (latest[days[i]]!.weightKg - latest[days[i - 1]]!.weightKg).abs();
+      if (diff > 2.0 + 0.2 * gap) start = i;
+    }
+    final used = days.sublist(start);
+
+    final span = used.isEmpty ? 0 : used.last - used.first;
+    final weighInDays = used.length;
+
+    final intakeByDay = <int, int>{};
+    dailyIntake.forEach((k, v) {
+      final d = _dayNo(k);
+      intakeByDay[d] = (intakeByDay[d] ?? 0) + v;
+    });
+    // Hari di bawah separuh target dianggap pencatatan tidak lengkap.
+    var loggedDays = 0;
+    var intakeSum = 0;
+    if (used.isNotEmpty) {
+      for (var d = used.first; d < used.last && d < today; d++) {
+        final kcal = intakeByDay[d];
+        if (kcal != null && kcal >= 0.5 * targetIntake) {
+          loggedDays++;
+          intakeSum += kcal;
+        }
+      }
+    }
+
+    if (span < minTrendDays ||
+        weighInDays < minWeighInDays ||
+        loggedDays < minLoggedDays) {
+      final needed = [minTrendDays - span, minWeighInDays - weighInDays, minLoggedDays - loggedDays]
+          .reduce((a, b) => a > b ? a : b);
+      return AdaptiveTdee(
+        tdee: formulaTdee,
+        isAdaptive: false,
+        daysNeeded: needed < 1 ? 1 : needed,
+      );
+    }
+
+    // Regresi linear (OLS) berat terhadap nomor hari.
+    final n = used.length;
+    final meanX = used.fold<double>(0, (a, d) => a + d) / n;
+    final meanY = used.fold<double>(0, (a, d) => a + latest[d]!.weightKg) / n;
+    var sxy = 0.0, sxx = 0.0;
+    for (final d in used) {
+      sxy += (d - meanX) * (latest[d]!.weightKg - meanY);
+      sxx += (d - meanX) * (d - meanX);
+    }
+    final slope = sxy / sxx;
+    final tdee = (intakeSum / loggedDays - slope * kcalPerKg).clamp(
+      formulaTdee - maxCorrectionKcal,
+      formulaTdee + maxCorrectionKcal,
+    );
+    return AdaptiveTdee(tdee: tdee, isAdaptive: true, daysNeeded: 0);
+  }
+
+  /// Asupan acuan: rata-rata 14 hari lengkap terakhir (hari ini tidak dihitung).
+  static ({double kcal, bool fromLogs}) referenceIntake({
+    required Map<DateTime, int> dailyIntake,
+    required double targetIntake,
+    required DateTime now,
+  }) {
+    final today = _dayNo(now);
+    final byDay = <int, int>{};
+    dailyIntake.forEach((k, v) {
+      final d = _dayNo(k);
+      byDay[d] = (byDay[d] ?? 0) + v;
+    });
+    final kcals = [
+      for (final e in byDay.entries)
+        if (e.key >= today - 14 && e.key < today && e.value >= 0.5 * targetIntake) e.value,
+    ];
+    if (kcals.length < 3) return (kcal: targetIntake, fromLogs: false);
+    return (kcal: kcals.fold<int>(0, (a, b) => a + b) / kcals.length, fromLogs: true);
+  }
 
   /// Menghitung BMR menggunakan rumus Mifflin-St Jeor
   static double calculateBMR({

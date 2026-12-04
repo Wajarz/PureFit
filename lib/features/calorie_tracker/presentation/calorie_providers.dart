@@ -185,6 +185,24 @@ final trackingProvider =
   return notifier;
 });
 
+/// Total kalori per hari lokal selama 28 hari terakhir (hari ini tidak dihitung).
+final intakeHistoryProvider = FutureProvider.autoDispose<Map<DateTime, int>>((ref) async {
+  final repository = ref.watch(foodLogRepositoryProvider);
+  if (repository == null) return <DateTime, int>{};
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final from = DateTime(today.year, today.month, today.day - 28);
+  final entries = await repository
+      .fetchRange(from, today)
+      .catchError((Object _) => <FoodEntry>[]);
+  final result = <DateTime, int>{};
+  for (final e in entries) {
+    final key = DateTime(e.time.year, e.time.month, e.time.day);
+    result[key] = (result[key] ?? 0) + e.calories;
+  }
+  return result;
+});
+
 /// Makanan yang terakhir dicatat (unik berdasarkan nama), untuk akses cepat.
 final recentFoodsProvider = FutureProvider.autoDispose<List<FoodEntry>>((ref) async {
   final repository = ref.watch(foodLogRepositoryProvider);

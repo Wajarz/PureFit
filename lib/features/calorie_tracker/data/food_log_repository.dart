@@ -4,6 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 abstract class FoodLogRepository {
   Future<List<FoodEntry>> fetchDay(DateTime day);
 
+  /// Catatan dengan waktu `from <= t < to`.
+  Future<List<FoodEntry>> fetchRange(DateTime from, DateTime to);
+
   /// Catatan terbaru (untuk daftar "Terakhir dicatat").
   Future<List<FoodEntry>> fetchRecent({int limit = 60});
 
@@ -48,6 +51,18 @@ class SupabaseFoodLogRepository implements FoodLogRepository {
         .eq('user_id', _userId)
         .gte('logged_at', start.toUtc().toIso8601String())
         .lt('logged_at', end.toUtc().toIso8601String())
+        .order('logged_at', ascending: true);
+    return rows.map(_map).toList();
+  }
+
+  @override
+  Future<List<FoodEntry>> fetchRange(DateTime from, DateTime to) async {
+    final rows = await _client
+        .from('food_logs')
+        .select(_columns)
+        .eq('user_id', _userId)
+        .gte('logged_at', from.toUtc().toIso8601String())
+        .lt('logged_at', to.toUtc().toIso8601String())
         .order('logged_at', ascending: true);
     return rows.map(_map).toList();
   }
@@ -109,6 +124,10 @@ class InMemoryFoodLogRepository implements FoodLogRepository {
       .where((e) =>
           e.time.year == day.year && e.time.month == day.month && e.time.day == day.day)
       .toList();
+
+  @override
+  Future<List<FoodEntry>> fetchRange(DateTime from, DateTime to) async =>
+      entries.where((e) => !e.time.isBefore(from) && e.time.isBefore(to)).toList();
 
   @override
   Future<List<FoodEntry>> fetchRecent({int limit = 60}) async =>

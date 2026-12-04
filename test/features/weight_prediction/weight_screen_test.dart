@@ -29,6 +29,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('TDEE (rumus)'), findsOneWidget);
 
     await tester.tap(find.text('Catat timbangan'));
     await tester.pumpAndSettle();

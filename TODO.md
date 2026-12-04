@@ -9,13 +9,6 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - (tasks 1-2 done, see below)
 
 ### Wrong numbers
-- [ ] 3. **Weight prediction breaks on one weigh-in (F08, F16).** `weight_screen.dart` (about lines 186-207) compares the first and last entry after only 1 day, and uses today's intake times the number of days. One 0.5 kg swing pushed the adaptive TDEE to the 1200 floor and turned a loss of 0.57 kg/week into a gain of 0.46 kg/week. Fix:
-  - Require at least 14 days and 4 weigh-ins.
-  - Use the weight trend (smoothed) and the intake actually logged on complete days.
-  - Limit the correction to about ±500 kcal of the formula TDEE.
-  - Until then show the formula TDEE and "butuh X hari lagi".
-  - Unit tests: two entries on the same day, a 0.5 kg swing in one day, +8 kg in one day.
-  - F16 (TDEE 1200 again later, with only the two older weigh-ins) has no cause found yet: this code does not read workouts. Reproduce it in a test after the fix.
 - [ ] 4. **Workouts don't count on Home (F12).** `CalorieTracker.addBurnedCalories` (`calorie_providers.dart`) is never called, so Beranda always shows "olahraga +0" and the remaining kcal ignores workouts. Load today's workout kcal into `burnedCalories`, also after adding a workout.
 - [ ] 5. **Workout input has no limits, and workouts can't be deleted (F10).** Duration only checks > 0, so 99999 min (612,494 kcal) was saved. Add limits (e.g. 1-600 min, a sane distance), add delete (and edit) for workouts, and ask before saving a demo session on Stop (F12 note). After this, delete the 3 QA workouts (see "Waiting for you").
 - [ ] 6. **Deleting a weigh-in doesn't update the profile weight (F11).** `WeightNotifier.removeEntry` only removes the entry, so BMR/TDEE/target stay on the deleted value. Set the profile weight to the latest remaining entry.
@@ -53,6 +46,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - **QA offline meal:** saved locally with a cloud icon and synced after the network came back.
 
 ## Done since the last list
+- [x] **Weight prediction uses a real trend (task 3, F08/F16):** at least 14 days, 4 weigh-ins and 7 logged days, ± 500 kcal of the formula; formula TDEE and "butuh X hari lagi" until then. DECISIONS #28.
 - [x] **Offline coach menu ideas fit the remaining budget (task 2, F13):** DECISIONS #27.
 - [x] **AI Coach risk detection understands everyday language (task 1, F14):** shared patterns and test sentences for app and server (DECISIONS #26). Re-check with the real model once the server runs.
 - [x] **Phone and PC input now bit-identical** (resize, JPEG decoding, float32 rounding): DECISIONS #24/#25.
