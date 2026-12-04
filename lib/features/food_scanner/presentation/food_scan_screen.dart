@@ -539,7 +539,8 @@ class _ItemTile extends StatelessWidget {
           children: [
             Text('± ${formatThousands(item.grams)} ${item.food.unit}'),
             if (!item.confident) const _Tag('perkiraan'),
-            if (!item.mergePieces) _Tag(_pieceText(item.food, item.pieces)),
+            if (!item.mergePieces && item.grams % item.food.servingSize == 0)
+              _Tag(_pieceText(item.food, item.grams ~/ item.food.servingSize)),
           ],
         ),
         trailing: Text(
@@ -555,6 +556,8 @@ class _ItemTile extends StatelessWidget {
     );
   }
 }
+
+final _stepLabels = <double, String>{0.5: '½×', 1.0: '1×', 1.5: '1½×', 2.0: '2×'};
 
 /// "3 potong" untuk porsi "1 potong"; "2 × 1/2 buah" untuk porsi lain.
 String _pieceText(FoodItem food, int count) {
@@ -655,15 +658,7 @@ class _ItemSheetState extends State<_ItemSheet> {
               children: [
                 for (final k in _steps)
                   ChoiceChip(
-                    label: Text(
-                      _item.mergePieces
-                          ? '${k == 0.5
-                                ? '½'
-                                : k == 1.5
-                                ? '1½'
-                                : k.round()}×'
-                          : _pieceText(_food, k.round()),
-                    ),
+                    label: Text(_item.mergePieces ? _stepLabels[k]! : _pieceText(_food, k.round())),
                     selected: _grams == _food.servingSize * k,
                     onSelected: (_) => setState(() => _item = _item.copyWith(grams: _food.servingSize * k)),
                   ),

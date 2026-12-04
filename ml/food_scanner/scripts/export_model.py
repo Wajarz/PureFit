@@ -11,7 +11,8 @@ Langkah:
 3. Kalibrasi porsi: per kelas, median (piksel mask makanan / piksel mask piring/mangkuk) di train,
    (kelas yang porsinya bukan satu potong, mis. bakso semangkuk: potongan di satu wadah digabung dulu),
    dihitung pada grid mask yang sama dengan model (mask_size x mask_size, seluruh foto). Rasio inilah
-   yang dianggap "1 porsi standar" oleh aplikasi (lihat estimatePortion di scan_result.dart).
+   ref_ratio TIDAK dipakai aplikasi lagi (porsi = porsi standar / jumlah potong, lihat
+   buildScanResult di scan_result.dart); tetap ditulis untuk riset taksiran porsi berikutnya.
 4. Tulis <out>/food_scanner_labels.json (dibaca ScannerSpec.fromJson di aplikasi). Ambang
    "yakin" diisi dari evaluate.py (--threshold) atau dibiarkan bawaan.
 """

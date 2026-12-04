@@ -422,6 +422,47 @@ void main() {
     expect(find.text('Simpan · ${formatThousands(kcal)} kkal'), findsOneWidget);
   });
 
+  testWidgets('layar pindai: jumlah potong tampil dan ikut tombol potong', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final png = Uint8List.fromList(img.encodePng(img.Image(width: 8, height: 8)));
+    final spec = _spec();
+    final result = buildScanResult(
+      [
+        _det(2, _plateMask),
+        _det(3, [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+        _det(3, _leftMask),
+        _det(3, _rightMask),
+      ],
+      spec,
+      foods,
+      imageWidth: 8,
+      imageHeight: 8,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [foodScannerProvider.overrideWithValue(_FakeScanner(spec, result))],
+        child: MaterialApp(
+          home: FoodScanScreen(mealType: 'makan_siang', initialImage: png),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('3 potong'), findsOneWidget);
+    // Baris item bisa tertutup bilah Simpan di bawah: geser daftar dulu.
+    await tester.drag(find.byKey(const ValueKey('result')), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ListTile).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, '2 potong'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terapkan'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 potong'), findsOneWidget);
+    expect(find.textContaining('± 80 '), findsOneWidget);
+  });
+
   testWidgets('layar pindai: item perkiraan tidak dihitung sampai dicentang', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
