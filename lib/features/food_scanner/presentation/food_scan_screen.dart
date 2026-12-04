@@ -8,7 +8,10 @@ import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/core/widgets/food_photo.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
+import 'package:purefit/features/food_database/data/food_repository.dart';
+import 'package:purefit/features/food_database/data/indonesian_food_data.dart';
 import 'package:purefit/features/food_database/domain/food_item.dart';
+import 'package:purefit/features/food_database/domain/food_search.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
 import 'package:purefit/features/food_scanner/data/food_scanner.dart';
 import 'package:purefit/features/food_scanner/domain/scan_result.dart';
@@ -30,9 +33,11 @@ enum _Phase { pick, scanning, result, empty, error }
 /// Pindai makanan: foto → model di HP menandai setiap makanan (outline),
 /// menghitung beratnya dari porsi standar, dan langsung menghitung kalori.
 ///
-/// Tidak ada pencarian/penambahan makanan manual di layar ini: pengguna
-/// hanya bisa mengganti ke tebakan model berikutnya, menggeser porsi, atau
-/// menghapus item yang salah. Foto tidak pernah dikirim ke server.
+/// Makanan yang terlewat model bisa ditambahkan dari daftar bawaan, langsung
+/// sebesar 1 porsi standar; porsinya diubah dengan tombol yang sama (½×/1×/
+/// 1½×/2× atau jumlah potong), tidak pernah dengan mengetik gram. Pengguna
+/// juga bisa mengganti ke tebakan model berikutnya atau menghapus item yang
+/// salah. Foto tidak pernah dikirim ke server.
 class FoodScanScreen extends ConsumerStatefulWidget {
   final String mealType;
 
@@ -175,7 +180,7 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
         amount: item.grams,
         unit: item.food.unit,
         foodItemId: item.food.id,
-        source: 'ai_photo',
+        source: item.isManual ? 'database' : 'ai_photo',
       );
     }
     final messenger = ScaffoldMessenger.of(context);
@@ -221,6 +226,21 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
     });
   }
 
+  Future<void> _addMissed() async {
+    final food = await showModalBottomSheet<FoodItem>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _AddFoodSheet(),
+    );
+    if (food == null || !mounted) return;
+    setState(() {
+      _items.add(manualScanItem(food, ref.read(foodScannerProvider).spec));
+      _phase = _Phase.result;
+      _removedAll = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -250,6 +270,7 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
                 ? 'Tidak ada yang disimpan. Ambil foto lain jika ingin memindai lagi.'
                 : 'Pastikan makanan terlihat jelas dari atas dengan cahaya yang cukup, lalu coba lagi.',
             onRetry: _reset,
+            onAdd: _addMissed,
           ),
           _Phase.error => _MessageView(
             key: const ValueKey('error'),
@@ -301,6 +322,12 @@ class _FoodScanScreenState extends ConsumerState<FoodScanScreen> {
             onTap: () => _openItem(i),
             onIncluded: (v) => setState(() => _items[i] = _items[i].copyWith(included: v)),
           ),
+        const SizedBox(height: 4),
+        OutlinedButton.icon(
+          onPressed: _addMissed,
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Tambah makanan yang terlewat'),
+        ),
         const SizedBox(height: 8),
         Text(
           [
@@ -364,6 +391,7 @@ class ScanOverlayImage extends StatelessWidget {
     var bestArea = double.infinity;
     for (var i = 0; i < items.length; i++) {
       final d = items[i].detection;
+      if (d == null) continue;
       final x = (local.dx / size.width * d.maskSize).floor().clamp(0, d.maskSize - 1);
       final y = (local.dy / size.height * d.maskSize).floor().clamp(0, d.maskSize - 1);
       if (d.mask[y * d.maskSize + x] != 0 && d.area < bestArea) {
@@ -397,11 +425,12 @@ class ScanOverlayImage extends StatelessWidget {
                   Image.memory(image, fit: BoxFit.fill, gaplessPlayback: true),
                   CustomPaint(painter: _MaskPainter(items)),
                   for (var i = 0; i < items.length; i++)
-                    Positioned(
-                      left: (items[i].detection.x0 * size.width).clamp(4.0, size.width - 120),
-                      top: (items[i].detection.y0 * size.height).clamp(4.0, size.height - 28),
-                      child: _Label(item: items[i], color: scanColors[i % scanColors.length]),
-                    ),
+                    if (items[i].detection case final d?)
+                      Positioned(
+                        left: (d.x0 * size.width).clamp(4.0, size.width - 120),
+                        top: (d.y0 * size.height).clamp(4.0, size.height - 28),
+                        child: _Label(item: items[i], color: scanColors[i % scanColors.length]),
+                      ),
                 ],
               ),
             );
@@ -420,6 +449,7 @@ class _MaskPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     for (var i = 0; i < items.length; i++) {
       final d = items[i].detection;
+      if (d == null) continue;
       final cw = size.width / d.maskSize, ch = size.height / d.maskSize;
       final fill = Path();
       for (var y = 0; y < d.maskSize; y++) {
@@ -490,7 +520,7 @@ class _TotalCard extends StatelessWidget {
                         style: theme.textTheme.headlineSmall?.copyWith(color: scheme.primary),
                       ),
                       Text(
-                        included == count ? '$count makanan terdeteksi' : '$included dari $count makanan dihitung',
+                        included == count ? '$count makanan dihitung' : '$included dari $count makanan dihitung',
                         style: theme.textTheme.bodySmall?.copyWith(color: scheme.onPrimaryContainer),
                       ),
                     ],
@@ -538,7 +568,7 @@ class _ItemTile extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text('± ${formatThousands(item.grams)} ${item.food.unit}'),
-            if (!item.confident) const _Tag('perkiraan'),
+            if (item.isManual) const _Tag('ditambahkan') else if (!item.confident) const _Tag('perkiraan'),
             if (!item.mergePieces && item.grams % item.food.servingSize == 0)
               _Tag(_pieceText(item.food, item.grams ~/ item.food.servingSize)),
           ],
@@ -887,6 +917,7 @@ class _MessageView extends StatelessWidget {
   final String title;
   final String message;
   final VoidCallback onRetry;
+  final VoidCallback? onAdd;
 
   const _MessageView({
     super.key,
@@ -895,6 +926,7 @@ class _MessageView extends StatelessWidget {
     required this.title,
     required this.message,
     required this.onRetry,
+    this.onAdd,
   });
 
   @override
@@ -922,7 +954,85 @@ class _MessageView extends StatelessWidget {
             label: const Text('Coba foto lain'),
           ),
         ),
+        if (onAdd != null)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton.icon(
+                onPressed: onAdd,
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Tambah makanan manual'),
+              ),
+            ),
+          ),
       ],
+    );
+  }
+}
+
+/// Cari makanan bawaan (offline) untuk ditambahkan; mengembalikan [FoodItem] yang diketuk.
+class _AddFoodSheet extends StatefulWidget {
+  const _AddFoodSheet();
+
+  @override
+  State<_AddFoodSheet> createState() => _AddFoodSheetState();
+}
+
+class _AddFoodSheetState extends State<_AddFoodSheet> {
+  String _query = '';
+
+  static final _popular = [for (final id in FoodRepository.popularIds) ...indonesianFoods.where((f) => f.id == id)];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final empty = FoodSearch.normalize(_query).isEmpty;
+    final foods = empty ? _popular : FoodSearch.search(indonesianFoods, _query, limit: 30);
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.7,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text('Tambah makanan yang terlewat', style: theme.textTheme.titleLarge),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+              child: TextField(
+                autofocus: true,
+                onChanged: (v) => setState(() => _query = v),
+                decoration: const InputDecoration(
+                  hintText: 'Cari: sambal, kerupuk, tempe…',
+                  prefixIcon: Icon(Icons.search_rounded),
+                ),
+              ),
+            ),
+            if (empty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                child: Text('Pilihan populer', style: theme.textTheme.labelLarge),
+              ),
+            Expanded(
+              child: foods.isEmpty
+                  ? Center(child: Text('Belum ketemu. Coba kata lain.', style: theme.textTheme.bodyMedium))
+                  : ListView.builder(
+                      itemCount: foods.length,
+                      itemBuilder: (context, i) {
+                        final f = foods[i];
+                        return ListTile(
+                          title: Text(f.name),
+                          subtitle: Text('${f.servingDescription} · ${formatThousands(f.perServing.calories)} kkal'),
+                          onTap: () => Navigator.pop(context, f),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

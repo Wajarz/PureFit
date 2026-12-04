@@ -19,7 +19,8 @@ ScanDetection? containerFor(ScanDetection food, List<ScanDetection> containers) 
 
 /// Satu makanan di hasil pindaian.
 class ScanItem {
-  final ScanDetection detection;
+  /// null = makanan ditambahkan pengguna (tanpa outline di foto).
+  final ScanDetection? detection;
   final FoodItem food;
 
   /// Makanan alternatif untuk area yang sama (tebakan model berikutnya).
@@ -50,6 +51,8 @@ class ScanItem {
     required this.confident,
     bool? included,
   }) : included = included ?? confident;
+
+  bool get isManual => detection == null;
 
   NutritionValues get nutrition => food.nutritionFor(grams);
 
@@ -144,13 +147,31 @@ ScanResult buildScanResult(
 /// Hitung ulang jika pengguna mengganti makanan untuk area yang sama:
 /// jumlah potong tetap, porsi standar & jenis (potong/hidangan) ikut makanan baru.
 ScanItem swapFood(ScanItem item, FoodItem food, ScannerSpec spec) {
-  final cls = spec.classes.firstWhere(
-    (c) => c.foodId == food.id,
-    orElse: () => spec.classes[item.detection.classIndex],
-  );
-  return item.copyWith(
+  final detection = item.detection;
+  final cls =
+      spec.classes.where((c) => c.foodId == food.id).firstOrNull ??
+      (detection == null ? null : spec.classes[detection.classIndex]);
+  final merge = cls?.mergePieces ?? item.mergePieces;
+  return item.copyWith(food: food, mergePieces: merge, grams: food.servingSize * (merge ? 1 : item.pieces));
+}
+
+const _dishWords = {'porsi', 'piring', 'mangkuk', 'gelas', 'cup', 'bungkus', 'kaleng', 'sachet', 'scoop'};
+
+/// Makanan yang ditambahkan pengguna: 1 porsi standar, tanpa outline.
+/// Hidangan (porsi = satu wadah) memakai tombol ½×/1×/1½×/2×, makanan per potong memakai 1-4 potong.
+ScanItem manualScanItem(FoodItem food, ScannerSpec? spec) {
+  final cls = spec?.classes.where((c) => c.foodId == food.id).firstOrNull;
+  final label = food.servingLabel;
+  final merge =
+      cls?.mergePieces ?? (label.startsWith('1 ') && _dishWords.contains(label.substring(2).split(' ').first));
+  return ScanItem(
+    detection: null,
     food: food,
-    mergePieces: cls.mergePieces,
-    grams: food.servingSize * (cls.mergePieces ? 1 : item.pieces),
+    alternatives: const [],
+    pieces: 1,
+    mergePieces: merge,
+    grams: food.servingSize,
+    confident: true,
+    included: true,
   );
 }

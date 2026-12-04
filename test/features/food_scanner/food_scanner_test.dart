@@ -343,7 +343,7 @@ void main() {
       expect(items[i].grams, (e['grams'] as num).toDouble());
       expect(items[i].pieces, e['pieces']);
       expect(items[i].confident, e['confident']);
-      expect(items[i].detection.maskPixels, e['pixels']);
+      expect(items[i].detection!.maskPixels, e['pixels']);
     }
     // Fixture: potongan sejenis di piring yang sama jadi satu item (2 tempe = 2 potong, 80 g);
     // bakso (hidangan) tetap 1 porsi walau 2 butir.
@@ -399,7 +399,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('1 makanan terdeteksi'), findsOneWidget);
+    expect(find.text('1 makanan dihitung'), findsOneWidget);
     expect(find.text('Nasi putih'), findsWidgets);
     expect(find.textContaining('Simpan ·'), findsOneWidget);
 
@@ -562,9 +562,89 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(Checkbox));
     await tester.pumpAndSettle();
-    expect(find.text('1 makanan terdeteksi'), findsOneWidget);
+    expect(find.text('1 makanan dihitung'), findsOneWidget);
     expect(save().onPressed, isNotNull);
     expect(find.text('Simpan · 0 kkal'), findsNothing);
+  });
+
+  test('makanan manual: 1 porsi standar, tanpa outline, jenis porsi mengikuti label', () {
+    final spec = _spec();
+    final nasi = manualScanItem(foods['nasi_putih']!, spec);
+    expect(nasi.detection, isNull);
+    expect(nasi.isManual, isTrue);
+    expect(nasi.included, isTrue);
+    expect(nasi.grams, foods['nasi_putih']!.servingSize);
+    expect(nasi.mergePieces, isTrue); // kelas pemindai menang
+    expect(manualScanItem(foods['tempe_goreng']!, spec).mergePieces, isFalse);
+    final bakso = foods.values.firstWhere((f) => f.servingLabel.startsWith('1 mangkuk'));
+    expect(manualScanItem(bakso, null).mergePieces, isTrue);
+    final porsi = foods.values.firstWhere((f) => f.servingLabel == '1 porsi' && f.id != 'nasi_putih');
+    expect(manualScanItem(porsi, null).mergePieces, isTrue);
+    final potong = foods.values.firstWhere((f) => f.servingLabel == '1 potong');
+    expect(manualScanItem(potong, null).mergePieces, isFalse);
+  });
+
+  testWidgets('layar pindai: tambah makanan yang terlewat dari daftar bawaan', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final png = Uint8List.fromList(img.encodePng(img.Image(width: 8, height: 8)));
+    final spec = _spec();
+    final result = buildScanResult(
+      [_det(2, _plateMask), _det(0, _riceMask)],
+      spec,
+      foods,
+      imageWidth: 8,
+      imageHeight: 8,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [foodScannerProvider.overrideWithValue(_FakeScanner(spec, result))],
+        child: MaterialApp(
+          home: FoodScanScreen(mealType: 'makan_siang', initialImage: png),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final kerupuk = foods['kerupuk']!;
+    final before = result.total.calories;
+    await tester.drag(find.byKey(const ValueKey('result')), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tambah makanan yang terlewat'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'kerupuk');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(kerupuk.name).last);
+    await tester.pumpAndSettle();
+    expect(find.text('ditambahkan'), findsOneWidget);
+    final total = formatThousands(before + kerupuk.perServing.calories);
+    expect(find.text('Simpan · $total kkal'), findsOneWidget);
+  });
+
+  testWidgets('layar pindai: kosong -> tambah makanan manual membuka daftar hasil', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final png = Uint8List.fromList(img.encodePng(img.Image(width: 8, height: 8)));
+    final spec = _spec();
+    final result = ScanResult(items: const [], containers: const [], imageWidth: 8, imageHeight: 8);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [foodScannerProvider.overrideWithValue(_FakeScanner(spec, result))],
+        child: MaterialApp(
+          home: FoodScanScreen(mealType: 'makan_siang', initialImage: png),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tidak ada makanan yang terdeteksi'), findsOneWidget);
+    await tester.tap(find.text('Tambah makanan manual'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pilihan populer'), findsOneWidget);
+    await tester.tap(find.text(foods['nasi_putih']!.name).last);
+    await tester.pumpAndSettle();
+    expect(find.text('1 makanan dihitung'), findsOneWidget);
+    expect(find.text('ditambahkan'), findsOneWidget);
   });
 }
 
