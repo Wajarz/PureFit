@@ -7,6 +7,7 @@ import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_provider.dart';
+import 'package:purefit/features/workout_tracker/presentation/workout_provider.dart';
 
 class ChatState {
   final List<ChatMessage> messages;
@@ -117,10 +118,15 @@ class ChatNotifier extends StateNotifier<ChatState> {
     }
 
     final tracking = _ref.read(trackingProvider);
+    final workouts = _ref.read(workoutProvider).history;
     final snapshot = CoachSnapshot(
       waterMl: tracking.waterMl,
       burnedCalories: tracking.burnedCalories,
       timezoneOffsetMinutes: now.timeZoneOffset.inMinutes,
+      workouts: CoachSnapshot.recentWorkouts(
+        workouts.map((w) => (type: w.type, minutes: w.durationMinutes, calories: w.calories, date: w.date)),
+        now,
+      ),
     );
 
     var received = false;

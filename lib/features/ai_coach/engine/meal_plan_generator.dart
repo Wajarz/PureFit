@@ -204,7 +204,11 @@ class MealPlanGenerator {
         if (time == MealTime.camilan) continue;
         return null;
       }
-      scored.sort((a, b) => a.$2.compareTo(b.$2));
+      // Urutan total (skor, lalu kunci menu) agar hasil identik dengan versi TypeScript.
+      scored.sort((a, b) {
+        final byScore = a.$2.compareTo(b.$2);
+        return byScore != 0 ? byScore : a.$1.key.compareTo(b.$1.key);
+      });
 
       // Ambil 3 teratas dengan item utama berbeda, lalu pilih acak.
       final top = <MealOption>[];

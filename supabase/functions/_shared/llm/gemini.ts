@@ -167,6 +167,9 @@ export async function* callGemini(
         parameters: toGeminiSchema(tool.inputSchema),
       })),
     }];
+    if (request.toolChoice === "none") {
+      body.toolConfig = { functionCallingConfig: { mode: "NONE" } };
+    }
   }
 
   let response: Response;

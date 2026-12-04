@@ -65,7 +65,7 @@ class MenuRecommender {
 
     final eaten = eatenToday.map(_normalize).where((e) => e.isNotEmpty).toSet();
     bool wasEaten(CoachFood food) =>
-        eaten.contains(food.id) ||
+        eaten.contains(_normalize(food.id)) ||
         eaten.contains(_normalize(food.name)) ||
         food.item.aliases.any((a) => eaten.contains(_normalize(a)));
 
@@ -97,7 +97,8 @@ class MenuRecommender {
       if (byProtein != 0) return byProtein;
       final byPenalty = penalty(a).compareTo(penalty(b));
       if (byPenalty != 0) return byPenalty;
-      return (aim - a.calories).abs().compareTo((aim - b.calories).abs());
+      final byFit = (aim - a.calories).abs().compareTo((aim - b.calories).abs());
+      return byFit != 0 ? byFit : a.key.compareTo(b.key);
     });
 
     final picked = <MealOption>[];

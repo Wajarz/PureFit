@@ -92,6 +92,7 @@ export async function* callAnthropic(
       system: toSystem(request),
       messages: toMessages(request.messages),
       ...(tools ? { tools } : {}),
+      ...(tools && request.toolChoice === "none" ? { tool_choice: { type: "none" as const } } : {}),
     });
 
     let text = "";

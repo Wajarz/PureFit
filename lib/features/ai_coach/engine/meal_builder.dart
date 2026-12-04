@@ -46,6 +46,9 @@ class MealOption {
   Set<String> get foodIds => {for (final c in components) c.food.id};
 
   String get title => components.map((c) => c.food.name).join(' + ');
+
+  /// Kunci unik (id + porsi), dipakai sebagai pemutus urutan yang stabil.
+  String get key => components.map((c) => '${c.food.id}*${c.portion}').join('+');
 }
 
 /// Membangun kandidat menu dari katalog untuk satu waktu makan.

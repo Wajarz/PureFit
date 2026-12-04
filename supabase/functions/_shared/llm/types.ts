@@ -54,6 +54,11 @@ export interface LlmRequest {
   system: LlmSystemBlock[];
   messages: LlmMessage[];
   tools?: LlmTool[];
+  /**
+   * "none" = tool tetap didefinisikan (wajib jika riwayat memuat pemanggilan
+   * tool) tetapi model harus langsung menjawab dengan teks.
+   */
+  toolChoice?: "auto" | "none";
   maxTokens: number;
   /** Hanya dipakai provider yang mendukung (Anthropic). */
   effort?: LlmEffort;

@@ -2,13 +2,16 @@
 //
 // Request  (POST, Authorization: Bearer <access token user>):
 //   { "message": "...", "timezone_offset_minutes": 420,
-//     "water_ml": 1000, "burned_calories": 200 }
+//     "water_ml": 1000, "burned_calories": 200,
+//     "workouts_7d": [{ "type": "running", "minutes": 30, "calories": 250, "date": "..." }] }
 // Response: text/event-stream dengan event JSON per baris `data:`
 //   {"type":"delta","text":"..."} ... {"type":"done"}
 //   atau {"type":"error","message":"..."}
 //
 // Riwayat chat dibaca & disimpan di tabel chat_messages, konteks pengguna
-// (profil, catatan makan 7 hari, tren berat) dibaca dari database.
+// (profil, catatan makan 7 hari, tren berat, meal plan aktif) dibaca dari
+// database. Angka kalori, gizi, dan kalori terbakar dihitung mesin hitung
+// lewat tool use (tools.ts), bukan ditebak LLM.
 // Provider & model dipilih lewat secret LLM_PROVIDER dan LLM_MODEL.
 
 import { requireUser } from "../_shared/auth.ts";
@@ -27,12 +30,14 @@ import {
   coachMaxTokens,
   friendlyLlmError,
   type LlmMessage,
-  type LlmResult,
   llmTarget,
 } from "../_shared/llm/index.ts";
+import { type FoodItem, randomSeed, SeededRandom } from "../_shared/engine/mod.ts";
 import { enforceRateLimit } from "../_shared/rate_limit.ts";
-import { buildUserContext } from "./context.ts";
+import { buildUserContext, parseWorkouts } from "./context.ts";
+import { runCoachTurn } from "./loop.ts";
 import { buildSystemBlocks, REFUSAL_MESSAGE, TRUNCATED_NOTE } from "./prompt.ts";
+import { COACH_TOOLS, executeTool, type ToolContext } from "./tools.ts";
 
 const MAX_MESSAGE_LENGTH = 1000;
 const HISTORY_LIMIT = 12;
@@ -83,13 +88,14 @@ Deno.serve(async (req) => {
       timezoneOffsetMinutes: clampNumber(body.timezone_offset_minutes, -720, 840, 420),
       waterMl: clampNumber(body.water_ml, 0, 10_000),
       burnedCalories: clampNumber(body.burned_calories, 0, 5_000),
+      workouts: parseWorkouts(body.workouts_7d),
     };
 
     const target = llmTarget();
     assertLlmConfigured(target);
     await enforceRateLimit(supabase, user.id, "chat");
 
-    const [context, history] = await Promise.all([
+    const [{ text: context, data }, history] = await Promise.all([
       buildUserContext(supabase, user.id, snapshot),
       loadHistory(supabase, user.id),
     ]);
@@ -103,6 +109,55 @@ Deno.serve(async (req) => {
     const { system, risky } = buildSystemBlocks(context, message);
     const effort = coachEffort();
 
+    // Pesan berisiko tidak diberi tool: jawaban fokus empati, tanpa angka.
+    const tools = risky ? undefined : COACH_TOOLS;
+    const toolContext: ToolContext = {
+      data,
+      random: new SeededRandom(randomSeed()),
+      savePlan: async ({ days, targetCalories, plan }) => {
+        const summary = plan.hari
+          .map((day) => `Hari ${day.hari}: ${day.menu.map((m) => m.menu).join("; ")}`)
+          .join(" | ")
+          .slice(0, 2000);
+        const { error } = await supabase.from("meal_plans").insert({
+          user_id: user.id,
+          source: "coach",
+          days,
+          target_calories: targetCalories,
+          plan,
+          summary,
+        });
+        if (error) throw error;
+      },
+      searchFoods: async (name) => {
+        const pattern = `%${name.replace(/[%_,()\\]/g, "").slice(0, 60)}%`;
+        const { data: rows, error } = await supabase
+          .from("food_items")
+          .select(
+            "slug, name, category, aliases, serving_label, serving_size, serving_unit, calories_per_100, protein_per_100, carbs_per_100, fat_per_100",
+          )
+          .ilike("name", pattern)
+          .limit(3);
+        if (error) {
+          console.error("search food_items failed", error);
+          return [];
+        }
+        return (rows ?? []).map((row): FoodItem => ({
+          id: row.slug ?? row.name,
+          name: row.name,
+          category: row.category,
+          aliases: row.aliases ?? [],
+          servingLabel: row.serving_label,
+          servingSize: Number(row.serving_size),
+          unit: row.serving_unit,
+          caloriesPer100: Number(row.calories_per_100),
+          proteinPer100: Number(row.protein_per_100),
+          carbsPer100: Number(row.carbs_per_100),
+          fatPer100: Number(row.fat_per_100),
+        }));
+      },
+    };
+
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
@@ -111,20 +166,18 @@ Deno.serve(async (req) => {
 
         let fullText = "";
         try {
-          let result: LlmResult | null = null;
-          for await (
-            const event of callLLM(
-              { system, messages, maxTokens: coachMaxTokens(), effort },
-              target,
-            )
-          ) {
-            if (event.type === "text") {
-              fullText += event.text;
-              send({ type: "delta", text: event.text });
-            } else {
-              result = event.result;
-            }
-          }
+          const turn = await runCoachTurn(
+            { system, messages, tools, maxTokens: coachMaxTokens(), effort },
+            {
+              call: (request) => callLLM(request, target),
+              executeTool: (call) => executeTool(call, toolContext),
+              onText: (text) => {
+                fullText += text;
+                send({ type: "delta", text });
+              },
+            },
+          );
+          const result = turn.final;
 
           if (result) {
             // Satu baris per pesan agar biaya bisa dipantau lewat
@@ -136,10 +189,12 @@ Deno.serve(async (req) => {
               effort: result.provider === "anthropic" ? effort : null,
               risk_note: risky,
               stop_reason: result.rawStopReason,
-              input_tokens: result.usage.inputTokens,
-              output_tokens: result.usage.outputTokens,
-              cache_read_tokens: result.usage.cacheReadTokens,
-              cache_write_tokens: result.usage.cacheWriteTokens,
+              llm_calls: turn.rounds,
+              tools: turn.toolCalls.map((t) => (t.isError ? `${t.name}!` : t.name)),
+              input_tokens: turn.usage.inputTokens,
+              output_tokens: turn.usage.outputTokens,
+              cache_read_tokens: turn.usage.cacheReadTokens,
+              cache_write_tokens: turn.usage.cacheWriteTokens,
             }));
 
             let note = "";

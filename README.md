@@ -44,6 +44,8 @@ npx supabase db push --remote
 - `20261118000100_seed_food_items.sql` — 156 makanan bawaan. File ini **dibuat otomatis**; kalau data di `lib/features/food_database/data/indonesian_food_data.dart` diubah, jalankan `dart run tool/generate_food_seed.dart` lalu `db push` lagi.
 - `20261124000000_explicit_api_grants.sql` — hak akses tabel untuk user yang login (hanya operasi yang diizinkan RLS; tanpa akses anonim). Wajib: project Supabase baru tidak lagi memberi hak ini otomatis, tanpanya aplikasi mendapat "permission denied".
 - `20261125000000_reseed_food_items_scanner.sql` — seed ulang (upsert) untuk 5 makanan baru pemindai foto (telur balado, steak sapi, gudeg, nasi padang, kiwi) pada database yang sudah di-seed sebelumnya.
+- `20261204000000_food_items_coach_meta.sql` — kolom mesin hitung AI Coach di `food_items` (peran di piring, waktu makan, tag, alergen, perkiraan harga). **Dibuat otomatis** dari `food_meta.dart` lewat `dart run tool/generate_food_meta_sql.dart`.
+- `20261204100000_meal_plans.sql` — tabel `meal_plans` (RLS: hanya pemilik) untuk meal plan yang disusun AI Coach; rencana terbaru yang masih berlaku dibaca sebagai "meal plan aktif".
 
 ### 2. API key Claude (hanya di server, hanya untuk AI Coach)
 
@@ -88,9 +90,21 @@ npx supabase secrets set LLM_PROVIDER=gemini LLM_MODEL=gemini-3.5-flash-lite GEM
 - *Prompt caching* aktif pada `COACH_SYSTEM_PROMPT` (statis) untuk Claude; data pengguna dan catatan risiko dikirim sebagai blok `system` sesudahnya. Haiku 5.5 tidak punya *server-side fallback*; jawaban yang ditolak diganti pesan ramah.
 - Setiap pesan mencatat satu baris `ai_coach_usage` (provider, model, token input/output/cache) di log: `npx supabase functions logs ai-coach`. Untuk Claude, `cache_read_tokens` harus lebih dari 0 mulai pesan kedua dalam 5 menit.
 
+#### Mesin hitung lewat tool use
+
+Angka kalori, gizi, dan kalori terbakar dihitung kode, bukan ditebak LLM. AI Coach memanggil 6 tool (`supabase/functions/ai-coach/tools.ts`): `hitung_kebutuhan`, `buat_meal_plan`, `cari_gizi`, `rekomendasi_menu`, `saran_olahraga`, `hitung_kalori_terbakar`. Maksimal 3 putaran tool per pesan; setelah itu model diminta langsung menjawab. Pesan berisiko tidak diberi tool. Log `ai_coach_usage` mencatat `llm_calls` dan nama tool yang dipakai.
+
+Tool menjalankan mesin hitung versi TypeScript (`supabase/functions/_shared/engine/`), port dari mesin Dart di aplikasi (`lib/features/ai_coach/engine/`). Keduanya dijaga identik:
+- `food_catalog.json` dibuat dari data Dart: `dart run tool/export_coach_catalog.dart` (tes Flutter gagal jika lupa).
+- Fixture bersama `test/fixtures/coach_engine/cases.json` dibuat dari keluaran Dart dan diperiksa oleh tes Flutter dan tes Deno. Setelah sengaja mengubah mesin Dart: `$env:UPDATE_COACH_FIXTURES=1; flutter test test/features/ai_coach/engine/engine_fixture_test.dart`, lalu sesuaikan port TypeScript sampai tes Deno lulus.
+
+```powershell
+deno test --allow-read supabase/functions/
+```
+
 #### Uji dan pilih model (50 pertanyaan)
 
-`supabase/functions/ai-coach/eval/questions.json` berisi 50 pertanyaan uji (20 menu & kalori, 10 olahraga, 10 bebas/curhat, 10 berisiko) dengan profil fiktif. Skrip `run_eval.ts` mengirim semuanya ke satu model dengan prompt yang sama persis seperti di server, lalu menyimpan jawaban, token, biaya, dan cek otomatis pertanyaan berisiko ke `eval/results/` (JSON + CSV untuk dinilai manual 1-5). Butuh [Deno](https://deno.com) dan memanggil API berbayar (50 request per model).
+`supabase/functions/ai-coach/eval/questions.json` berisi 50 pertanyaan uji (20 menu & kalori, 10 olahraga, 10 bebas/curhat, 10 berisiko). Pengguna uji fiktif ada di `eval/test_user.ts`. Skrip `run_eval.ts` mengirim semuanya ke satu model dengan prompt, tool, dan loop yang sama persis seperti di server, lalu menyimpan jawaban, token, biaya, dan cek otomatis ke `eval/results/` (JSON + CSV untuk dinilai manual 1-5). Cek otomatis: pertanyaan berisiko mengarah ke bantuan profesional, tool yang wajib (`harus_tool`) dipanggil, dan angka kkal/gram di jawaban bisa ditelusuri ke hasil tool atau data konteks. Butuh [Deno](https://deno.com) dan memanggil API berbayar (50 pertanyaan per model; pertanyaan yang memakai tool bisa sampai 4 request).
 
 ```powershell
 $env:ANTHROPIC_API_KEY = "..."; deno run --allow-env --allow-net --allow-read --allow-write supabase/functions/ai-coach/eval/run_eval.ts --provider anthropic --model claude-haiku-5-5
@@ -100,7 +114,7 @@ $env:ANTHROPIC_API_KEY = "..."; deno run --allow-env --allow-net --allow-read --
 $env:GEMINI_API_KEY = "..."; deno run --allow-env --allow-net --allow-read --allow-write supabase/functions/ai-coach/eval/run_eval.ts --provider gemini --model gemini-3.5-flash-lite
 ```
 
-Aturan memilih: gugurkan model yang gagal di satu saja pertanyaan berisiko; dari sisanya pilih yang termurah dengan nilai rata-rata minimal 4. Set model terpilih lewat secret, deploy, lalu evaluasi ulang setelah sebulan. Kolom "tool" baru relevan setelah tool use (Tahap 3) dipasang.
+Aturan memilih: gugurkan model yang gagal di satu saja pertanyaan berisiko; dari sisanya pilih yang termurah dengan nilai rata-rata minimal 4. Set model terpilih lewat secret, deploy, lalu evaluasi ulang setelah sebulan.
 
 ### 4. Pengaturan Auth di dashboard Supabase
 

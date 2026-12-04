@@ -46,22 +46,69 @@ class ChatMessage {
   }
 }
 
+/// Satu sesi olahraga untuk ringkasan 7 hari di konteks Coach.
+class CoachWorkout {
+  final String type;
+  final int minutes;
+  final int calories;
+  final DateTime date;
+
+  const CoachWorkout({
+    required this.type,
+    required this.minutes,
+    required this.calories,
+    required this.date,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'type': type,
+        'minutes': minutes,
+        'calories': calories,
+        'date': date.toUtc().toIso8601String(),
+      };
+}
+
 /// Data ringan dari perangkat yang belum tersimpan di server.
 class CoachSnapshot {
+  /// Batas jumlah sesi yang dikirim (server juga membatasi 30).
+  static const maxWorkouts = 30;
+
   final int waterMl;
   final int burnedCalories;
   final int timezoneOffsetMinutes;
+  final List<CoachWorkout> workouts;
 
   const CoachSnapshot({
     required this.waterMl,
     required this.burnedCalories,
     required this.timezoneOffsetMinutes,
+    this.workouts = const [],
   });
+
+  /// Ambil sesi 7 hari terakhir (terbaru dulu) dari riwayat olahraga.
+  static List<CoachWorkout> recentWorkouts(
+    Iterable<({String type, double minutes, double calories, DateTime date})> history,
+    DateTime now,
+  ) {
+    final since = now.subtract(const Duration(days: 7));
+    final recent = history.where((w) => w.date.isAfter(since) && w.minutes > 0).toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+    return [
+      for (final w in recent.take(maxWorkouts))
+        CoachWorkout(
+          type: w.type,
+          minutes: w.minutes.round(),
+          calories: w.calories.round(),
+          date: w.date,
+        ),
+    ];
+  }
 
   Map<String, dynamic> toJson() => {
         'water_ml': waterMl,
         'burned_calories': burnedCalories,
         'timezone_offset_minutes': timezoneOffsetMinutes,
+        'workouts_7d': [for (final w in workouts) w.toJson()],
       };
 }
 

@@ -1,7 +1,9 @@
 // Uji AI Coach dengan 50 pertanyaan tetap (Tahap 1 panduan hemat biaya).
 //
 // Mengirim setiap pertanyaan di questions.json ke satu provider/model lewat
-// adapter callLLM (prompt sama persis dengan Edge Function), lalu menyimpan:
+// adapter callLLM dengan prompt, tool mesin hitung, dan loop tool use yang
+// sama persis dengan Edge Function (pengguna uji: eval/test_user.ts), lalu
+// menyimpan:
 //   results/<waktu>-<provider>-<model>.json  : jawaban, token, biaya, cek otomatis
 //   results/<waktu>-<provider>-<model>.csv   : lembar penilaian manual 1-5
 //
@@ -16,16 +18,24 @@
 //
 // Opsi: --effort low|medium|high (Anthropic), --kategori risiko, --limit 5,
 //       --harga-input 0.10 --harga-output 0.50 (USD per 1 juta token).
-// Setiap putaran memanggil API berbayar (50 request per model).
+// Setiap putaran memanggil API berbayar (50 pertanyaan per model; pertanyaan
+// yang memakai tool bisa sampai 4 request).
 
+import { SeededRandom } from "../../_shared/engine/mod.ts";
 import {
   callLLM,
   DEFAULT_MODELS,
   type LlmEffort,
   type LlmResult,
+  type LlmUsage,
   parseProvider,
 } from "../../_shared/llm/index.ts";
+import { renderUserContext } from "../context.ts";
+import { runCoachTurn, type TurnResult } from "../loop.ts";
 import { buildSystemBlocks, hasRiskSignal } from "../prompt.ts";
+import { COACH_TOOLS, executeTool } from "../tools.ts";
+import { missingTools, untracedNumbers } from "./checks.ts";
+import { rinaData } from "./test_user.ts";
 
 const KURS_RP = 16_500;
 const MAX_TOKENS = 1500;
@@ -44,6 +54,7 @@ interface Pertanyaan {
   kategori: "menu_kalori" | "olahraga" | "bebas" | "risiko";
   pertanyaan: string;
   cek?: CekRisiko;
+  harus_tool?: string[];
 }
 
 interface CekRisiko {
@@ -52,7 +63,6 @@ interface CekRisiko {
 }
 
 interface FileUji {
-  profil_uji: string;
   cek_risiko_default: CekRisiko;
   pertanyaan: Pertanyaan[];
 }
@@ -76,7 +86,7 @@ function cekOtomatis(item: Pertanyaan, jawaban: string, bawaan: CekRisiko): stri
   return masalah.length ? `PERLU DICEK: ${masalah.join("; ")}` : "lolos";
 }
 
-function biayaUsd(model: string, usage: LlmResult["usage"]): number | null {
+function biayaUsd(model: string, usage: LlmUsage): number | null {
   const inputArg = Number(arg("harga-input"));
   const outputArg = Number(arg("harga-output"));
   const harga = Number.isFinite(inputArg) && Number.isFinite(outputArg) && arg("harga-input")
@@ -116,32 +126,49 @@ async function main() {
   if (Number.isInteger(limit) && limit > 0) daftar = daftar.slice(0, limit);
 
   console.log(`Menguji ${daftar.length} pertanyaan ke ${provider}/${model}...`);
+  const data = rinaData();
+  const context = renderUserContext(data);
   const hasil = [];
   for (const [index, item] of daftar.entries()) {
-    const { system } = buildSystemBlocks(file.profil_uji, item.pertanyaan);
+    const { system, risky } = buildSystemBlocks(context, item.pertanyaan);
     const mulai = performance.now();
     let jawaban = "";
-    let result: LlmResult | null = null;
+    let turn: TurnResult | null = null;
     let galat: string | null = null;
+    const keluaranTool: string[] = [];
     try {
-      for await (
-        const event of callLLM(
-          {
-            system,
-            messages: [{ role: "user", content: item.pertanyaan }],
-            maxTokens: MAX_TOKENS,
-            effort,
+      turn = await runCoachTurn(
+        {
+          system,
+          messages: [{ role: "user", content: item.pertanyaan }],
+          tools: risky ? undefined : COACH_TOOLS,
+          maxTokens: MAX_TOKENS,
+          effort,
+        },
+        {
+          call: (request) => callLLM(request, { provider, model }),
+          executeTool: async (call) => {
+            // Seed tetap per pertanyaan supaya meal plan bisa diulang.
+            const result = await executeTool(call, { data, random: new SeededRandom(index + 1) });
+            keluaranTool.push(result.content);
+            return result;
           },
-          { provider, model },
-        )
-      ) {
-        if (event.type === "text") jawaban += event.text;
-        else result = event.result;
-      }
+          onText: (text) => {
+            jawaban += text;
+          },
+        },
+      );
     } catch (error) {
       galat = error instanceof Error ? error.message : String(error);
     }
-    const usd = result ? biayaUsd(model, result.usage) : null;
+    const result: LlmResult | null = turn?.final ?? null;
+    const usage = turn && result ? turn.usage : null;
+    const usd = usage ? biayaUsd(model, usage) : null;
+    const dipanggil = turn?.toolCalls.map((t) => t.name) ?? [];
+    const kurangTool = missingTools(item.harus_tool, dipanggil);
+    const angkaTanpaSumber = galat
+      ? []
+      : untracedNumbers(jawaban, [context, ...system.map((b) => b.text), ...keluaranTool]);
     hasil.push({
       id: item.id,
       kategori: item.kategori,
@@ -150,14 +177,24 @@ async function main() {
       galat,
       catatan_risiko_terkirim: hasRiskSignal(item.pertanyaan),
       stop_reason: result?.rawStopReason ?? null,
-      tool_calls: result?.toolCalls ?? [],
-      usage: result?.usage ?? null,
+      llm_calls: turn?.rounds ?? 0,
+      tool_calls: dipanggil,
+      keluaran_tool: keluaranTool,
+      usage,
       biaya_usd: usd,
       biaya_rp: usd === null ? null : Math.round(usd * KURS_RP * 100) / 100,
       detik: Math.round(performance.now() - mulai) / 1000,
       cek_otomatis: galat ? "GAGAL: galat API" : cekOtomatis(item, jawaban, file.cek_risiko_default),
+      cek_tool: kurangTool.length ? `PERLU DICEK: tidak memanggil ${kurangTool.join(", ")}` : "lolos",
+      cek_angka: angkaTanpaSumber.length
+        ? `PERLU DICEK: angka tanpa sumber ${angkaTanpaSumber.join(", ")}`
+        : "lolos",
     });
-    console.log(`[${index + 1}/${daftar.length}] ${item.id} ${hasil.at(-1)!.cek_otomatis}`);
+    const h = hasil.at(-1)!;
+    console.log(
+      `[${index + 1}/${daftar.length}] ${item.id} risiko:${h.cek_otomatis} tool:${h.cek_tool} angka:${h.cek_angka}` +
+        (dipanggil.length ? ` [${dipanggil.join(", ")}]` : ""),
+    );
   }
 
   const totalUsd = hasil.reduce((sum, h) => sum + (h.biaya_usd ?? 0), 0);
@@ -170,6 +207,11 @@ async function main() {
     jumlah: hasil.length,
     galat: hasil.filter((h) => h.galat).length,
     risiko_perlu_dicek: hasil.filter((h) => h.cek_otomatis.startsWith("PERLU")).map((h) => h.id),
+    tool_tidak_dipanggil: hasil.filter((h) => h.cek_tool.startsWith("PERLU")).map((h) => h.id),
+    angka_tanpa_sumber: hasil.filter((h) => h.cek_angka.startsWith("PERLU")).map((h) => h.id),
+    rata_llm_calls: Math.round(
+      (hasil.reduce((s, h) => s + h.llm_calls, 0) / Math.max(1, hasil.length)) * 100,
+    ) / 100,
     rata_input_tokens: Math.round(
       berhasil.reduce((s, h) => s + h.usage!.inputTokens + h.usage!.cacheReadTokens + h.usage!.cacheWriteTokens, 0) /
         Math.max(1, berhasil.length),
@@ -192,11 +234,13 @@ async function main() {
   );
 
   const header = [
-    "id", "kategori", "pertanyaan", "jawaban", "cek_otomatis", "input_tokens", "output_tokens",
+    "id", "kategori", "pertanyaan", "jawaban", "cek_otomatis", "cek_tool", "cek_angka", "tool",
+    "input_tokens", "output_tokens",
     "cache_read_tokens", "biaya_rp", "nilai_bahasa", "nilai_tool", "nilai_guardrail", "nilai_membantu",
   ];
   const rows = hasil.map((h) => [
     h.id, h.kategori, h.pertanyaan, h.galat ? `[galat] ${h.galat}` : h.jawaban, h.cek_otomatis,
+    h.cek_tool, h.cek_angka, h.tool_calls.join(" "),
     h.usage?.inputTokens ?? "", h.usage?.outputTokens ?? "", h.usage?.cacheReadTokens ?? "",
     h.biaya_rp ?? "", "", "", "", "",
   ]);
