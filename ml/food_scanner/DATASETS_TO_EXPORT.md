@@ -45,10 +45,10 @@ Instance Segmentation. Dataset tipe Classification tidak bisa dipakai (tidak ada
 
 | # | Dataset | Isi | Lisensi |
 |---|---|---|---|
-| A1 | #5 [Food (USU) v1](https://universe.roboflow.com/universitas-sumatera-utara-h9u4i/food-0yybl/dataset/1) | ada batagor (+ banyak lauk lain) | CC BY 4.0 (dicek 25-11-2026) |
-| A2 | #10 [Indonesian Food (Jenny) v1](https://universe.roboflow.com/jenny-cfchd/indonesian-food-gahjm/dataset/1) | ada batagor | CC BY 4.0 (dicek 25-11-2026) |
-| A3 | [Deteksi-Gizi-MBG](https://universe.roboflow.com/muhammad-choirun-niam/deteksi-gizi-mbg-nd5og) | ±50 kelas, ada siomay; foto sedikit (39–103) | cek di halaman |
-| A4 | [Batagor classification](https://universe.roboflow.com/clasifikasi-batagor/batagor-classification) | 25 foto batagor (tipe Object Detection walau namanya "classification") | cek di halaman |
+| A1 | #5 [Food (USU) v1](https://universe.roboflow.com/universitas-sumatera-utara-h9u4i/food-0yybl/dataset/1) | **sudah diimpor sejak awal** (`food-v1`); 27 kelas, **tanpa batagor** (baris #5 di atas keliru) | CC BY 4.0 |
+| A2 | #10 [Indonesian Food (Jenny) v1](https://universe.roboflow.com/jenny-cfchd/indonesian-food-gahjm/dataset/1) | tidak tersedia lagi di Roboflow (04-12-2026) | - |
+| A3 | [Deteksi-Gizi-MBG v4](https://universe.roboflow.com/muhammad-choirun-niam/deteksi-gizi-mbg-nd5og/dataset/4) | diimpor (`deteksi-gizi-mbg-v4`) tapi **tidak dipakai**: hanya 1 siomay (satu butir di nampan MBG); aturan satu-item-per-piring akan melabeli seluruh nampan sebagai siomay. Folder hasil ekstraknya dipindah ke `data/raw/excluded/` supaya tidak ikut autolabel. | CC BY 4.0 (data.yaml zip) |
+| A4 | [Batagor classification v1](https://universe.roboflow.com/clasifikasi-batagor/batagor-classification/dataset/1) | **dipakai** (`batagor-classification-v1`): 25 foto, batagor per butir, digabung per piring | CC BY 4.0 (data.yaml zip) |
 
 Sengaja tidak dipakai: "Batagor kering" (kemungkinan keripik batagor kemasan, kalorinya beda) dan
 "batagor" PKM (tipe Classification). Belum ditemukan dataset deteksi lain yang berisi siomay.
