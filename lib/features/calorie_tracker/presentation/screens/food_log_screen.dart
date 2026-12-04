@@ -4,6 +4,7 @@ import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/core/widgets/progress_ring.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
+import 'package:purefit/features/calorie_tracker/presentation/screens/food_history_screen.dart';
 import 'package:purefit/features/calorie_tracker/presentation/widgets/dashboard_widget.dart';
 import 'package:purefit/features/calorie_tracker/presentation/widgets/water_card.dart';
 import 'package:purefit/features/food_database/presentation/add_food_screen.dart';
@@ -31,6 +32,12 @@ class FoodLogScreen extends ConsumerWidget {
     );
   }
 
+  static void openHistory(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const FoodHistoryScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(trackingProvider);
@@ -40,6 +47,11 @@ class FoodLogScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Catat Makanan'),
         actions: [
+          IconButton(
+            tooltip: 'Riwayat makanan',
+            onPressed: () => openHistory(context),
+            icon: const Icon(Icons.history_rounded),
+          ),
           IconButton(
             tooltip: 'Pindai makanan',
             onPressed: () => openScan(context),
@@ -60,7 +72,11 @@ class FoodLogScreen extends ConsumerWidget {
             const SizedBox(height: 10),
             WaterCard(waterMl: state.waterMl, onAdd: notifier.addWater),
             const SizedBox(height: 20),
-            const SectionHeader(title: 'Catatan hari ini'),
+            SectionHeader(
+              title: 'Catatan hari ini',
+              actionLabel: 'Riwayat',
+              onAction: () => openHistory(context),
+            ),
             if (state.isLoading && state.foodLogs.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(24),

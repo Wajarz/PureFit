@@ -1,3 +1,4 @@
+import 'package:purefit/features/calorie_tracker/domain/food_history.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -6,6 +7,15 @@ abstract class FoodLogRepository {
 
   /// Catatan terbaru (untuk daftar "Terakhir dicatat").
   Future<List<FoodEntry>> fetchRecent({int limit = 60});
+
+  /// Catatan dari hari [from] sampai sebelum hari [to] (waktu lokal), terbaru dulu.
+  Future<List<FoodEntry>> fetchRange(DateTime from, DateTime to);
+
+  /// Waktu catatan terbaru sebelum [before], atau null jika tidak ada.
+  Future<DateTime?> latestBefore(DateTime before);
+
+  /// Catatan yang namanya memuat semua kata di [query] (sudah disanitasi).
+  Future<List<FoodEntry>> search(String query, {int limit = 100});
 
   Future<FoodEntry> insert(FoodEntry entry);
   Future<void> delete(String id);
@@ -64,6 +74,47 @@ class SupabaseFoodLogRepository implements FoodLogRepository {
   }
 
   @override
+  Future<List<FoodEntry>> fetchRange(DateTime from, DateTime to) async {
+    final rows = await _client
+        .from('food_logs')
+        .select(_columns)
+        .eq('user_id', _userId)
+        .gte('logged_at', dayOf(from).toUtc().toIso8601String())
+        .lt('logged_at', dayOf(to).toUtc().toIso8601String())
+        .order('logged_at', ascending: false)
+        .limit(1500);
+    return rows.map(_map).toList();
+  }
+
+  @override
+  Future<DateTime?> latestBefore(DateTime before) async {
+    final rows = await _client
+        .from('food_logs')
+        .select('logged_at')
+        .eq('user_id', _userId)
+        .lt('logged_at', before.toUtc().toIso8601String())
+        .order('logged_at', ascending: false)
+        .limit(1);
+    if (rows.isEmpty) return null;
+    return DateTime.parse(rows.first['logged_at'] as String).toLocal();
+  }
+
+  @override
+  Future<List<FoodEntry>> search(String query, {int limit = 100}) async {
+    final words = sanitizeSearch(query).split(' ').where((w) => w.isNotEmpty).toList();
+    if (words.isEmpty) return [];
+    // Huruf saja (tanpa % dan _), jadi pola ILIKE ini aman.
+    final rows = await _client
+        .from('food_logs')
+        .select(_columns)
+        .eq('user_id', _userId)
+        .ilike('name', '%${words.join('%')}%')
+        .order('logged_at', ascending: false)
+        .limit(limit);
+    return rows.map(_map).where((e) => matchesQuery(e, query)).toList();
+  }
+
+  @override
   Future<FoodEntry> insert(FoodEntry entry) async {
     // food_item_id hanya untuk item dari tabel food_items (uuid).
     final itemId = entry.foodItemId;
@@ -113,6 +164,26 @@ class InMemoryFoodLogRepository implements FoodLogRepository {
   @override
   Future<List<FoodEntry>> fetchRecent({int limit = 60}) async =>
       entries.reversed.take(limit).toList();
+
+  List<FoodEntry> get _newestFirst =>
+      [...entries]..sort((a, b) => b.time.compareTo(a.time));
+
+  @override
+  Future<List<FoodEntry>> fetchRange(DateTime from, DateTime to) async => _newestFirst
+      .where((e) => !e.time.isBefore(dayOf(from)) && e.time.isBefore(dayOf(to)))
+      .toList();
+
+  @override
+  Future<DateTime?> latestBefore(DateTime before) async {
+    for (final entry in _newestFirst) {
+      if (entry.time.isBefore(before)) return entry.time;
+    }
+    return null;
+  }
+
+  @override
+  Future<List<FoodEntry>> search(String query, {int limit = 100}) async =>
+      _newestFirst.where((e) => matchesQuery(e, query)).take(limit).toList();
 
   @override
   Future<FoodEntry> insert(FoodEntry entry) async {
