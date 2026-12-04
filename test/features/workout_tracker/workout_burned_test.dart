@@ -9,21 +9,26 @@ import 'package:purefit/features/workout_tracker/presentation/workout_provider.d
 import '../../helpers/fakes.dart';
 
 WorkoutSession _s(double kcal, DateTime date) => WorkoutSession(
-      id: '$kcal',
-      type: 'gym',
-      durationMinutes: 10,
-      distanceKm: 0,
-      calories: kcal,
-      date: date,
-    );
+  id: '$kcal',
+  type: 'gym',
+  durationMinutes: 10,
+  distanceKm: 0,
+  calories: kcal,
+  date: date,
+);
 
 ProviderContainer _container() {
   final container = ProviderContainer(
     overrides: [
-      authRepositoryProvider.overrideWithValue(FakeAuthRepository(user: testUser)),
+      authRepositoryProvider.overrideWithValue(
+        FakeAuthRepository(user: testUser),
+      ),
       profileRepositoryProvider.overrideWithValue(
         InMemoryProfileRepository({
-          testUser.id: const ProfileRecord(profile: testProfile, onboardingCompleted: true),
+          testUser.id: const ProfileRecord(
+            profile: testProfile,
+            onboardingCompleted: true,
+          ),
         }),
       ),
     ],
@@ -45,19 +50,27 @@ void main() {
     expect(todayBurnedKcal(const [], now), 0);
   });
 
-  test('Sesi manual tersimpan masuk ke burnedCalories dan sisa kalori', () async {
-    final container = _container();
-    await Future<void>.delayed(Duration.zero);
-    expect(container.read(trackingProvider).burnedCalories, 0);
+  test(
+    'Sesi manual tersimpan masuk ke burnedCalories dan sisa kalori',
+    () async {
+      final container = _container();
+      await Future<void>.delayed(Duration.zero);
+      expect(container.read(trackingProvider).burnedCalories, 0);
 
-    container
-        .read(workoutProvider.notifier)
-        .addManualSession(type: 'gym', minutes: 30, distanceKm: 0, calories: 184);
+      await container
+          .read(workoutProvider.notifier)
+          .addManualSession(
+            type: 'gym',
+            minutes: 30,
+            distanceKm: 0,
+            calories: 184,
+          );
 
-    final t = container.read(trackingProvider);
-    expect(t.burnedCalories, 184);
-    expect(t.remainingCalories, t.targetCalories + 184 - t.consumedCalories);
-  });
+      final t = container.read(trackingProvider);
+      expect(t.burnedCalories, 184);
+      expect(t.remainingCalories, t.targetCalories + 184 - t.consumedCalories);
+    },
+  );
 
   test('Sesi berjalan tidak mengubah burnedCalories sampai disimpan', () async {
     final container = _container();
@@ -67,9 +80,15 @@ void main() {
     notifier.startTracking('running');
     expect(container.read(trackingProvider).burnedCalories, 0);
 
-    notifier.stopTracking(); // membatalkan timer periodik
+    final draft = notifier.stopTracking(); // membatalkan timer periodik
+    expect(container.read(trackingProvider).burnedCalories, 0);
+    expect(container.read(workoutProvider).history, isEmpty);
+
+    await notifier.saveSession(draft);
     final history = container.read(workoutProvider).history;
-    expect(container.read(trackingProvider).burnedCalories,
-        todayBurnedKcal(history, DateTime.now()));
+    expect(
+      container.read(trackingProvider).burnedCalories,
+      todayBurnedKcal(history, DateTime.now()),
+    );
   });
 }

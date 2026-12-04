@@ -9,7 +9,6 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - (tasks 1-2 done, see below)
 
 ### Wrong numbers
-- [ ] 5. **Workouts are not saved, have no limits, and can't be deleted (F10).** Workouts live only in app memory: there is no `workouts` table, so they vanish when the app restarts (spec section 4 asks for one, with route points). Saving them needs a new table with RLS, a production database change, so ask first. Duration only checks > 0, so 99999 min (612,494 kcal) was accepted. Add limits (e.g. 1-600 min, a sane distance), delete (and edit), and ask before saving a demo session on Stop (F12 note). The kcal use a fixed 70 kg instead of the user's weight (`_calculateCalories`; spec E says MET + body weight).
 - [ ] 6. **Deleting a weigh-in doesn't update the profile weight (F11).** `WeightNotifier.removeEntry` only removes the entry, so BMR/TDEE/target stay on the deleted value. Set the profile weight to the latest remaining entry.
 - [ ] 7. **Weight sanity (F07, F19).** Two entries on the same day draw a vertical line in the chart. A jump of +8 kg in one day is accepted without a question. Plot one point per day and ask "yakin?" for big jumps.
 - [ ] 8. **Incomplete Open Food Facts data is shown as real (F05).** Example: ULTRA MILK MINI CHOCO showed 36 kcal and 0 g of every macro. Flag products where macros are missing or kcal doesn't fit 4P+4C+9F ("data tidak lengkap"), or hide them.
@@ -17,11 +16,11 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - [ ] 10. **Target date the user can't reach (F19).** The profile says 70 kg in 32 weeks, but the capped deficit gives about 46 weeks. Say so on the weight and profile screens.
 
 ### Missing features (spec, AGENTS.md)
-- [ ] 11. **Export data and delete account (F19, AGENTS.md §3, required by UU PDP).** Profil says "akan tersedia di pembaruan berikutnya". Deleting an account needs a server function; ask before any production change.
-- [ ] 12. **Edit food entries, undo after delete, edit/delete custom foods (F19).** Today entries can only be deleted, with no undo, and custom foods ("Makananku") can't be changed at all. After this, delete "QA Kerupuk Tes".
+- [ ] 11. **Export data and delete account (F19, AGENTS.md §3, required by UU PDP).** Profil says "akan tersedia di pembaruan berikutnya". Deleting an account needs a server function; ask before any production change. Include workouts (table `workouts`, DECISIONS #30).
+- [ ] 12. **Edit food entries, undo after delete, edit/delete custom foods (F19).** Today entries can only be deleted, with no undo, and custom foods ("Makananku") can't be changed at all. After this, delete "QA Kerupuk Tes". Workouts can be deleted but not edited yet (the table already allows updates).
 - [ ] 13. **Favorites (spec B, F19).** There is no UI for them.
 - [ ] 14. **Reminders (spec G, F19).** There are no notification settings yet (Fase 6).
-- [ ] 15. **GPS workout tracking (spec E, F09).** Not built on any branch: `geolocator` and `flutter_map` are in `pubspec.yaml`, but no code uses them. The screen is a demo timer that estimates from duration. Also, the form promises yoga and renang, but only Lari/Jalan/Sepeda/Gym can be chosen. Fase 4: GPS with background location, map polyline, splits, PRs, weekly stats, Health Connect.
+- [ ] 15. **GPS workout tracking (spec E, F09).** Not built on any branch: `geolocator` and `flutter_map` are in `pubspec.yaml`, but no code uses them. The screen is a demo timer that estimates from duration. Also, the form promises yoga and renang, but only Lari/Jalan/Sepeda/Gym can be chosen. Fase 4: GPS with background location, map polyline, splits, PRs, weekly stats, Health Connect. Route points need their own table (not in the `workouts` migration).
 
 ### Polish
 - [ ] 16. **Scanner first impression (F06).** A single-dish scan shows "0 kkal" and a greyed-out Simpan, because perkiraan items start unchecked. Add a hint next to the total ("Centang makanan yang benar untuk menghitung").
@@ -45,6 +44,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - **QA offline meal:** saved locally with a cloud icon and synced after the network came back.
 
 ## Done since the last list
+- [x] **Workouts are saved, limited and deletable (task 5, F10):** table `workouts` (migration not applied yet, see "Waiting for you"), limits 1-600 min / 0-300 km / max 60 km/h / max 5000 kcal, delete with confirmation, "Simpan sesi?" after Stop, kcal from the profile weight. DECISIONS #30.
 - [x] **Workouts count on Home (task 4, F12):** today's saved workouts set "olahraga +X" and the remaining kcal. DECISIONS #29.
 - [x] **Weight prediction uses a real trend (task 3, F08/F16):** at least 14 days, 4 weigh-ins and 7 logged days, ± 500 kcal of the formula; formula TDEE and "butuh X hari lagi" until then. DECISIONS #28.
 - [x] **Offline coach menu ideas fit the remaining budget (task 2, F13):** DECISIONS #27.
@@ -53,6 +53,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - [x] **Always "perkiraan" for foods whose confident results are often wrong** (12 foods): DECISIONS #23/#24.
 
 ## Waiting for you
+- [ ] **Apply the `workouts` migration** (`supabase/migrations/20261204000000_workouts.sql`) to the production database before this branch ships. Until then every workout is kept only on the device and the app says "belum tersimpan ke server".
 - [ ] **AI Coach always answers in "Mode offline" (F13).** The app falls back to offline on a 404 or 5xx from the server, so the `ai-coach` Edge Function is probably not deployed, or its API key secret is not set. I can't check this (no keys). Deploy it and set the secret, then the 5 QA questions can be re-run against the real model.
 - [ ] **QA test data left in your account:** the custom food "QA Kerupuk Tes". The app can't delete it yet. Either wait for task 12 and delete it in the app, or OK me to delete it in the production database. (The 3 QA workouts were never saved to the server, see task 5; they were gone after the app restarted.)
 - [ ] **Siomay model:** keep the current model (recommended), ship `exports/sb-int8` anyway, or retrain.
