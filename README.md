@@ -102,6 +102,23 @@ Tool menjalankan mesin hitung versi TypeScript (`supabase/functions/_shared/engi
 deno test --allow-read supabase/functions/
 ```
 
+#### Router niat di HP (tanpa request ke server)
+
+Sebelum memanggil server, aplikasi mencoba menjawab sendiri lewat `CoachRouter` (`lib/features/ai_coach/domain/coach_router.dart`), aturan kata kunci + pola yang memakai mesin hitung Dart:
+
+| Niat | Dijawab oleh |
+| --- | --- |
+| Tanda risiko (gangguan makan, menyakiti diri) | Teks aman tetap + arahan bantuan (112, SEJIWA 119 ext. 8) |
+| Kalori harian di bawah batas aman | Penolakan sopan + saran ke dokter/ahli gizi |
+| Sisa kalori / protein hari ini | Catatan makan hari ini |
+| Menu sekarang | `MenuRecommender` + kartu menu |
+| Meal plan 1–7 hari | `MealPlanGenerator` + kartu meal plan (disimpan ke `meal_plans`) |
+| Gizi makanan (termasuk "X atau Y") | Database makanan + kartu gizi |
+| Kalori terbakar | MET × berat × durasi |
+| Pertanyaan umum | FAQ (`assets/data/coach_faq.json`) |
+
+Kartu punya tombol **Simpan ke catatan makan**. Jika ragu (kondisi medis, obat, hipotesis "kalau aku makan…", makanan atau satuan yang tidak pasti, pertanyaan bebas), pesan diteruskan ke LLM. Tanya-jawab dari router tetap disimpan ke `chat_messages` supaya percakapan lanjutan ke LLM nyambung. Persentase pesan yang dijawab di HP tercatat per perangkat (hanya hitungan per niat, bukan isi pesan) dan tampil di menu **Tentang AI Coach**. Ukuran pada korpus uji: `flutter test test/features/ai_coach/domain/router_corpus_test.dart` (mencetak niat tiap pesan).
+
 #### Uji dan pilih model (50 pertanyaan)
 
 `supabase/functions/ai-coach/eval/questions.json` berisi 50 pertanyaan uji (20 menu & kalori, 10 olahraga, 10 bebas/curhat, 10 berisiko). Pengguna uji fiktif ada di `eval/test_user.ts`. Skrip `run_eval.ts` mengirim semuanya ke satu model dengan prompt, tool, dan loop yang sama persis seperti di server, lalu menyimpan jawaban, token, biaya, dan cek otomatis ke `eval/results/` (JSON + CSV untuk dinilai manual 1-5). Cek otomatis: pertanyaan berisiko mengarah ke bantuan profesional, tool yang wajib (`harus_tool`) dipanggil, dan angka kkal/gram di jawaban bisa ditelusuri ke hasil tool atau data konteks. Butuh [Deno](https://deno.com) dan memanggil API berbayar (50 pertanyaan per model; pertanyaan yang memakai tool bisa sampai 4 request).

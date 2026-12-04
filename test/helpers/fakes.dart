@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:purefit/features/ai_coach/data/ai_coach_repository.dart';
 import 'package:purefit/features/ai_coach/domain/chat_message.dart';
+import 'package:purefit/features/ai_coach/engine/meal_plan_generator.dart';
 import 'package:purefit/features/auth/data/auth_repository.dart';
 import 'package:purefit/features/auth/domain/app_user.dart';
 import 'package:purefit/features/profile/domain/user_profile.dart';
@@ -74,6 +75,16 @@ class FakeAiCoachRepository implements AiCoachRepository {
   final List<String> chunks;
   final AiCoachException? error;
   final sent = <String>[];
+  final savedExchanges = <(String, String)>[];
+  final savedPlans = <(MealPlan, int)>[];
+
+  @override
+  Future<void> saveLocalExchange(String userMessage, String reply) async =>
+      savedExchanges.add((userMessage, reply));
+
+  @override
+  Future<void> saveMealPlan(MealPlan plan, int targetCalories) async =>
+      savedPlans.add((plan, targetCalories));
 
   @override
   Future<void> clearHistory() async {}

@@ -1,3 +1,5 @@
+import 'package:purefit/features/ai_coach/domain/coach_card.dart';
+
 enum ChatStatus { done, streaming, error }
 
 class ChatMessage {
@@ -14,6 +16,12 @@ class ChatMessage {
   /// ditampilkan kecil di bawah label "Mode offline".
   final String? offlineReason;
 
+  /// true jika dijawab router niat di HP memakai mesin hitung (tanpa server).
+  final bool isRouted;
+
+  /// Kartu interaktif (menu, gizi, meal plan) untuk jawaban router.
+  final CoachCard? card;
+
   const ChatMessage({
     required this.id,
     required this.role,
@@ -22,6 +30,8 @@ class ChatMessage {
     this.status = ChatStatus.done,
     this.isOffline = false,
     this.offlineReason,
+    this.isRouted = false,
+    this.card,
   });
 
   bool get isUser => role == 'user';
@@ -33,6 +43,8 @@ class ChatMessage {
     ChatStatus? status,
     bool? isOffline,
     String? offlineReason,
+    bool? isRouted,
+    CoachCard? card,
   }) {
     return ChatMessage(
       id: id,
@@ -42,6 +54,8 @@ class ChatMessage {
       status: status ?? this.status,
       isOffline: isOffline ?? this.isOffline,
       offlineReason: offlineReason ?? this.offlineReason,
+      isRouted: isRouted ?? this.isRouted,
+      card: card ?? this.card,
     );
   }
 }

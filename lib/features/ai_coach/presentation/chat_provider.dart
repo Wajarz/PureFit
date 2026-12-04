@@ -1,8 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/supabase/supabase_provider.dart';
 import 'package:purefit/features/ai_coach/data/ai_coach_repository.dart';
+import 'package:purefit/features/ai_coach/data/router_stats_store.dart';
 import 'package:purefit/features/ai_coach/domain/chat_message.dart';
+import 'package:purefit/features/ai_coach/domain/coach_card.dart';
+import 'package:purefit/features/ai_coach/domain/coach_router.dart';
 import 'package:purefit/features/ai_coach/domain/offline_coach.dart';
+import 'package:purefit/features/ai_coach/domain/router_stats.dart';
+import 'package:purefit/features/ai_coach/engine/coach_faq.dart';
+import 'package:purefit/features/ai_coach/engine/coach_food.dart';
 import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
@@ -40,6 +46,58 @@ final aiCoachRepositoryProvider = Provider<AiCoachRepository?>((ref) {
   return SupabaseAiCoachRepository(client, userId);
 });
 
+/// FAQ untuk router di HP; null jika aset gagal dimuat (pesan ke LLM saja).
+final coachFaqProvider = FutureProvider<FaqRetriever?>((ref) async {
+  try {
+    return LexicalFaqRetriever(await loadCoachFaq());
+  } catch (_) {
+    return null;
+  }
+});
+
+final routerStatsStoreProvider = Provider<RouterStatsStore>((ref) => SecureRouterStatsStore());
+
+/// Statistik router di perangkat ini: berapa persen pesan dijawab di HP.
+final routerStatsProvider = StateNotifierProvider<RouterStatsNotifier, RouterStats>((ref) {
+  return RouterStatsNotifier(ref.watch(routerStatsStoreProvider));
+});
+
+class RouterStatsNotifier extends StateNotifier<RouterStats> {
+  final RouterStatsStore _store;
+  var _recorded = false;
+
+  RouterStatsNotifier(this._store) : super(const RouterStats()) {
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final saved = await _store.load();
+      // Jangan timpa pesan yang tercatat selama data lama dimuat.
+      if (mounted && !_recorded) state = saved;
+    } catch (_) {
+      // Statistik hanya pelengkap; abaikan jika penyimpanan tidak tersedia.
+    }
+  }
+
+  void record(CoachIntent intent) {
+    _recorded = true;
+    state = state.record(intent);
+    _save();
+  }
+
+  void reset() {
+    state = const RouterStats();
+    _save();
+  }
+
+  Future<void> _save() async {
+    try {
+      await _store.save(state);
+    } catch (_) {}
+  }
+}
+
 final chatProvider = StateNotifierProvider<ChatNotifier, ChatState>((ref) {
   // Reset saat ganti user, termasuk saat repository tetap null (Mode Demo).
   ref.watch(currentUserIdProvider);
@@ -55,6 +113,43 @@ class ChatNotifier extends StateNotifier<ChatState> {
   ChatNotifier(this._ref, this._repository) : super(const ChatState()) {
     state = state.copyWith(messages: [_welcome()]);
     _loadHistory();
+    // Mulai memuat FAQ sekarang supaya siap saat pesan pertama dikirim.
+    _ref.read(coachFaqProvider);
+  }
+
+  CoachRouter? _router;
+  FaqRetriever? _routerFaq;
+
+  CoachRouter get _coachRouter {
+    final faq = _ref.read(coachFaqProvider).valueOrNull;
+    if (_router == null || !identical(faq, _routerFaq)) {
+      _router = CoachRouter(faq: faq);
+      _routerFaq = faq;
+    }
+    return _router!;
+  }
+
+  /// Data hari ini untuk router; null jika catatan makan masih dimuat
+  /// (angka belum lengkap, jadi lebih aman diteruskan ke server).
+  CoachRouterInput? _routerInput(DateTime now) {
+    final tracking = _ref.read(trackingProvider);
+    if (tracking.isLoading) return null;
+    final profile = _ref.read(userProfileProvider);
+    final weight = _ref.read(weightProvider).currentWeight ?? profile.currentWeightKg;
+    return CoachRouterInput(
+      name: profile.name,
+      gender: profile.gender,
+      weightKg: weight,
+      minimumCalories: profile.minimumCalories,
+      targetCalories: tracking.targetCalories,
+      consumedCalories: tracking.consumedCalories,
+      burnedCalories: tracking.burnedCalories,
+      consumedProtein: tracking.macrosConsumed['protein'] ?? 0,
+      targetProtein: tracking.macroTargets['protein'] ?? 0,
+      filter: DietFilter.fromProfile(profile),
+      now: now,
+      eatenToday: [for (final entry in tracking.foodLogs) entry.name],
+    );
   }
 
   ChatMessage _welcome() {
@@ -111,6 +206,20 @@ class ChatNotifier extends StateNotifier<ChatState> {
       ],
     );
 
+    // Tahap 4: pertanyaan sederhana dijawab instan di HP oleh mesin hitung.
+    final routerInput = _routerInput(now);
+    RoutedAnswer? routed;
+    try {
+      routed = routerInput == null ? null : _coachRouter.route(clipped, routerInput);
+    } catch (_) {
+      routed = null; // Router gagal: teruskan ke server seperti biasa.
+    }
+    _ref.read(routerStatsProvider.notifier).record(routed?.intent ?? CoachIntent.llm);
+    if (routed != null) {
+      _answerRouted(clipped, routed);
+      return;
+    }
+
     final repository = _repository;
     if (repository == null) {
       _answerOffline(clipped, reason: 'Mode Demo, belum terhubung ke server AI.');
@@ -164,6 +273,25 @@ class ChatNotifier extends StateNotifier<ChatState> {
       _updateReply((m) => m.copyWith(status: ChatStatus.error));
     } finally {
       if (mounted) state = state.copyWith(isSending: false);
+    }
+  }
+
+  void _answerRouted(String userMessage, RoutedAnswer answer) {
+    _updateReply((m) => m.copyWith(
+          content: answer.text,
+          status: ChatStatus.done,
+          isRouted: true,
+          card: answer.card,
+        ));
+    state = state.copyWith(isSending: false);
+
+    final repository = _repository;
+    if (repository == null) return;
+    // Simpan di latar belakang; kegagalan tidak mengganggu jawaban di layar.
+    repository.saveLocalExchange(userMessage, answer.historyText).catchError((_) {});
+    final card = answer.card;
+    if (card is MealPlanCard) {
+      repository.saveMealPlan(card.plan, card.targetCalories).catchError((_) {});
     }
   }
 

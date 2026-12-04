@@ -4,6 +4,7 @@ import 'package:purefit/core/demo/demo_mode.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/features/ai_coach/domain/chat_message.dart';
 import 'package:purefit/features/ai_coach/presentation/chat_provider.dart';
+import 'package:purefit/features/ai_coach/presentation/widgets/coach_cards.dart';
 import 'package:purefit/features/ai_coach/presentation/widgets/formatted_message.dart';
 
 class AiCoachScreen extends ConsumerStatefulWidget {
@@ -233,12 +234,16 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
               Text('Tentang Coach PureFit', style: theme.textTheme.titleLarge),
               const SizedBox(height: 10),
               const Text(
-                '• Ditenagai model AI Claude melalui server PureFit. API key tidak pernah disimpan di aplikasi.\n'
+                '• Pertanyaan sederhana (sisa kalori, gizi makanan, ide menu, meal plan, kalori olahraga) dijawab '
+                'langsung di HP oleh mesin hitung PureFit, tanpa mengirim pesan ke server AI.\n'
+                '• Pertanyaan lain dijawab model AI melalui server PureFit. API key tidak pernah disimpan di aplikasi.\n'
                 '• Coach membaca profil, target, catatan makan 7 hari terakhir, dan tren beratmu untuk memberi saran yang relevan.\n'
                 '• Coach memberi edukasi umum, bukan diagnosis. Untuk kondisi medis, konsultasikan ke dokter atau ahli gizi.\n'
                 '• Ada batas jumlah pesan per jam agar layanan tetap lancar untuk semua pengguna.',
                 style: TextStyle(height: 1.5),
               ),
+              const SizedBox(height: 14),
+              const _RouterStatsTile(),
             ],
           ),
         );
@@ -326,7 +331,11 @@ class _ChatBubble extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             content,
-            if (message.isOffline) ...[
+            if (message.card != null) CoachCardView(messageId: message.id, card: message.card!),
+            if (message.isRouted) ...[
+              const SizedBox(height: 8),
+              const _RoutedLabel(),
+            ] else if (message.isOffline) ...[
               const SizedBox(height: 8),
               _OfflineLabel(reason: message.offlineReason),
             ] else if (message.isError) ...[
@@ -342,6 +351,67 @@ class _ChatBubble extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Jawaban router di HP: angka dari mesin hitung PureFit, tanpa server AI.
+class _RoutedLabel extends StatelessWidget {
+  const _RoutedLabel();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.bolt_rounded, size: 14, color: color),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            'Dijawab instan di HP · dihitung mesin PureFit',
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Persentase pesan yang dijawab router di HP pada perangkat ini.
+class _RouterStatsTile extends ConsumerWidget {
+  const _RouterStatsTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stats = ref.watch(routerStatsProvider);
+    final scheme = Theme.of(context).colorScheme;
+    final percent = (stats.localShare * 100).round();
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.bolt_rounded, color: scheme.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              stats.total == 0
+                  ? 'Belum ada pesan di perangkat ini.'
+                  : '${stats.local} dari ${stats.total} pesan ($percent%) dijawab langsung di HP.',
+              style: const TextStyle(fontSize: 13, height: 1.35),
+            ),
+          ),
+          if (stats.total > 0)
+            TextButton(
+              onPressed: () => ref.read(routerStatsProvider.notifier).reset(),
+              child: const Text('Reset'),
+            ),
+        ],
       ),
     );
   }

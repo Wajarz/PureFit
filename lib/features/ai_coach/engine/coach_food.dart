@@ -114,6 +114,23 @@ class DietFilter {
     );
   }
 
+  /// Salinan dengan beberapa preferensi diubah (dipakai router di HP saat
+  /// pesan menyebut "tinggi protein", "murah", atau budget).
+  DietFilter copyWith({bool? highProtein, bool? budgetConscious, int? dailyBudgetRp}) => DietFilter(
+        allergens: allergens,
+        blockedWords: blockedWords,
+        vegetarian: vegetarian,
+        vegan: vegan,
+        halal: halal,
+        lowSugar: lowSugar,
+        lowSalt: lowSalt,
+        avoidSpicy: avoidSpicy,
+        highProtein: highProtein ?? this.highProtein,
+        budgetConscious: budgetConscious ?? this.budgetConscious,
+        friedPenalty: friedPenalty,
+        dailyBudgetRp: dailyBudgetRp ?? this.dailyBudgetRp,
+      );
+
   /// True jika makanan aman untuk alergi pengguna. Dipakai juga sebagai
   /// pemeriksaan akhir (guardrail) hasil meal plan.
   bool allergenSafe(CoachFood food) {

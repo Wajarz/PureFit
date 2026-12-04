@@ -2,8 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:purefit/features/ai_coach/data/router_stats_store.dart';
 import 'package:purefit/features/ai_coach/data/sse_parser.dart';
 import 'package:purefit/features/ai_coach/domain/chat_message.dart';
+import 'package:purefit/features/ai_coach/domain/coach_card.dart';
 import 'package:purefit/features/ai_coach/domain/offline_coach.dart';
 import 'package:purefit/features/ai_coach/presentation/chat_provider.dart';
 import 'package:purefit/features/ai_coach/presentation/widgets/formatted_message.dart';
@@ -73,6 +75,7 @@ void main() {
     ProviderContainer containerWith(FakeAiCoachRepository repository) {
       final container = ProviderContainer(overrides: [
         aiCoachRepositoryProvider.overrideWithValue(repository),
+        routerStatsStoreProvider.overrideWithValue(MemoryRouterStatsStore()),
       ]);
       addTearDown(container.dispose);
       return container;
@@ -83,10 +86,10 @@ void main() {
       final container = containerWith(repository);
       await Future<void>.delayed(Duration.zero);
 
-      await container.read(chatProvider.notifier).send('  Ide menu?  ');
+      await container.read(chatProvider.notifier).send('  Halo, apa kabar?  ');
 
       final state = container.read(chatProvider);
-      expect(repository.sent, ['Ide menu?']);
+      expect(repository.sent, ['Halo, apa kabar?']);
       expect(state.isSending, isFalse);
       expect(state.messages.last.content, 'Coba gado-gado ya!');
       expect(state.messages.last.status, ChatStatus.done);
@@ -99,12 +102,13 @@ void main() {
       ));
       await Future<void>.delayed(Duration.zero);
 
-      await container.read(chatProvider.notifier).send('Sisa kalori hari ini?');
+      // Pertanyaan bebas (tidak dijawab router) lalu server gagal: bot offline.
+      await container.read(chatProvider.notifier).send('Tolong cek progres berat aku');
 
       final last = container.read(chatProvider).messages.last;
       expect(last.isOffline, isTrue);
       expect(last.offlineReason, 'offline');
-      expect(last.content, contains('Target harianmu'));
+      expect(last.content, contains('Berat terakhirmu'));
     });
 
     test('jawaban AI asli tidak ditandai offline', () async {
@@ -121,15 +125,80 @@ void main() {
     test('Mode Demo menandai jawaban offline beserta alasannya', () async {
       final container = ProviderContainer(overrides: [
         aiCoachRepositoryProvider.overrideWithValue(null),
+        routerStatsStoreProvider.overrideWithValue(MemoryRouterStatsStore()),
       ]);
       addTearDown(container.dispose);
       await Future<void>.delayed(Duration.zero);
 
-      await container.read(chatProvider.notifier).send('Sisa kalori hari ini?');
+      await container.read(chatProvider.notifier).send('Tolong cek progres berat aku');
 
       final last = container.read(chatProvider).messages.last;
       expect(last.isOffline, isTrue);
       expect(last.offlineReason, contains('Mode Demo'));
+    });
+
+    test('router menjawab sisa kalori di HP tanpa request ke server', () async {
+      final repository = FakeAiCoachRepository(chunks: ['tidak boleh dipakai']);
+      final container = containerWith(repository);
+      await Future<void>.delayed(Duration.zero);
+
+      await container.read(chatProvider.notifier).send('Sisa kalori hari ini?');
+
+      final state = container.read(chatProvider);
+      final last = state.messages.last;
+      expect(repository.sent, isEmpty);
+      expect(state.isSending, isFalse);
+      expect(last.isRouted, isTrue);
+      expect(last.isOffline, isFalse);
+      expect(last.content, contains('Sisa kalorimu'));
+      // Riwayat tetap disimpan supaya percakapan lanjutan ke LLM nyambung.
+      expect(repository.savedExchanges.single.$1, 'Sisa kalori hari ini?');
+      final stats = container.read(routerStatsProvider);
+      expect((stats.local, stats.total), (1, 1));
+    });
+
+    test('meal plan dari router tampil sebagai kartu dan disimpan sebagai rencana aktif', () async {
+      final repository = FakeAiCoachRepository();
+      final container = containerWith(repository);
+      await Future<void>.delayed(Duration.zero);
+
+      await container.read(chatProvider.notifier).send('Buatkan menu 3 hari');
+
+      final last = container.read(chatProvider).messages.last;
+      expect(last.card, isA<MealPlanCard>());
+      expect(repository.sent, isEmpty);
+      expect(repository.savedPlans.single.$1.days, hasLength(3));
+      // Teks riwayat memuat isi kartu (menu per hari) untuk konteks LLM.
+      expect(repository.savedExchanges.single.$2, contains('Hari 3'));
+    });
+
+    test('pertanyaan bebas tetap diteruskan ke server dan tercatat di statistik', () async {
+      final repository = FakeAiCoachRepository(chunks: ['Halo!']);
+      final container = containerWith(repository);
+      await Future<void>.delayed(Duration.zero);
+
+      await container.read(chatProvider.notifier).send('Minggu ini banyak kondangan, gimana ya?');
+
+      expect(repository.sent, hasLength(1));
+      expect(container.read(chatProvider).messages.last.isRouted, isFalse);
+      final stats = container.read(routerStatsProvider);
+      expect((stats.local, stats.forwarded), (0, 1));
+    });
+
+    test('Mode Demo: pertanyaan sederhana tetap dijawab router', () async {
+      final container = ProviderContainer(overrides: [
+        aiCoachRepositoryProvider.overrideWithValue(null),
+        routerStatsStoreProvider.overrideWithValue(MemoryRouterStatsStore()),
+      ]);
+      addTearDown(container.dispose);
+      await Future<void>.delayed(Duration.zero);
+
+      await container.read(chatProvider.notifier).send('Berapa kalori 1 piring nasi goreng?');
+
+      final last = container.read(chatProvider).messages.last;
+      expect(last.isRouted, isTrue);
+      expect(last.isOffline, isFalse);
+      expect(last.card, isA<NutritionCard>());
     });
 
     test('menampilkan pesan error dari server (misal rate limit)', () async {

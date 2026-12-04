@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:purefit/core/config/app_config.dart';
 import 'package:purefit/features/ai_coach/data/sse_parser.dart';
 import 'package:purefit/features/ai_coach/domain/chat_message.dart';
+import 'package:purefit/features/ai_coach/engine/meal_plan_generator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 abstract class AiCoachRepository {
@@ -14,7 +15,40 @@ abstract class AiCoachRepository {
   Stream<String> streamReply(String message, CoachSnapshot snapshot);
 
   Future<void> clearHistory();
+
+  /// Simpan tanya-jawab yang dijawab router di HP ke riwayat, supaya
+  /// percakapan lanjutan ke LLM tetap nyambung.
+  Future<void> saveLocalExchange(String userMessage, String reply);
+
+  /// Simpan meal plan dari router sebagai meal plan aktif (dibaca konteks Coach).
+  Future<void> saveMealPlan(MealPlan plan, int targetCalories);
 }
+
+/// Bentuk JSON meal plan yang sama dengan keluaran tool `buat_meal_plan`
+/// di server (lihat supabase/functions/ai-coach/tools.ts).
+Map<String, Object> mealPlanToJson(MealPlan plan) => {
+      'hari': [
+        for (final day in plan.days)
+          {
+            'hari': day.dayIndex + 1,
+            'total_kkal': day.calories,
+            'protein_g': day.totals.protein.round(),
+            'karbohidrat_g': day.totals.carbs.round(),
+            'lemak_g': day.totals.fat.round(),
+            'perkiraan_harga_rp': day.priceRp,
+            'menu': [
+              for (final meal in day.meals)
+                {
+                  'waktu': meal.mealTime.label,
+                  'menu': meal.components.map((c) => c.label).join(' + '),
+                  'kkal': meal.calories,
+                  'protein_g': (meal.protein * 10).round() / 10,
+                  'perkiraan_harga_rp': meal.priceRp,
+                },
+            ],
+          },
+      ],
+    };
 
 /// Memanggil Edge Function `ai-coach`. API key Claude hanya ada di server;
 /// aplikasi hanya mengirim access token user.
@@ -47,6 +81,34 @@ class SupabaseAiCoachRepository implements AiCoachRepository {
   @override
   Future<void> clearHistory() async {
     await _client.from('chat_messages').delete().eq('user_id', _userId);
+  }
+
+  @override
+  Future<void> saveLocalExchange(String userMessage, String reply) async {
+    // Dua insert berurutan (bukan satu batch) supaya created_at dari jam
+    // server berbeda dan urutan riwayat tetap user → assistant.
+    await _client.from('chat_messages').insert({'user_id': _userId, 'role': 'user', 'content': userMessage});
+    await _client.from('chat_messages').insert({
+      'user_id': _userId,
+      'role': 'assistant',
+      'content': reply.length > 12000 ? reply.substring(0, 12000) : reply,
+    });
+  }
+
+  @override
+  Future<void> saveMealPlan(MealPlan plan, int targetCalories) async {
+    final json = mealPlanToJson(plan);
+    final summary = plan.days
+        .map((d) => 'Hari ${d.dayIndex + 1}: ${d.meals.map((m) => m.components.map((c) => c.label).join(' + ')).join('; ')}')
+        .join(' | ');
+    await _client.from('meal_plans').insert({
+      'user_id': _userId,
+      'source': 'app',
+      'days': plan.days.length,
+      'target_calories': targetCalories,
+      'plan': json,
+      'summary': summary.length > 2000 ? summary.substring(0, 2000) : summary,
+    });
   }
 
   Future<String> _accessToken() async {

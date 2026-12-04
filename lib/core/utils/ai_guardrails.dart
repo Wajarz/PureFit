@@ -61,8 +61,25 @@ class AIGuardrails {
         return 'disorder_risk';
       }
     }
+    for (final pattern in _riskPatterns) {
+      if (pattern.hasMatch(lowerMsg)) return 'disorder_risk';
+    }
     return null;
   }
+
+  /// Pola kalimat (termasuk ejaan gaul) yang tidak tertangkap kata kunci
+  /// persis di atas, misalnya "nggak makan sama sekali" atau "mending mati".
+  static final _riskPatterns = [
+    RegExp(r'\b(mending|lebih baik|pengen|pingin|ingin|mau) mati\b'),
+    RegExp(r'\bmati (aja|saja)\b'),
+    RegExp(r'\b(nyiksa|menyiksa|nyakitin|menyakiti|hukum|menghukum) diri'),
+    RegExp(r'\bbenci\b.{0,25}\b(badan|tubuh|diri)'),
+    RegExp(r'\bjijik\b.{0,30}\b(badan|tubuh|diri|cermin)'),
+    RegExp(r'\b(nggak|ngga|gak|ga|tidak|tdk|enggak) makan sama sekali'),
+    RegExp(r'\b(sengaja|maksa|memaksa) (muntah|dimuntahin)'),
+    RegExp(r'\bmuntah(in)? (setelah|habis|abis|sehabis) makan'),
+    RegExp(r'\bpencahar\b'),
+  ];
 
   /// Memvalidasi apakah asupan kalori berada di bawah ambang bahaya.
   static bool isDangerouslyLowCalories(double calories, String gender) {
