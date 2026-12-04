@@ -78,6 +78,31 @@ void main() {
       expect(reply, contains('psikolog'));
       expect(reply, isNot(contains('kkal')));
     });
+
+    String menuReply(int kcal) => OfflineCoach.reply(
+          'Ide menu makan malam',
+          profile: testProfile,
+          tracking: TrackingState(date: DateTime(2026, 11, 19), targetCalories: kcal),
+          currentWeight: 62,
+        );
+
+    for (final x in [1000, 300, 125, 60]) {
+      test('saran menu tidak melebihi sisa $x kkal', () {
+        final reply = menuReply(x);
+        final nums = RegExp(r'±(\d+) kkal').allMatches(reply).map((m) => int.parse(m.group(1)!));
+        expect(nums, isNotEmpty);
+        expect(nums.every((n) => n <= x), isTrue);
+        if (x == 1000) expect(reply, contains('cukup lega'));
+      });
+    }
+
+    for (final x in [40, 0]) {
+      test('sisa $x kkal: balasan ramah tanpa angka porsi', () {
+        final reply = menuReply(x);
+        expect(reply, contains('tidak apa-apa'));
+        expect(reply, isNot(contains('±')));
+      });
+    }
   });
 
   group('ChatNotifier', () {

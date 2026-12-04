@@ -7,6 +7,18 @@ import 'package:purefit/features/profile/domain/user_profile.dart';
 class OfflineCoach {
   const OfflineCoach._();
 
+  /// Ide menu (nama, kkal), terbesar dulu.
+  static const _menuIdeas = [
+    ('Nasi merah + ayam panggang + tumis sayur', 500),
+    ('Gado-gado porsi wajar', 400),
+    ('Sup ayam + sayur', 250),
+    ('Telur rebus + buah', 150),
+    ('Yogurt plain + pisang', 150),
+    ('Sayur bening + tahu kukus', 100),
+    ('Telur rebus 1 butir', 75),
+    ('Buah potong, misalnya pepaya atau semangka', 60),
+  ];
+
   static String reply(
     String text, {
     required UserProfile profile,
@@ -53,16 +65,18 @@ class OfflineCoach {
         lower.contains('makan') ||
         lower.contains('resep') ||
         lower.contains('protein')) {
-      if (tracking.remainingCalories > 600) {
-        return 'Sisa kalorimu masih cukup lega. Contoh menu:\n'
-            '- Nasi merah + ayam panggang + tumis sayur (±500 kkal)\n'
-            '- Gado-gado porsi wajar (±400 kkal)\n'
+      final remaining = tracking.remainingCalories;
+      final fits = _menuIdeas.where((m) => m.$2 <= remaining).take(3).map((m) => '- ${m.$1} (±${m.$2} kkal)').join('\n');
+      if (remaining > 600) {
+        return 'Sisa kalorimu masih cukup lega. Contoh menu:\n$fits\n'
             'Sumber protein terjangkau: telur, tahu, tempe, ikan, ayam.';
       }
-      return 'Sisa kalorimu **${tracking.remainingCalories} kkal**. Pilih yang ringan tapi mengenyangkan:\n'
-          '- Sup ayam + sayur (±250 kkal)\n'
-          '- Telur rebus + buah (±150 kkal)\n'
-          '- Yogurt plain + pisang (±150 kkal)';
+      if (fits.isEmpty) {
+        return 'Jatah kalori hari ini hampir habis (sisa **$remaining kkal**). '
+            'Kalau masih lapar, tidak apa-apa makan sedikit lagi: pilih yang ringan seperti buah potong atau sayur bening. '
+            'Sedikit lewat target tidak masalah, besok lanjut seperti biasa.';
+      }
+      return 'Sisa kalorimu **$remaining kkal**. Pilihan yang masih muat:\n$fits';
     }
 
     if (lower.contains('olahraga') ||

@@ -6,7 +6,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 ## Claude's tasks
 
 ### Safety
-- [ ] 2. **Offline coach suggests meals above the remaining budget (F13).** With 125 kcal left it offered 150-250 kcal items. Suggest items that fit, or say plainly that the budget is almost used up.
+- (tasks 1-2 done, see below)
 
 ### Wrong numbers
 - [ ] 3. **Weight prediction breaks on one weigh-in (F08, F16).** `weight_screen.dart` (about lines 186-207) compares the first and last entry after only 1 day, and uses today's intake times the number of days. One 0.5 kg swing pushed the adaptive TDEE to the 1200 floor and turned a loss of 0.57 kg/week into a gain of 0.46 kg/week. Fix:
@@ -53,6 +53,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - **QA offline meal:** saved locally with a cloud icon and synced after the network came back.
 
 ## Done since the last list
+- [x] **Offline coach menu ideas fit the remaining budget (task 2, F13):** DECISIONS #27.
 - [x] **AI Coach risk detection understands everyday language (task 1, F14):** shared patterns and test sentences for app and server (DECISIONS #26). Re-check with the real model once the server runs.
 - [x] **Phone and PC input now bit-identical** (resize, JPEG decoding, float32 rounding): DECISIONS #24/#25.
 - [x] **Always "perkiraan" for foods whose confident results are often wrong** (12 foods): DECISIONS #23/#24.
