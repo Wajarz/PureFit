@@ -79,9 +79,13 @@ export const GENERIC_ANSWER_NOTE =
   "Akhiri dengan satu kalimat singkat bahwa pengguna bisa bertanya lagi untuk saran yang disesuaikan dengan datanya.";
 
 /** Permintaan jawaban umum: tanpa konteks pengguna, riwayat, atau tool. */
-export function buildGenericRequest(message: string, maxTokens: number): LlmRequest {
+export function buildGenericRequest(message: string, maxTokens: number, notes: string[] = []): LlmRequest {
   return {
-    system: [{ text: COACH_SYSTEM_PROMPT, cache: true }, { text: GENERIC_ANSWER_NOTE }],
+    system: [
+      { text: COACH_SYSTEM_PROMPT, cache: true },
+      { text: GENERIC_ANSWER_NOTE },
+      ...notes.map((text) => ({ text })),
+    ],
     messages: [{ role: "user", content: message }],
     maxTokens,
     effort: "low",

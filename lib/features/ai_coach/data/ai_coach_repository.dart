@@ -13,17 +13,27 @@ abstract class AiCoachRepository {
 
   /// Kirim pesan dan terima jawaban sebagai potongan teks (streaming).
   /// [onQuota] dipanggil dengan sisa kuota harian jika server mengirimnya.
+  /// [onReplace] dipanggil jika guardrail server mengganti seluruh jawaban.
+  /// [onMessageId] menerima id jawaban di chat_messages (untuk tombol jempol).
   Stream<String> streamReply(
     String message,
     CoachSnapshot snapshot, {
     void Function(CoachQuota quota)? onQuota,
+    void Function(String text)? onReplace,
+    void Function(String messageId)? onMessageId,
   });
 
   Future<void> clearHistory();
 
   /// Simpan tanya-jawab yang dijawab router di HP ke riwayat, supaya
-  /// percakapan lanjutan ke LLM tetap nyambung.
-  Future<void> saveLocalExchange(String userMessage, String reply);
+  /// percakapan lanjutan ke LLM tetap nyambung. Mengembalikan id jawaban.
+  Future<String?> saveLocalExchange(String userMessage, String reply);
+
+  /// Simpan atau perbarui jempol untuk satu jawaban Coach.
+  Future<void> sendFeedback(CoachFeedback feedback);
+
+  /// Hapus jempol (pengguna membatalkan pilihannya).
+  Future<void> removeFeedback(String messageId);
 
   /// Simpan meal plan dari router sebagai meal plan aktif (dibaca konteks Coach).
   Future<void> saveMealPlan(MealPlan plan, int targetCalories);
@@ -73,14 +83,50 @@ class SupabaseAiCoachRepository implements AiCoachRepository {
         .eq('user_id', _userId)
         .order('created_at', ascending: false)
         .limit(40);
-    return rows.reversed
-        .map((row) => ChatMessage(
-              id: row['id'].toString(),
-              role: row['role'] as String,
-              content: row['content'] as String,
-              createdAt: DateTime.parse(row['created_at'] as String).toLocal(),
-            ))
-        .toList();
+    final ratings = await _ratingsFor([
+      for (final row in rows)
+        if (row['role'] == 'assistant') row['id'].toString(),
+    ]);
+    return rows.reversed.map((row) {
+      final id = row['id'].toString();
+      return ChatMessage(
+        id: id,
+        role: row['role'] as String,
+        content: row['content'] as String,
+        createdAt: DateTime.parse(row['created_at'] as String).toLocal(),
+        serverId: id,
+        rating: ratings[id],
+      );
+    }).toList();
+  }
+
+  /// Jempol yang sudah diberikan; kosong jika tabel belum ada atau gagal.
+  Future<Map<String, int>> _ratingsFor(List<String> messageIds) async {
+    if (messageIds.isEmpty) return const {};
+    try {
+      final rows = await _client
+          .from('coach_feedback')
+          .select('message_id, rating')
+          .eq('user_id', _userId)
+          .inFilter('message_id', messageIds);
+      return {
+        for (final row in rows) row['message_id'].toString(): (row['rating'] as num).toInt(),
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  @override
+  Future<void> sendFeedback(CoachFeedback feedback) async {
+    await _client
+        .from('coach_feedback')
+        .upsert(feedback.toRow(_userId), onConflict: 'user_id,message_id');
+  }
+
+  @override
+  Future<void> removeFeedback(String messageId) async {
+    await _client.from('coach_feedback').delete().eq('user_id', _userId).eq('message_id', messageId);
   }
 
   @override
@@ -91,15 +137,20 @@ class SupabaseAiCoachRepository implements AiCoachRepository {
   }
 
   @override
-  Future<void> saveLocalExchange(String userMessage, String reply) async {
+  Future<String?> saveLocalExchange(String userMessage, String reply) async {
     // Dua insert berurutan (bukan satu batch) supaya created_at dari jam
     // server berbeda dan urutan riwayat tetap user → assistant.
     await _client.from('chat_messages').insert({'user_id': _userId, 'role': 'user', 'content': userMessage});
-    await _client.from('chat_messages').insert({
-      'user_id': _userId,
-      'role': 'assistant',
-      'content': reply.length > 12000 ? reply.substring(0, 12000) : reply,
-    });
+    final row = await _client
+        .from('chat_messages')
+        .insert({
+          'user_id': _userId,
+          'role': 'assistant',
+          'content': reply.length > 12000 ? reply.substring(0, 12000) : reply,
+        })
+        .select('id')
+        .single();
+    return row['id']?.toString();
   }
 
   @override
@@ -135,6 +186,8 @@ class SupabaseAiCoachRepository implements AiCoachRepository {
     String message,
     CoachSnapshot snapshot, {
     void Function(CoachQuota quota)? onQuota,
+    void Function(String text)? onReplace,
+    void Function(String messageId)? onMessageId,
   }) async* {
     final token = await _accessToken();
     final request = http.Request('POST', Uri.parse(AppConfig.functionUrl('ai-coach')))
@@ -173,9 +226,14 @@ class SupabaseAiCoachRepository implements AiCoachRepository {
             throw AiCoachException(
               (event['message'] as String?) ?? 'AI Coach sedang bermasalah.',
             );
+          case 'replace':
+            final text = event['text'];
+            if (text is String && text.isNotEmpty) onReplace?.call(text);
           case 'done':
             final quota = CoachQuota.fromJson(event['quota']);
             if (quota != null) onQuota?.call(quota);
+            final messageId = event['message_id'];
+            if (messageId is String && messageId.isNotEmpty) onMessageId?.call(messageId);
             return;
         }
       }

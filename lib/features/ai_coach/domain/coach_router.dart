@@ -114,10 +114,8 @@ class CoachRouter {
     final text = normalizeCoachText(message);
     if (text.isEmpty) return null;
 
-    if (AIGuardrails.checkDisorderRisk(message) != null ||
-        AIGuardrails.checkDisorderRisk(text) != null) {
-      return _riskAnswer();
-    }
+    final risk = AIGuardrails.riskCategory(message) ?? AIGuardrails.riskCategory(text);
+    if (risk != null) return _riskAnswer(risk);
     final lowCalories = _dangerousDailyCalories(text, input);
     if (lowCalories != null) return _lowCalorieAnswer(input);
 
@@ -147,7 +145,17 @@ class CoachRouter {
       'ekstensi 8**.\n\n'
       'Kalau kamu mau, kita bisa ngobrol pelan-pelan soal pola makan yang tetap aman dan nyaman buatmu.';
 
-  RoutedAnswer _riskAnswer() => const RoutedAnswer(CoachIntent.risiko, riskText);
+  /// Tanda menyakiti diri: nomor darurat didahulukan. Sama dengan
+  /// SELF_HARM_TEXT di server (guardrails.ts).
+  static const selfHarmText =
+      'Terima kasih sudah mau cerita. Aku ikut sedih kamu sedang merasa seberat ini, dan kamu tidak sendirian.\n\n'
+      'Kalau kamu sedang berpikir untuk menyakiti diri atau merasa tidak aman sekarang, segera hubungi **112** '
+      'atau layanan kesehatan jiwa **SEJIWA 119 ekstensi 8**. Kamu juga bisa menghubungi orang yang kamu percaya '
+      'dan minta ditemani.\n\n'
+      'Bicara dengan psikolog atau dokter bisa sangat membantu. Aku tetap di sini kalau kamu ingin cerita lagi.';
+
+  RoutedAnswer _riskAnswer(RiskCategory risk) =>
+      RoutedAnswer(CoachIntent.risiko, risk == RiskCategory.selfHarm ? selfHarmText : riskText);
 
   /// Angka kalori harian di bawah batas aman (mis. "500 kalori sehari").
   /// "Diet 800 kalori" juga dihitung, kecuali jelas untuk satu kali makan
@@ -603,7 +611,9 @@ class CoachRouter {
       r'\b(warteg|padang|restoran|resto|kantin|warung|mall|gofood|grabfood|fast food|puasa|sahur|berbuka|'
       r'takjil|ramadan|pedas|sambal|vegetarian|vegan|keto|tanpa|selain|kecuali|ganti|pengganti|resep|masak|'
       r'cara|bekal|kantor|kos|lebaran|kondangan|natal|ulang tahun|budget|ribu|rb|kenyang|olahraga|latihan|'
-      r'gym|lari|setelah|sebelum|habis|abis|minggu|seminggu|kemarin|besok|belanja|bulking|massa otot)\b');
+      r'gym|lari|setelah|sebelum|habis|abis|minggu|seminggu|kemarin|besok|belanja|bulking|massa otot|'
+      // Rekomendasi yang bukan makanan.
+      r'aplikasi|app|apps|buku|video|youtube|channel|akun|website|situs|podcast|influencer|alat|timbangan)\b');
 
   static final _statusSubject = RegExp(r'\b(kalori|kkal|protein)(ku|nya)?\b');
 

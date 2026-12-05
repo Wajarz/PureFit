@@ -6,7 +6,8 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { HttpError } from "./http.ts";
 import type { LlmUsage } from "./llm/index.ts";
 
-export type UsageKind = "chat" | "cache_fill" | "cache_hit" | "summary";
+/** guardrail: jawaban tetap dari kode (Tahap 6), tanpa LLM dan tanpa token. */
+export type UsageKind = "chat" | "cache_fill" | "cache_hit" | "summary" | "guardrail";
 
 export interface UsageRecord {
   userId: string;
@@ -17,6 +18,8 @@ export interface UsageRecord {
   llmCalls: number;
   tools?: string[];
   risky?: boolean;
+  /** Keputusan guardrail, mis. "medical", "replaced:low_calorie". */
+  guardrails?: string[];
   stopReason?: string | null;
 }
 
@@ -55,6 +58,7 @@ export function usageRow(record: UsageRecord): Record<string, unknown> {
     llm_calls: Math.min(10, int(record.llmCalls)),
     tools: (record.tools ?? []).slice(0, 20).map((t) => t.slice(0, 40)),
     risky: !!record.risky,
+    guardrails: (record.guardrails ?? []).slice(0, 10).map((g) => g.slice(0, 40)),
     stop_reason: record.stopReason?.slice(0, 40) ?? null,
   };
 }

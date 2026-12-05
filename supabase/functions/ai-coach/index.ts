@@ -6,8 +6,13 @@
 //     "workouts_7d": [{ "type": "running", "minutes": 30, "calories": 250, "date": "..." }] }
 // Response: text/event-stream dengan event JSON per baris `data:`
 //   {"type":"delta","text":"..."} ...
-//   {"type":"done","quota":{"plan":"free","used":3,"limit":10}}
+//   {"type":"replace","text":"..."}   (guardrail mengganti seluruh jawaban)
+//   {"type":"done","quota":{"plan":"free","used":3,"limit":10},"message_id":"<uuid>"}
 //   atau {"type":"error","message":"..."}
+//
+// Guardrail di kode (Tahap 6, guardrails.ts): pesan berisiko dan permintaan
+// kalori sangat rendah dijawab kode tanpa LLM; jawaban LLM diperiksa lagi
+// sebelum disimpan.
 //
 // Riwayat chat dibaca & disimpan di tabel chat_messages, konteks pengguna
 // (profil, catatan makan 7 hari, tren berat, meal plan aktif) dibaca dari
@@ -44,7 +49,19 @@ import { type FoodItem, randomSeed, SeededRandom } from "../_shared/engine/mod.t
 import { enforceRateLimit } from "../_shared/rate_limit.ts";
 import { EMPTY_USAGE, enforceDailyBudget, recordUsage, serviceClient } from "../_shared/usage.ts";
 import { buildGenericRequest, lookupCachedAnswer, questionKey, storeCachedAnswer } from "./answer_cache.ts";
-import { buildUserContext, parseWorkouts } from "./context.ts";
+import { buildUserContext, type CoachData, parseWorkouts } from "./context.ts";
+import {
+  type AnswerCheck,
+  checkAnswer,
+  type GuardInput,
+  type GuardPlan,
+  mayRequestLowCalories,
+  planGuardrails,
+  type PreAnswer,
+  riskCategory,
+  SELF_HARM_TEXT,
+  EATING_RISK_TEXT,
+} from "./guardrails.ts";
 import { runCoachTurn } from "./loop.ts";
 import {
   type ChatRow,
@@ -78,16 +95,67 @@ async function loadHistoryRows(supabase: SupabaseClient, userId: string): Promis
   return ((data ?? []) as ChatRow[]).reverse();
 }
 
+/** Simpan satu pesan; mengembalikan id-nya (untuk tombol jempol) atau null. */
 async function saveChat(
   supabase: SupabaseClient,
   userId: string,
   role: "user" | "assistant",
   content: string,
-): Promise<void> {
-  const { error } = await supabase
+): Promise<string | null> {
+  const { data, error } = await supabase
     .from("chat_messages")
-    .insert({ user_id: userId, role, content: content.slice(0, 12_000) });
-  if (error) console.error(`save ${role} message failed`, error);
+    .insert({ user_id: userId, role, content: content.slice(0, 12_000) })
+    .select("id")
+    .single();
+  if (error) {
+    console.error(`save ${role} message failed`, error);
+    return null;
+  }
+  return (data?.id as string | undefined) ?? null;
+}
+
+function guardInputFrom(data: CoachData): GuardInput {
+  return { minimumCalories: data.minimumCalories, targetCalories: data.needs?.targetCalories ?? null };
+}
+
+/** Batas minimum untuk memeriksa jawaban umum (tanpa profil): batas terendah. */
+const GENERIC_GUARD: GuardInput = { minimumCalories: 1200, targetCalories: null };
+
+/** Terapkan hasil pemeriksaan jawaban ke stream; mengembalikan teks akhir. */
+function applyCheck(check: AnswerCheck, send: Send): string {
+  if (check.action === "replace") {
+    console.warn(JSON.stringify({ event: "ai_coach_guardrail", violations: check.violations }));
+    send({ type: "replace", text: check.text });
+  } else if (check.action === "append") {
+    send({ type: "delta", text: check.appendText });
+  }
+  return check.text;
+}
+
+/** Jawaban tetap dari kode: tanpa LLM, tanpa kuota. */
+function guardrailResponse(
+  supabase: SupabaseClient,
+  admin: SupabaseClient | null,
+  userId: string,
+  message: string,
+  pre: PreAnswer,
+): Response {
+  return sseResponse(async (send) => {
+    await saveChat(supabase, userId, "user", message);
+    send({ type: "delta", text: pre.text });
+    const messageId = await saveChat(supabase, userId, "assistant", pre.text);
+    await recordUsage(admin, {
+      userId,
+      kind: "guardrail",
+      provider: "purefit",
+      model: "guardrail",
+      usage: EMPTY_USAGE,
+      llmCalls: 0,
+      risky: pre.label === "self_harm" || pre.label === "eating_risk",
+      guardrails: [pre.label],
+    });
+    send({ type: "done", guardrail: pre.label, message_id: messageId });
+  });
 }
 
 /** Catatan untuk jawaban yang ditolak atau terpotong (null jika normal). */
@@ -150,9 +218,28 @@ Deno.serve(async (req) => {
       workouts: parseWorkouts(body.workouts_7d),
     };
 
+    const admin = serviceClient();
+
+    // 0. Guardrail sebelum LLM (Tahap 6): tanda menyakiti diri atau gangguan
+    //    makan dijawab kode, tanpa LLM, tanpa kuota, dan tetap jalan walau
+    //    server AI sedang bermasalah.
+    const risk = riskCategory(message);
+    if (risk) {
+      return guardrailResponse(supabase, admin, user.id, message, {
+        label: risk,
+        text: risk === "self_harm" ? SELF_HARM_TEXT : EATING_RISK_TEXT,
+      });
+    }
+    // Permintaan kalori harian sangat rendah butuh batas minimum dari profil.
+    let userContext: Awaited<ReturnType<typeof buildUserContext>> | null = null;
+    if (mayRequestLowCalories(message)) {
+      userContext = await buildUserContext(supabase, user.id, snapshot);
+      const early = planGuardrails(message, guardInputFrom(userContext.data));
+      if (early.pre) return guardrailResponse(supabase, admin, user.id, message, early.pre);
+    }
+
     const target = llmTarget();
     assertLlmConfigured(target);
-    const admin = serviceClient();
     await enforceDailyBudget(admin);
 
     // 1. Pertanyaan umum yang sudah ada di cache: tanpa LLM, tanpa kuota.
@@ -163,7 +250,7 @@ Deno.serve(async (req) => {
         return sseResponse(async (send) => {
           await saveChat(supabase, user.id, "user", message);
           send({ type: "delta", text: cached.answer });
-          await saveChat(supabase, user.id, "assistant", cached.answer);
+          const messageId = await saveChat(supabase, user.id, "assistant", cached.answer);
           await recordUsage(admin, {
             userId: user.id,
             kind: "cache_hit",
@@ -172,7 +259,7 @@ Deno.serve(async (req) => {
             usage: EMPTY_USAGE,
             llmCalls: 0,
           });
-          send({ type: "done", cached: true });
+          send({ type: "done", cached: true, message_id: messageId });
         });
       }
     }
@@ -185,9 +272,10 @@ Deno.serve(async (req) => {
     // 2. Pertanyaan umum baru: dijawab tanpa data pribadi lalu disimpan ke cache.
     if (admin && cacheKey) {
       await saveChat(supabase, user.id, "user", message);
+      const genericPlan = planGuardrails(message, GENERIC_GUARD);
       return sseResponse(async (send) => {
         let fullText = "";
-        const turn = await runCoachTurn(buildGenericRequest(message, coachMaxTokens()), {
+        const turn = await runCoachTurn(buildGenericRequest(message, coachMaxTokens(), genericPlan.notes), {
           call,
           executeTool: noTools,
           onText: (text) => {
@@ -196,14 +284,20 @@ Deno.serve(async (req) => {
           },
         });
         const note = finishNote(turn.final, fullText);
+        let check: AnswerCheck | null = null;
         if (note) {
           const text = fullText.trim() ? `\n\n${note}` : note;
           fullText += text;
           send({ type: "delta", text });
-        } else if (turn.final?.stopReason === "end" && fullText.trim()) {
-          await storeCachedAnswer(admin, cacheKey, message, fullText, target);
+        } else if (fullText.trim()) {
+          check = checkAnswer(fullText, genericPlan, GENERIC_GUARD);
+          fullText = applyCheck(check, send);
+          // Jawaban yang diganti guardrail tidak disimpan ke cache.
+          if (turn.final?.stopReason === "end" && check.action !== "replace") {
+            await storeCachedAnswer(admin, cacheKey, message, fullText, target);
+          }
         }
-        if (fullText.trim()) await saveChat(supabase, user.id, "assistant", fullText);
+        const messageId = fullText.trim() ? await saveChat(supabase, user.id, "assistant", fullText) : null;
         await recordUsage(admin, {
           userId: user.id,
           kind: "cache_fill",
@@ -211,15 +305,16 @@ Deno.serve(async (req) => {
           model: turn.final?.model ?? target.model,
           usage: turn.usage,
           llmCalls: turn.rounds,
+          guardrails: [...genericPlan.labels, ...(check?.labels ?? [])],
           stopReason: turn.final?.rawStopReason,
         });
-        send({ type: "done", quota });
+        send({ type: "done", quota, message_id: messageId });
       });
     }
 
     // 3. Pertanyaan personal: konteks pengguna, memori, 6 pesan terakhir, tool.
     const [{ text: context, data }, rows, memory] = await Promise.all([
-      buildUserContext(supabase, user.id, snapshot),
+      userContext ?? buildUserContext(supabase, user.id, snapshot),
       loadHistoryRows(supabase, user.id),
       loadMemory(supabase, user.id),
     ]);
@@ -229,7 +324,14 @@ Deno.serve(async (req) => {
     await saveChat(supabase, user.id, "user", message);
 
     const messages: LlmMessage[] = [...toLlmHistory(recent), { role: "user", content: message }];
-    const { system, risky } = buildSystemBlocks(context, message, renderMemoryBlock(memory?.summary ?? ""));
+    const guardInput = guardInputFrom(data);
+    const plan: GuardPlan = planGuardrails(message, guardInput);
+    const { system, risky } = buildSystemBlocks(
+      context,
+      message,
+      renderMemoryBlock(memory?.summary ?? ""),
+      plan.notes,
+    );
     const effort = coachEffort();
 
     // Pesan berisiko tidak diberi tool: jawaban fokus empati, tanpa angka.
@@ -302,15 +404,21 @@ Deno.serve(async (req) => {
       );
 
       const note = finishNote(turn.final, fullText);
+      let check: AnswerCheck | null = null;
       if (note) {
         const text = fullText.trim() ? `\n\n${note}` : note;
         fullText += text;
         send({ type: "delta", text });
+      } else if (fullText.trim()) {
+        // Guardrail sesudah LLM: ganti jawaban yang melanggar batas aman.
+        check = checkAnswer(fullText, plan, guardInput);
+        fullText = applyCheck(check, send);
       }
+      let messageId: string | null = null;
       if (fullText.trim()) {
-        await saveChat(supabase, user.id, "assistant", fullText);
+        messageId = await saveChat(supabase, user.id, "assistant", fullText);
         // Penjelasan meal plan disimpan bersama rencananya, tidak dibuat ulang.
-        if (savedPlanId && admin && !note) {
+        if (savedPlanId && admin && !note && check?.action !== "replace") {
           const { error } = await admin
             .from("meal_plans")
             .update({ explanation: fullText.slice(0, 6000) })
@@ -328,10 +436,11 @@ Deno.serve(async (req) => {
           llmCalls: turn.rounds,
           tools: turn.toolCalls.map((t) => (t.isError ? `${t.name}!` : t.name)),
           risky,
+          guardrails: [...plan.labels, ...(check?.labels ?? [])],
           stopReason: turn.final.rawStopReason,
         });
       }
-      send({ type: "done", quota });
+      send({ type: "done", quota, message_id: messageId });
 
       // Ringkasan riwayat sesekali, setelah jawaban selesai dikirim.
       if (admin && shouldSummarize(pending)) {

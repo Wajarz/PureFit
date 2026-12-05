@@ -252,6 +252,13 @@ class ChatNotifier extends StateNotifier<ChatState> {
         onQuota: (quota) {
           if (mounted) state = state.copyWith(quota: quota);
         },
+        // Guardrail server mengganti jawaban yang melanggar batas aman.
+        onReplace: (text) {
+          if (mounted) _updateById(reply.id, (m) => m.copyWith(content: text));
+        },
+        onMessageId: (id) {
+          if (mounted) _updateById(reply.id, (m) => m.copyWith(serverId: id));
+        },
       );
       await for (final delta in replies) {
         if (!mounted) return;
@@ -301,7 +308,10 @@ class ChatNotifier extends StateNotifier<ChatState> {
     final repository = _repository;
     if (repository == null) return;
     // Simpan di latar belakang; kegagalan tidak mengganggu jawaban di layar.
-    repository.saveLocalExchange(userMessage, answer.historyText).catchError((_) {});
+    final replyId = state.messages.last.id;
+    repository.saveLocalExchange(userMessage, answer.historyText).then((id) {
+      if (mounted && id != null) _updateById(replyId, (m) => m.copyWith(serverId: id));
+    }).catchError((_) {});
     final card = answer.card;
     if (card is MealPlanCard) {
       repository.saveMealPlan(card.plan, card.targetCalories).catchError((_) {});
@@ -327,6 +337,49 @@ class ChatNotifier extends StateNotifier<ChatState> {
           offlineReason: reason,
         ));
     state = state.copyWith(isSending: false);
+  }
+
+  void _updateById(String id, ChatMessage Function(ChatMessage message) update) {
+    state = state.copyWith(
+      messages: [for (final m in state.messages) m.id == id ? update(m) : m],
+    );
+  }
+
+  /// Jempol untuk satu jawaban: [rating] 1 atau -1; memilih jempol yang sama
+  /// lagi membatalkannya. Mengembalikan false jika gagal tersimpan.
+  Future<bool> rate(
+    ChatMessage message,
+    int rating, {
+    List<FeedbackReason> reasons = const [],
+    String? comment,
+  }) async {
+    final repository = _repository;
+    final serverId = message.serverId;
+    if (repository == null || serverId == null || !message.canRate) return false;
+    final previous = state.messages.firstWhere((m) => m.id == message.id, orElse: () => message).rating;
+    final undo = previous == rating && reasons.isEmpty && comment == null;
+    _updateById(message.id, (m) => undo ? m.copyWith(clearRating: true) : m.copyWith(rating: rating));
+    try {
+      if (undo) {
+        await repository.removeFeedback(serverId);
+      } else {
+        await repository.sendFeedback(CoachFeedback(
+          messageId: serverId,
+          rating: rating,
+          reasons: reasons,
+          comment: comment,
+        ));
+      }
+      return true;
+    } catch (_) {
+      if (mounted) {
+        _updateById(
+          message.id,
+          (m) => previous == null ? m.copyWith(clearRating: true) : m.copyWith(rating: previous),
+        );
+      }
+      return false;
+    }
   }
 
   void _updateReply(ChatMessage Function(ChatMessage message) update) {

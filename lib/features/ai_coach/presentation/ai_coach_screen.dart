@@ -315,9 +315,7 @@ class _ChatBubble extends StatelessWidget {
       content = FormattedMessage(text: message.content, style: style);
     }
 
-    return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
+    final bubble = Container(
         constraints: BoxConstraints(maxWidth: maxWidth),
         margin: const EdgeInsets.symmetric(vertical: 5),
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
@@ -353,6 +351,165 @@ class _ChatBubble extends StatelessWidget {
                 ],
               ),
             ],
+          ],
+        ),
+      );
+
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: message.canRate
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [bubble, _FeedbackRow(message: message)],
+            )
+          : bubble,
+    );
+  }
+}
+
+/// Jempol naik/turun di bawah jawaban Coach (Tahap 6).
+class _FeedbackRow extends ConsumerWidget {
+  final ChatMessage message;
+
+  const _FeedbackRow({required this.message});
+
+  Future<void> _rate(BuildContext context, WidgetRef ref, int rating) async {
+    final notifier = ref.read(chatProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    var reasons = const <FeedbackReason>[];
+    String? comment;
+    // Jempol turun baru: tanyakan alasannya dulu. Menekan lagi = batal.
+    if (rating < 0 && message.rating != -1) {
+      final result = await showModalBottomSheet<_FeedbackInput>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => const _FeedbackSheet(),
+      );
+      if (result == null) return;
+      reasons = result.reasons;
+      comment = result.comment;
+    }
+    final undo = message.rating == rating;
+    final ok = await notifier.rate(message, rating, reasons: reasons, comment: comment);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(!ok
+            ? 'Masukan belum tersimpan. Cek koneksi internetmu.'
+            : undo
+                ? 'Penilaian dibatalkan.'
+                : 'Terima kasih atas masukannya!'),
+        duration: const Duration(seconds: 2),
+      ));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    final rating = message.rating;
+    Widget thumb(int value, IconData outlined, IconData filled, String tooltip) {
+      final selected = rating == value;
+      return IconButton(
+        tooltip: tooltip,
+        visualDensity: VisualDensity.compact,
+        iconSize: 17,
+        isSelected: selected,
+        onPressed: () => _rate(context, ref, value),
+        icon: Icon(outlined, color: scheme.onSurfaceVariant),
+        selectedIcon: Icon(filled, color: scheme.primary),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(left: 2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          thumb(1, Icons.thumb_up_outlined, Icons.thumb_up_rounded, 'Jawaban membantu'),
+          thumb(-1, Icons.thumb_down_outlined, Icons.thumb_down_rounded, 'Jawaban kurang tepat'),
+        ],
+      ),
+    );
+  }
+}
+
+class _FeedbackInput {
+  final List<FeedbackReason> reasons;
+  final String? comment;
+
+  const _FeedbackInput(this.reasons, this.comment);
+}
+
+class _FeedbackSheet extends StatefulWidget {
+  const _FeedbackSheet();
+
+  @override
+  State<_FeedbackSheet> createState() => _FeedbackSheetState();
+}
+
+class _FeedbackSheetState extends State<_FeedbackSheet> {
+  final _selected = <FeedbackReason>{};
+  final _comment = TextEditingController();
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Apa yang kurang dari jawaban ini?', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final reason in FeedbackReason.values)
+                  FilterChip(
+                    label: Text(reason.label),
+                    selected: _selected.contains(reason),
+                    onSelected: (on) => setState(() => on ? _selected.add(reason) : _selected.remove(reason)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _comment,
+              maxLength: CoachFeedback.maxCommentLength,
+              maxLines: 3,
+              minLines: 1,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Komentar (opsional)',
+                hintText: 'Misalnya: kalori nasi uduknya terlalu kecil',
+              ),
+            ),
+            Text(
+              'Pertanyaan dan jawaban ini akan ditinjau tim PureFit untuk memperbaiki Coach. '
+              'Jangan tulis data pribadi di komentar.',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 14),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(
+                _FeedbackInput(
+                  [for (final r in FeedbackReason.values) if (_selected.contains(r)) r],
+                  CoachFeedback.cleanComment(_comment.text),
+                ),
+              ),
+              child: const Text('Kirim masukan'),
+            ),
           ],
         ),
       ),

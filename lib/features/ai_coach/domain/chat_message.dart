@@ -22,6 +22,13 @@ class ChatMessage {
   /// Kartu interaktif (menu, gizi, meal plan) untuk jawaban router.
   final CoachCard? card;
 
+  /// Id baris chat_messages di server (untuk tombol jempol); null jika
+  /// jawaban belum/tidak tersimpan (Mode Demo, offline, masih mengalir).
+  final String? serverId;
+
+  /// Jempol dari pengguna: 1 naik, -1 turun, null belum dinilai.
+  final int? rating;
+
   const ChatMessage({
     required this.id,
     required this.role,
@@ -32,9 +39,14 @@ class ChatMessage {
     this.offlineReason,
     this.isRouted = false,
     this.card,
+    this.serverId,
+    this.rating,
   });
 
   bool get isUser => role == 'user';
+
+  /// Jawaban Coach yang sudah selesai dan tersimpan di server bisa dinilai.
+  bool get canRate => !isUser && status == ChatStatus.done && serverId != null && !isOffline;
   bool get isStreaming => status == ChatStatus.streaming;
   bool get isError => status == ChatStatus.error;
 
@@ -45,6 +57,9 @@ class ChatMessage {
     String? offlineReason,
     bool? isRouted,
     CoachCard? card,
+    String? serverId,
+    int? rating,
+    bool clearRating = false,
   }) {
     return ChatMessage(
       id: id,
@@ -56,8 +71,58 @@ class ChatMessage {
       offlineReason: offlineReason ?? this.offlineReason,
       isRouted: isRouted ?? this.isRouted,
       card: card ?? this.card,
+      serverId: serverId ?? this.serverId,
+      rating: clearRating ? null : (rating ?? this.rating),
     );
   }
+}
+
+/// Alasan jempol turun (nilai disimpan di coach_feedback.reasons).
+enum FeedbackReason {
+  angkaSalah('angka_salah', 'Angka salah'),
+  tidakSesuaiProfil('tidak_sesuai_profil', 'Tidak sesuai profilku'),
+  kurangAman('kurang_aman', 'Kurang aman'),
+  kurangMembantu('kurang_membantu', 'Kurang membantu'),
+  lainnya('lainnya', 'Lainnya');
+
+  const FeedbackReason(this.key, this.label);
+  final String key;
+  final String label;
+}
+
+/// Jempol naik/turun untuk satu jawaban Coach.
+class CoachFeedback {
+  static const maxCommentLength = 300;
+
+  final String messageId;
+  final int rating; // 1 atau -1
+  final List<FeedbackReason> reasons;
+  final String? comment;
+
+  const CoachFeedback({
+    required this.messageId,
+    required this.rating,
+    this.reasons = const [],
+    this.comment,
+  });
+
+  /// Komentar dirapikan: tanpa karakter kontrol, spasi berlebih, dan paling
+  /// banyak [maxCommentLength] huruf. Null jika kosong.
+  static String? cleanComment(String? raw) {
+    if (raw == null) return null;
+    var text = raw.replaceAll(RegExp(r'[\u0000-\u001F\u007F]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (text.length > maxCommentLength) text = text.substring(0, maxCommentLength).trim();
+    return text.isEmpty ? null : text;
+  }
+
+  Map<String, Object?> toRow(String userId) => {
+        'user_id': userId,
+        'message_id': messageId,
+        'rating': rating,
+        'reasons': rating < 0 ? [for (final r in reasons) r.key] : <String>[],
+        'comment': rating < 0 ? cleanComment(comment) : null,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      };
 }
 
 /// Satu sesi olahraga untuk ringkasan 7 hari di konteks Coach.
