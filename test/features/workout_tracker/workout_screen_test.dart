@@ -65,4 +65,86 @@ void main() {
       expect(container.read(workoutProvider).history, isEmpty);
     },
   );
+
+  Future<ProviderContainer> pumpScreen(WidgetTester tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        authRepositoryProvider.overrideWithValue(
+          FakeAuthRepository(user: testUser),
+        ),
+        profileRepositoryProvider.overrideWithValue(
+          InMemoryProfileRepository({
+            testUser.id: const ProfileRecord(
+              profile: testProfile,
+              onboardingCompleted: true,
+            ),
+          }),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: WorkoutScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  testWidgets('Form manual punya Yoga dan Renang; Yoga 30 menit = MET 2.5', (
+    tester,
+  ) async {
+    final container = await pumpScreen(tester);
+    container.read(userProfileProvider); // muat profil dulu: berat dipakai saat simpan
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tambah Aktivitas Manual'));
+    await tester.pumpAndSettle();
+    expect(find.text('Renang'), findsOneWidget);
+    await tester.tap(find.text('Yoga'));
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Durasi (menit)'),
+      '30',
+    );
+    await tester.tap(find.text('Simpan Aktivitas'));
+    await tester.pumpAndSettle();
+    final saved = container.read(workoutProvider).history.single;
+    final weight = container.read(userProfileProvider).currentWeightKg;
+    expect(saved.type, 'yoga');
+    expect(saved.calories, closeTo(2.5 * weight * 0.0175 * 30, 0.001));
+  });
+
+  testWidgets('Detail sesi GPS tanpa rute menampilkan split dan pace', (
+    tester,
+  ) async {
+    final container = await pumpScreen(tester);
+    await container
+        .read(workoutProvider.notifier)
+        .saveSession(
+          WorkoutSession(
+            id: '',
+            type: 'running',
+            durationMinutes: 10,
+            distanceKm: 2,
+            calories: 100,
+            date: DateTime.now(),
+            source: 'gps',
+            splitSeconds: const [333, 320],
+          ),
+        );
+    await tester.pumpAndSettle();
+    final tile = find.textContaining('menit · 2.00 km');
+    await tester.dragUntilVisible(
+      tile,
+      find.byType(ListView).first,
+      const Offset(0, -200),
+    );
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.text('Km 1'), findsOneWidget);
+    expect(find.text('Km 2'), findsOneWidget);
+    expect(find.text("5'33\""), findsOneWidget);
+    expect(find.text("5'00\"/km"), findsOneWidget);
+  });
 }

@@ -33,7 +33,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - **QA offline meal:** saved locally with a cloud icon and synced after the network came back.
 
 ## Done since the last list
-- [x] 15 (part 1). GPS recording for Lari/Jalan/Sepeda: distance, elevation, splits, route saved (DECISIONS #40). Map, session detail, stats, PRs and yoga/renang come next.
+- [x] 15. GPS workout tracking: recording for Lari/Jalan/Sepeda, route map, session detail with splits, weekly/monthly stats, GPS records, Yoga and Renang in the manual form (DECISIONS #40, #41). Health Connect waits for you.
 - [x] **Reminders (task 14, spec G):** Profil, Pengingat: meals, water, workout, weekly weigh-in; local notifications, off by default. DECISIONS #39.
 - [x] **Favorites (task 13, spec B):** star in the portion sheet, "Favorit" chips in Tambah Makanan; stored on the device per account. DECISIONS #38.
 - [x] **Edit food entries, undo after delete, edit/delete custom foods (task 12, F19).** DECISIONS #37.

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/features/workout_tracker/domain/gps_track.dart';
+import 'package:purefit/features/workout_tracker/domain/workout_stats.dart';
+import 'package:purefit/features/workout_tracker/presentation/workout_detail_sheet.dart';
 import 'package:purefit/features/workout_tracker/presentation/workout_provider.dart';
 
 class WorkoutScreen extends ConsumerWidget {
@@ -21,6 +24,7 @@ class WorkoutScreen extends ConsumerWidget {
             context,
             _LiveWorkoutCard(
               state: state,
+              points: ref.read(workoutProvider.notifier).livePoints,
               onToggle: () async {
                 final notifier = ref.read(workoutProvider.notifier);
                 if (state.isTracking) {
@@ -77,6 +81,8 @@ class WorkoutScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
+          _StatsCard(history: state.history),
+          const SizedBox(height: 16),
           _HistoryCard(
             history: state.history,
             onDelete: (session) => _confirmDelete(context, ref, session),
@@ -116,7 +122,7 @@ class WorkoutScreen extends ConsumerWidget {
           children: [
             Text(
               error ??
-                  '${_typeLabel(draft.type)} · ${draft.durationMinutes.round()} menit · ${draft.distanceKm.toStringAsFixed(2)} km · ${draft.calories.round()} kcal',
+                  '${typeLabel(draft.type)} · ${draft.durationMinutes.round()} menit · ${draft.distanceKm.toStringAsFixed(2)} km · ${draft.calories.round()} kcal',
             ),
             if (error == null) ...[
               const SizedBox(height: 8),
@@ -166,7 +172,7 @@ class WorkoutScreen extends ConsumerWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Hapus aktivitas?'),
         content: Text(
-          '${_typeLabel(session.type)} · ${session.durationMinutes.round()} menit akan dihapus.',
+          '${typeLabel(session.type)} · ${session.durationMinutes.round()} menit akan dihapus.',
         ),
         actions: [
           TextButton(
@@ -222,9 +228,14 @@ class WorkoutScreen extends ConsumerWidget {
 
 class _LiveWorkoutCard extends StatelessWidget {
   final WorkoutState state;
+  final List<TrackPoint> points;
   final VoidCallback onToggle;
 
-  const _LiveWorkoutCard({required this.state, required this.onToggle});
+  const _LiveWorkoutCard({
+    required this.state,
+    required this.points,
+    required this.onToggle,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -243,7 +254,7 @@ class _LiveWorkoutCard extends StatelessWidget {
               children: [
                 CircleAvatar(
                   backgroundColor: scheme.surface,
-                  child: Icon(_typeIcon(state.activityType), color: onSurface),
+                  child: Icon(typeIcon(state.activityType), color: onSurface),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -258,7 +269,7 @@ class _LiveWorkoutCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        _typeLabel(state.activityType),
+                        typeLabel(state.activityType),
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w500,
@@ -305,7 +316,7 @@ class _LiveWorkoutCard extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Text(
-              _formatDuration(state.duration),
+              formatDuration(state.duration),
               style: AppTheme.display.copyWith(
                 fontSize: 40,
                 height: 1,
@@ -351,6 +362,10 @@ class _LiveWorkoutCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (state.isTracking && points.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              LiveRouteMap(points: points),
+            ],
             const SizedBox(height: 18),
             SizedBox(
               width: double.infinity,
@@ -431,8 +446,8 @@ class _ActivityPicker extends StatelessWidget {
               runSpacing: 8,
               children: _types.map((type) {
                 return ChoiceChip(
-                  avatar: Icon(_typeIcon(type), size: 16),
-                  label: Text(_typeLabel(type)),
+                  avatar: Icon(typeIcon(type), size: 16),
+                  label: Text(typeLabel(type)),
                   selected: state.activityType == type,
                   showCheckmark: false,
                   onSelected: state.isTracking ? null : (_) => onSelect(type),
@@ -446,6 +461,83 @@ class _ActivityPicker extends StatelessWidget {
                 style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatsCard extends StatelessWidget {
+  final List<WorkoutSession> history;
+  const _StatsCard({required this.history});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final now = DateTime.now();
+    final week = weekStart(now);
+    final month = monthStart(now);
+    final rec = records(history);
+    final recLines = <String>[
+      for (final t in const ['running', 'walking', 'cycling'])
+        if (rec.longestKm[t] != null)
+          '${typeLabel(t)} terjauh: ${rec.longestKm[t]!.toStringAsFixed(2)} km',
+      for (final t in const ['running', 'walking'])
+        if (rec.bestPace[t] != null)
+          '${typeLabel(t)} tercepat: ${paceText(t, 1, rec.bestPace[t]!)}',
+      if (rec.fastestKmSeconds != null)
+        'Km tercepat (lari): ${formatSplit(rec.fastestKmSeconds!)}',
+    ];
+    final small = TextStyle(fontSize: 12, color: scheme.onSurfaceVariant);
+
+    Widget row(String label, WorkoutTotals t) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          SizedBox(width: 90, child: Text(label, style: small)),
+          Expanded(
+            child: Text(
+              '${t.sessions} sesi · ${t.km.toStringAsFixed(1)} km · ${t.minutes.round()} menit · ${t.kcal.round()} kkal',
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Statistik',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+            ),
+            row(
+              'Minggu ini',
+              totals(history, week, DateTime(week.year, week.month, week.day + 7)),
+            ),
+            row(
+              'Bulan ini',
+              totals(history, month, DateTime(month.year, month.month + 1)),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Rekor (GPS)',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 4),
+            if (rec.isEmpty)
+              Text(
+                'Rekor muncul setelah sesi lari, jalan atau sepeda dengan GPS.',
+                style: small,
+              )
+            else
+              for (final line in recLines)
+                Text(line, style: const TextStyle(fontSize: 12)),
           ],
         ),
       ),
@@ -485,21 +577,22 @@ class _HistoryCard extends StatelessWidget {
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   dense: true,
+                  onTap: () => showWorkoutDetail(context, session),
                   leading: CircleAvatar(
                     radius: 17,
                     backgroundColor: scheme.primaryContainer,
                     child: Icon(
-                      _typeIcon(session.type),
+                      typeIcon(session.type),
                       size: 17,
                       color: scheme.primary,
                     ),
                   ),
                   title: Text(
-                    _typeLabel(session.type),
+                    typeLabel(session.type),
                     style: const TextStyle(fontWeight: FontWeight.w500),
                   ),
                   subtitle: Text(
-                    '${_formatDate(session.date)} · ${session.durationMinutes.round()} menit · ${session.distanceKm.toStringAsFixed(2)} km',
+                    '${formatDate(session.date)} · ${session.durationMinutes.round()} menit · ${session.distanceKm.toStringAsFixed(2)} km',
                     style: const TextStyle(fontSize: 11),
                   ),
                   trailing: Row(
@@ -545,7 +638,7 @@ class _ManualWorkoutSheet extends StatefulWidget {
 }
 
 class _ManualWorkoutSheetState extends State<_ManualWorkoutSheet> {
-  static const _types = ['running', 'walking', 'cycling', 'gym'];
+  static const _types = ['running', 'walking', 'cycling', 'gym', 'yoga', 'swimming'];
 
   late String _type;
   late final TextEditingController _minutesController;
@@ -622,8 +715,8 @@ class _ManualWorkoutSheetState extends State<_ManualWorkoutSheet> {
               spacing: 8,
               children: _types.map((type) {
                 return ChoiceChip(
-                  avatar: Icon(_typeIcon(type), size: 16),
-                  label: Text(_typeLabel(type)),
+                  avatar: Icon(typeIcon(type), size: 16),
+                  label: Text(typeLabel(type)),
                   selected: _type == type,
                   onSelected: (_) => setState(() => _type = type),
                 );
@@ -693,75 +786,9 @@ class _ManualWorkoutSheetState extends State<_ManualWorkoutSheet> {
   }
 }
 
-String _typeLabel(String type) {
-  switch (type) {
-    case 'running':
-      return 'Lari';
-    case 'walking':
-      return 'Jalan';
-    case 'cycling':
-      return 'Sepeda';
-    case 'gym':
-    default:
-      return 'Gym';
-  }
-}
-
-IconData _typeIcon(String type) {
-  switch (type) {
-    case 'running':
-      return Icons.directions_run;
-    case 'walking':
-      return Icons.directions_walk;
-    case 'cycling':
-      return Icons.directions_bike;
-    case 'gym':
-    default:
-      return Icons.fitness_center;
-  }
-}
-
-String _formatDuration(double minutes) {
-  final totalSeconds = (minutes * 60).round();
-  final hours = totalSeconds ~/ 3600;
-  final mins = (totalSeconds % 3600) ~/ 60;
-  final secs = totalSeconds % 60;
-  final mm = mins.toString().padLeft(2, '0');
-  final ss = secs.toString().padLeft(2, '0');
-  if (hours > 0) {
-    return '${hours.toString().padLeft(2, '0')}:$mm:$ss';
-  }
-  return '$mm:$ss';
-}
-
 String _paceLabel(WorkoutState state) {
   if (state.duration <= 0 || state.distance <= 0) {
     return state.activityType == 'cycling' ? '0.0 km/j' : '--:--';
   }
-  if (state.activityType == 'cycling') {
-    final speed = state.distance / (state.duration / 60);
-    return '${speed.toStringAsFixed(1)} km/j';
-  }
-  final pace = state.duration / state.distance;
-  final mins = pace.floor();
-  final secs = ((pace - mins) * 60).round();
-  return "$mins'${secs.toString().padLeft(2, '0')}\"/km";
-}
-
-String _formatDate(DateTime date) {
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-  return '${date.day} ${months[date.month - 1]} ${date.year}';
+  return paceText(state.activityType, state.distance, state.duration);
 }

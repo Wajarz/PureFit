@@ -151,6 +151,9 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
 
   static const _gpsTypes = {'running', 'walking', 'cycling'};
 
+  /// Titik GPS sesi berjalan; kosong bila tidak merekam GPS.
+  List<TrackPoint> get livePoints => _track?.points ?? const [];
+
   Future<void> load() async {
     final repository = _repository;
     if (repository == null) return;
@@ -342,6 +345,8 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
       'walking': 4.5,
       'cycling': 16.0,
       'gym': 0.0,
+      'yoga': 0.0,
+      'swimming': 0.0,
     };
     final speed = speeds[type] ?? 4.5;
     return speed * minutes / 60;
@@ -353,6 +358,8 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
       'walking': 3.5,
       'cycling': 6.0,
       'gym': 5.0,
+      'yoga': 2.5,
+      'swimming': 6.0,
     };
     final met = metValues[type] ?? 3.5;
     // kcal = MET * berat_kg * 0.0175 * menit
