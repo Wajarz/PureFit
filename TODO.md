@@ -9,7 +9,6 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - (tasks 1-2 done, see below)
 
 ### Wrong numbers
-- [ ] 9. **Decimal comma dropped in manual macros (F04).** "1,5" becomes 15. Accept "1,5" and "1.5" the same way the weight sheet does.
 - [ ] 10. **Target date the user can't reach (F19).** The profile says 70 kg in 32 weeks, but the capped deficit gives about 46 weeks. Say so on the weight and profile screens.
 
 ### Missing features (spec, AGENTS.md)
@@ -24,7 +23,6 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - [ ] 17. **AI chat doesn't scroll to the newest reply (F15).** The reply is hidden behind the quick-prompt chips.
 - [ ] 18. **Small UI fixes:**
   - The floating button covers the last row's "+" and delete (F01).
-  - Manual-entry labels are cut off, and an old error message stays after the fix (F03).
   - Tentang dialog buttons are in English: "View licenses", "Close" (F17).
   - The wording "Tidak apa-apa sekali" (F20).
   - The search list jumps when "Terakhir dicatat" loads (F20).
@@ -41,6 +39,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - **QA offline meal:** saved locally with a cloud icon and synced after the network came back.
 
 ## Done since the last list
+- [x] **Manual macros accept "1,5" and "1.5"; short labels; old error clears on edit (task 9, F04; F03 from task 18).** DECISIONS #34.
 - [x] **Open Food Facts products with missing or mismatched nutrients are hidden (task 8, F05).** DECISIONS #33.
 - [x] **Weight chart and big jumps (task 7, F07/F19):** one chart point per day; "Yakin X kg?" before saving a big jump from the weight sheet or the profile. DECISIONS #32.
 - [x] **Deleting a weigh-in updates the profile weight (task 6, F11):** the profile weight (and so BMR, TDEE and the kcal target) moves to the newest weigh-in left. DECISIONS #31.

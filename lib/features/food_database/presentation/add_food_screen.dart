@@ -129,9 +129,9 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     ref.read(trackingProvider.notifier).addFoodLog(
           name: input.name,
           calories: input.calories,
-          protein: input.protein,
-          carbs: input.carbs,
-          fat: input.fat,
+          protein: input.protein.round(),
+          carbs: input.carbs.round(),
+          fat: input.fat.round(),
           mealType: input.mealType,
           amount: input.grams,
           unit: input.grams != null ? 'g' : null,

@@ -8,9 +8,9 @@ import 'package:purefit/features/food_database/presentation/widgets/meal_type_se
 class ManualFoodInput {
   final String name;
   final int calories;
-  final int protein;
-  final int carbs;
-  final int fat;
+  final double protein;
+  final double carbs;
+  final double fat;
   final String mealType;
 
   /// Berat porsi (gram). Wajib jika [saveToDatabase] true.
@@ -31,7 +31,7 @@ class ManualFoodInput {
   /// Konversi ke makanan custom (nilai per 100 g).
   FoodItem toCustomFood() {
     final portion = grams ?? 100;
-    double per100(int value) =>
+    double per100(num value) =>
         double.parse((value * 100 / portion).toStringAsFixed(1));
     return FoodItem(
       id: '',
@@ -96,10 +96,25 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
   int _int(TextEditingController controller) =>
       int.tryParse(controller.text.trim()) ?? 0;
 
+  /// Kosong = 0; bukan angka = null. Koma dan titik sama-sama boleh.
+  double? _macro(TextEditingController controller) {
+    final text = controller.text.trim();
+    if (text.isEmpty) return 0;
+    return double.tryParse(text.replaceAll(',', '.'));
+  }
+
+  void _clearError() {
+    if (_error != null) setState(() => _error = null);
+  }
+
   void _submit() {
     final name = _nameController.text.trim();
     final calories = _int(_caloriesController);
     final grams = double.tryParse(_gramsController.text.trim().replaceAll(',', '.'));
+    final protein = _macro(_proteinController);
+    final carbs = _macro(_carbsController);
+    final fat = _macro(_fatController);
+    bool badMacro(double? v) => v == null || v.isNaN || v < 0 || v > 1000;
 
     String? error;
     if (name.isEmpty) {
@@ -108,6 +123,8 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
       error = 'Nama makanan maksimal 100 karakter.';
     } else if (calories <= 0 || calories > 5000) {
       error = 'Kalori harus antara 1 dan 5000 kkal.';
+    } else if (badMacro(protein) || badMacro(carbs) || badMacro(fat)) {
+      error = 'Protein, karbo dan lemak harus angka 0-1000 g (boleh pakai koma, misal 1,5).';
     } else if (_save && (grams == null || grams <= 0 || grams > 3000)) {
       error = 'Isi berat porsi (gram) untuk menyimpan ke database.';
     } else if (_save && grams != null && calories * 100 / grams > 1000) {
@@ -121,9 +138,9 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
     Navigator.of(context).pop(ManualFoodInput(
       name: name,
       calories: calories,
-      protein: _int(_proteinController),
-      carbs: _int(_carbsController),
-      fat: _int(_fatController),
+      protein: protein!,
+      carbs: carbs!,
+      fat: fat!,
       mealType: _mealType,
       grams: grams,
       saveToDatabase: _save,
@@ -134,6 +151,7 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final digits = [FilteringTextInputFormatter.digitsOnly];
+    const decimal = TextInputType.numberWithOptions(decimal: true);
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
@@ -153,6 +171,7 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
             const SizedBox(height: 14),
             TextField(
               controller: _nameController,
+              onChanged: (_) => _clearError(),
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
                 labelText: 'Nama makanan',
@@ -166,6 +185,7 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
                   child: TextField(
                     controller: _caloriesController,
                     keyboardType: TextInputType.number,
+                    onChanged: (_) => _clearError(),
                     inputFormatters: digits,
                     decoration: const InputDecoration(labelText: 'Kalori (kkal)'),
                   ),
@@ -174,6 +194,7 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
                 Expanded(
                   child: TextField(
                     controller: _gramsController,
+                    onChanged: (_) => _clearError(),
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(labelText: 'Berat porsi (g)', hintText: 'Opsional'),
                   ),
@@ -186,27 +207,27 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
                 Expanded(
                   child: TextField(
                     controller: _proteinController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: digits,
-                    decoration: const InputDecoration(labelText: 'Protein (g)'),
+                    keyboardType: decimal,
+                    onChanged: (_) => _clearError(),
+                    decoration: const InputDecoration(labelText: 'Protein', suffixText: 'g'),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
                     controller: _carbsController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: digits,
-                    decoration: const InputDecoration(labelText: 'Karbo (g)'),
+                    keyboardType: decimal,
+                    onChanged: (_) => _clearError(),
+                    decoration: const InputDecoration(labelText: 'Karbo', suffixText: 'g'),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
                     controller: _fatController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: digits,
-                    decoration: const InputDecoration(labelText: 'Lemak (g)'),
+                    keyboardType: decimal,
+                    onChanged: (_) => _clearError(),
+                    decoration: const InputDecoration(labelText: 'Lemak', suffixText: 'g'),
                   ),
                 ),
               ],
@@ -214,7 +235,10 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
             const SizedBox(height: 6),
             CheckboxListTile(
               value: _save,
-              onChanged: (value) => setState(() => _save = value ?? false),
+              onChanged: (value) => setState(() {
+                _save = value ?? false;
+                _error = null;
+              }),
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
               title: const Text('Simpan ke "Makananku"'),
