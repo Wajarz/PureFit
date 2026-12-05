@@ -4,6 +4,7 @@ import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/profile/data/profile_repository.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
+import 'package:purefit/features/workout_tracker/data/location_source.dart';
 import 'package:purefit/features/workout_tracker/presentation/workout_provider.dart';
 
 import '../../helpers/fakes.dart';
@@ -20,6 +21,7 @@ WorkoutSession _s(double kcal, DateTime date) => WorkoutSession(
 ProviderContainer _container() {
   final container = ProviderContainer(
     overrides: [
+      locationSourceProvider.overrideWithValue(FakeLocationSource()),
       authRepositoryProvider.overrideWithValue(
         FakeAuthRepository(user: testUser),
       ),
@@ -77,7 +79,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     final notifier = container.read(workoutProvider.notifier);
 
-    notifier.startTracking('running');
+    await notifier.startTracking('running');
     expect(container.read(trackingProvider).burnedCalories, 0);
 
     final draft = notifier.stopTracking(); // membatalkan timer periodik

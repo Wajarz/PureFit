@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/features/workout_tracker/presentation/workout_provider.dart';
 
@@ -20,12 +21,28 @@ class WorkoutScreen extends ConsumerWidget {
             context,
             _LiveWorkoutCard(
               state: state,
-              onToggle: () {
+              onToggle: () async {
                 final notifier = ref.read(workoutProvider.notifier);
                 if (state.isTracking) {
                   _stopAndAsk(context, notifier);
                 } else {
-                  notifier.startTracking(state.activityType);
+                  final message = await notifier.startTracking(
+                    state.activityType,
+                  );
+                  if (message != null && context.mounted) {
+                    final settings = message.startsWith('Izin lokasi ditolak');
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(message),
+                        action: settings
+                            ? SnackBarAction(
+                                label: 'Pengaturan',
+                                onPressed: Geolocator.openAppSettings,
+                              )
+                            : null,
+                      ),
+                    );
+                  }
                 }
               },
             ),
@@ -66,7 +83,7 @@ class WorkoutScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            'Mode demo: jarak dan kalori diestimasi dari durasi serta jenis aktivitas. Integrasi GPS perangkat dapat ditambahkan pada fase berikutnya.',
+            'Lari, jalan dan sepeda direkam dengan GPS. Jenis lain dihitung dari durasi.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 11,
@@ -103,8 +120,10 @@ class WorkoutScreen extends ConsumerWidget {
             ),
             if (error == null) ...[
               const SizedBox(height: 8),
-              const Text(
-                'Mode demo: jarak dan kalori diperkirakan dari durasi.',
+              Text(
+                draft.source == 'gps'
+                    ? 'Jarak dari GPS. Kalori diperkirakan dari durasi dan berat badanmu.'
+                    : 'Mode demo: jarak dan kalori diperkirakan dari durasi.',
                 style: TextStyle(fontSize: 11),
               ),
             ],

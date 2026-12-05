@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/supabase/supabase_provider.dart';
 import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
+import 'package:purefit/features/workout_tracker/data/location_source.dart';
 import 'package:purefit/features/workout_tracker/data/workout_repository.dart';
+import 'package:purefit/features/workout_tracker/domain/gps_track.dart';
 
 class WorkoutSession {
   final String id;
@@ -15,6 +17,10 @@ class WorkoutSession {
   final double calories;
   final DateTime date;
   final String source;
+  // Data GPS (null untuk sesi manual/demo); dipakai layar detail nanti.
+  final List<List<double>>? route;
+  final double? elevationGainM;
+  final List<int>? splitSeconds;
 
   const WorkoutSession({
     required this.id,
@@ -24,6 +30,9 @@ class WorkoutSession {
     required this.calories,
     required this.date,
     this.source = 'manual',
+    this.route,
+    this.elevationGainM,
+    this.splitSeconds,
   });
 }
 
@@ -33,6 +42,7 @@ class WorkoutState {
   final double duration;
   final double distance;
   final double caloriesBurned;
+  final double elevationGainM;
   final DateTime startTime;
   final List<WorkoutSession> history;
 
@@ -42,6 +52,7 @@ class WorkoutState {
     this.duration = 0,
     this.distance = 0,
     this.caloriesBurned = 0,
+    this.elevationGainM = 0,
     required this.startTime,
     this.history = const [],
   });
@@ -52,6 +63,7 @@ class WorkoutState {
     double? duration,
     double? distance,
     double? caloriesBurned,
+    double? elevationGainM,
     DateTime? startTime,
     List<WorkoutSession>? history,
   }) {
@@ -61,6 +73,7 @@ class WorkoutState {
       duration: duration ?? this.duration,
       distance: distance ?? this.distance,
       caloriesBurned: caloriesBurned ?? this.caloriesBurned,
+      elevationGainM: elevationGainM ?? this.elevationGainM,
       startTime: startTime ?? this.startTime,
       history: history ?? this.history,
     );
@@ -115,6 +128,7 @@ final workoutProvider = StateNotifierProvider<WorkoutNotifier, WorkoutState>((
   final notifier = WorkoutNotifier(
     repository: ref.watch(workoutRepositoryProvider),
     weightKg: () => ref.read(userProfileProvider).currentWeightKg,
+    locationSource: ref.watch(locationSourceProvider),
   );
   notifier.load();
   return notifier;
@@ -123,11 +137,19 @@ final workoutProvider = StateNotifierProvider<WorkoutNotifier, WorkoutState>((
 class WorkoutNotifier extends StateNotifier<WorkoutState> {
   final WorkoutRepository? _repository;
   final double Function()? _weightKg;
+  final LocationSource? _locationSource;
 
-  WorkoutNotifier({this._repository, this._weightKg})
-    : super(WorkoutState(startTime: DateTime.now()));
+  WorkoutNotifier({
+    this._repository,
+    this._weightKg,
+    this._locationSource,
+  }) : super(WorkoutState(startTime: DateTime.now()));
 
   Timer? _timer;
+  StreamSubscription<TrackPoint>? _sub;
+  GpsTrack? _track;
+
+  static const _gpsTypes = {'running', 'walking', 'cycling'};
 
   Future<void> load() async {
     final repository = _repository;
@@ -152,8 +174,19 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
     state = state.copyWith(activityType: type);
   }
 
-  void startTracking(String type) {
+  /// Mengembalikan pesan error (izin/GPS) bila gagal mulai, null bila berjalan.
+  Future<String?> startTracking(String type) async {
     _timer?.cancel();
+    await _sub?.cancel();
+    _sub = null;
+    _track = null;
+    final source = _locationSource;
+    final useGps = source != null && _gpsTypes.contains(type);
+    if (useGps) {
+      final message = await source.ensurePermission();
+      if (message != null) return message;
+      if (!mounted) return null;
+    }
     final now = DateTime.now();
     state = state.copyWith(
       activityType: type,
@@ -162,24 +195,44 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
       duration: 0,
       distance: 0,
       caloriesBurned: 0,
+      elevationGainM: 0,
     );
+
+    if (useGps) {
+      final track = _track = GpsTrack(type);
+      _sub = source.positions().listen((p) {
+        track.add(p);
+        state = state.copyWith(
+          distance: track.distanceMeters / 1000,
+          elevationGainM: track.elevationGainMeters,
+        );
+      }, onError: (Object e) => debugPrint('Error GPS: $e'));
+    }
 
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       final minutes = DateTime.now().difference(state.startTime).inSeconds / 60;
       state = state.copyWith(
         duration: minutes,
-        distance: _estimateDistance(minutes, state.activityType),
+        // Jarak GPS hanya berubah dari titik lokasi, bukan timer.
+        distance: useGps ? null : _estimateDistance(minutes, state.activityType),
         caloriesBurned: _calculateCalories(minutes, state.activityType),
       );
     });
+    return null;
   }
 
   /// Menghentikan timer dan mengembalikan draf; belum masuk riwayat sampai user menyimpan.
   WorkoutSession stopTracking() {
     _timer?.cancel();
     _timer = null;
+    _sub?.cancel();
+    _sub = null;
+    final track = _track;
+    _track = null;
     final minutes = DateTime.now().difference(state.startTime).inSeconds / 60;
-    final distance = _estimateDistance(minutes, state.activityType);
+    final distance = track != null
+        ? track.distanceMeters / 1000
+        : _estimateDistance(minutes, state.activityType);
     final calories = _calculateCalories(minutes, state.activityType);
     state = state.copyWith(
       isTracking: false,
@@ -194,7 +247,10 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
       distanceKm: distance,
       calories: calories,
       date: DateTime.now(),
-      source: 'demo',
+      source: track != null ? 'gps' : 'demo',
+      route: track?.simplifiedRoute(),
+      elevationGainM: track?.elevationGainMeters,
+      splitSeconds: track?.splitSeconds,
     );
   }
 
@@ -228,6 +284,9 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
       calories: session.calories,
       date: session.date,
       source: session.source,
+      route: session.route,
+      elevationGainM: session.elevationGainM,
+      splitSeconds: session.splitSeconds,
     );
     state = state.copyWith(history: [...state.history, local]);
 
@@ -267,6 +326,9 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
   void resetSummary() {
     _timer?.cancel();
     _timer = null;
+    _sub?.cancel();
+    _sub = null;
+    _track = null;
     state = WorkoutState(
       activityType: state.activityType,
       startTime: DateTime.now(),
@@ -300,6 +362,7 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
   @override
   void dispose() {
     _timer?.cancel();
+    _sub?.cancel();
     super.dispose();
   }
 }

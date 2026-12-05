@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:purefit/features/workout_tracker/data/location_source.dart';
 import 'package:purefit/features/workout_tracker/data/workout_repository.dart';
+import 'package:purefit/features/workout_tracker/domain/gps_track.dart';
 import 'package:purefit/features/workout_tracker/presentation/workout_provider.dart';
 
 class _FailingInsert extends InMemoryWorkoutRepository {
@@ -118,5 +120,57 @@ void main() {
     await saving;
     expect(n.state.history, isEmpty);
     expect(repo.sessions, isEmpty);
+  });
+
+  group('GPS', () {
+    final t0 = DateTime.utc(2026, 1, 1);
+    // Titik tiap ~30 m dan 10 detik ke utara.
+    TrackPoint pt(int i) => TrackPoint(
+      lat: i * 30 / 111194.9,
+      lng: 100,
+      accuracy: 5,
+      time: t0.add(Duration(seconds: i * 10)),
+    );
+    Future<void> pump() => Future<void>.delayed(Duration.zero);
+
+    test('izin ditolak: pesan dikembalikan dan tidak mulai', () async {
+      final src = FakeLocationSource(
+        permissionMessage: 'Izin lokasi diperlukan untuk merekam rute.',
+      );
+      final n = WorkoutNotifier(locationSource: src);
+      addTearDown(n.dispose);
+      expect(await n.startTracking('running'), src.permissionMessage);
+      expect(n.state.isTracking, isFalse);
+    });
+
+    test('titik GPS menambah jarak; draf gps; berhenti menjadi no-op', () async {
+      final src = FakeLocationSource();
+      final n = WorkoutNotifier(locationSource: src);
+      addTearDown(n.dispose);
+      expect(await n.startTracking('running'), isNull);
+      expect(n.state.isTracking, isTrue);
+      for (var i = 0; i <= 40; i++) {
+        src.controller.add(pt(i));
+      }
+      await pump();
+      expect(n.state.distance, closeTo(1.2, 0.01));
+
+      final draft = n.stopTracking();
+      expect(draft.source, 'gps');
+      expect(draft.distanceKm, closeTo(1.2, 0.01));
+      expect(draft.route, isNotEmpty);
+      expect(draft.splitSeconds, hasLength(1));
+
+      src.controller.add(pt(60));
+      await pump();
+      expect(n.state.distance, closeTo(1.2, 0.01));
+    });
+
+    test('jenis non-GPS tetap demo', () async {
+      final n = WorkoutNotifier(locationSource: FakeLocationSource());
+      addTearDown(n.dispose);
+      await n.startTracking('gym');
+      expect(n.stopTracking().source, 'demo');
+    });
   });
 }

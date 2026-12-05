@@ -39,6 +39,14 @@
 	<string>PureFit memakai kamera untuk memotret makanan; makanan dikenali dan kalorinya dihitung langsung di HP.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>PureFit membutuhkan akses galeri untuk memilih foto makanan yang ingin dipindai.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>PureFit memakai lokasi untuk merekam rute dan jarak olahraga.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>PureFit memakai lokasi untuk merekam rute dan jarak olahraga.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
