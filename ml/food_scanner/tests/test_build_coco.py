@@ -38,4 +38,21 @@ assert [x[0] for x in out].count("Siomay") == 1 and len(out) == 2
 # (d) tanpa siomay/batagor tidak berubah
 items = [PIRING, it("Nasi putih", [10, 10, 50, 50])]
 assert b.merge_whole_plate(items, [raw([1, 1, 5, 5])]) == items
+
+# Versi flip/rotasi 90 derajat sebuah foto cocok dengan dHash salinannya di train.
+import tempfile  # noqa: E402
+
+import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402
+
+rng = np.random.default_rng(0)
+img = Image.fromarray(rng.integers(0, 255, (40, 60, 3), dtype="uint8"))
+with tempfile.TemporaryDirectory() as d:
+    path = f"{d}/x.png"
+    img.save(path)
+    variants = b.dihedral_hashes(path)
+    assert b.dhash(img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)) in variants
+    assert b.dhash(img.transpose(Image.Transpose.ROTATE_90)) in variants
+    assert b.dhash(img) not in variants
+assert b.rf_base("x/y/IMG_2023_jpg.rf.abc.jpg") == "IMG_2023_jpg" and b.rf_base("x/plain.jpg") is None
 print("ok")

@@ -25,7 +25,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - **"Tidak apa-apa sekali" (F20):** the app says "Tidak apa-apa sesekali" ("now and then"), which is correct Indonesian.
 
 ## Done since the last list
-- [x] 20. More photos for the weakest foods: 7 zips ingested and autolabelled, dataset rebuilt as `data/coco-b` (Jeruk 67 -> 3,002 train boxes, Opor ayam +144, Gado-gado +115, Kerupuk +179, Udang +91, Gudeg +27; buncis has no source). DECISIONS #46.
+- [x] 20. More photos for the weakest foods: 6 zips ingested and autolabelled, dataset rebuilt as `data/coco-b` after a review found leaks and lost photos (Jeruk 67 -> 1,050 train boxes, Opor ayam +83, Gado-gado +119, Kerupuk +240, Udang +141, Gudeg +27; buncis has no source). DECISIONS #46.
 - [x] 18. Small UI fixes: centred add button, Indonesian built-in texts, no jump in Tambah Makanan, typo-tolerant search (DECISIONS #44).
 - [x] 17. AI chat scrolls to the newest reply after the chips come back (DECISIONS #43).
 - [x] 16. Scanner total card explains unchecked items (DECISIONS #42).

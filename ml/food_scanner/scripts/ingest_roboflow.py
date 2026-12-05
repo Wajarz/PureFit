@@ -32,7 +32,6 @@ def slug(zip_name: str) -> str:
     return f"{name}-v{version}" + (f"-{extra}" if extra and not extra.startswith("i") else "")
 
 
-SPLIT_RANK = {"train": 0, "valid": 1, "test": 2}
 
 
 def rf_parts(rel: PurePosixPath) -> tuple[str, str] | None:
@@ -40,33 +39,45 @@ def rf_parts(rel: PurePosixPath) -> tuple[str, str] | None:
     return tuple(rel.stem.rsplit(".rf.", 1)) if ".rf." in rel.stem else None
 
 
-def pick_copies(paths: list[PurePosixPath]) -> dict[str, str]:
-    """Satu salinan per foto asli (hash terpilih), utamakan train supaya flip foto test tidak masuk training.
+def pick_copies(paths: list[PurePosixPath], versions: int) -> set[tuple[str, str, str]]:
+    """(split, asli, hash) yang diekstrak dari ekspor "augmentasi" Roboflow.
 
-    Salinan augmentasi (flip) hanya menambah waktu autolabel dan bobot sumber itu; training sudah mem-flip sendiri.
+    Roboflow membuat `versions` salinan teraugmentasi (rotasi, noise, flip, ...) per foto train dan memberi
+    semuanya nama "<asli>.rf.<hash>". Nama asli tidak unik (mis. "Image_4_jpg" bisa 9 foto berbeda), jadi per
+    (split, nama) disimpan ceil(n / versions) salinan, bukan satu. Valid/test tidak diaugmentasi: semua disimpan.
+    Kebocoran antar-split diurus build_coco.py (dHash termasuk versi flip/rotasi 90 derajat).
     """
-    best: dict[str, tuple[int, str]] = {}
+    groups: dict[tuple[str, str], list[str]] = {}
     for rel in paths:
         parts = rf_parts(rel)
         if parts is None or rel.suffix.lower() == ".txt":
             continue
-        key = (SPLIT_RANK.get(rel.parts[0], 3), parts[1])
-        if parts[0] not in best or key < best[parts[0]]:
-            best[parts[0]] = key
-    return {base: h for base, (_, h) in best.items()}
+        groups.setdefault((rel.parts[0], parts[0]), []).append(parts[1])
+    keep = set()
+    for (split, base), hashes in groups.items():
+        n = len(hashes) if split != "train" else -(-len(hashes) // max(1, versions))
+        keep |= {(split, base, h) for h in sorted(hashes)[:n]}
+    return keep
+
+
+def augment_versions(readme: str) -> int:
+    """Jumlah salinan per foto train dari README.roboflow.txt ("create 3 versions"); 1 bila tanpa augmentasi."""
+    m = re.search(r"create (\d+) versions", readme)
+    return int(m.group(1)) if m else 1
 
 
 def safe_extract(zip_path: Path, dest: Path) -> int:
     count = 0
     with zipfile.ZipFile(zip_path) as z:
         infos = [i for i in z.infolist() if not i.is_dir()]
-        keep = pick_copies([PurePosixPath(i.filename.replace("\\", "/")) for i in infos])
+        readme = z.read("README.roboflow.txt").decode("utf-8", "replace") if "README.roboflow.txt" in z.namelist() else ""
+        keep = pick_copies([PurePosixPath(i.filename.replace("\\", "/")) for i in infos], augment_versions(readme))
         for info in infos:
             rel = PurePosixPath(info.filename.replace("\\", "/"))
             if rel.is_absolute() or ".." in rel.parts or rel.suffix.lower() not in ALLOWED:
                 continue
             parts = rf_parts(rel)
-            if parts and keep.get(parts[0], parts[1]) != parts[1]:
+            if parts and (rel.parts[0], *parts) not in keep:
                 continue
             target = dest.joinpath(*rel.parts)
             if dest.resolve() not in target.resolve().parents:
