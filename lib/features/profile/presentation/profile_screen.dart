@@ -410,6 +410,17 @@ class _TargetCard extends StatelessWidget {
               label: 'Target waktu',
               value: '${profile.targetWeeks} minggu',
             ),
+            if (profile.targetWeeksTooShort)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  'Dengan target kalori harianmu, perkiraannya sekitar ${profile.estimatedWeeksToTarget} minggu. Lebih pelan juga tidak apa-apa dan lebih mudah dijaga.',
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ),
             _TargetRow(
               label: 'Level aktivitas',
               value: profile.activityLabel,

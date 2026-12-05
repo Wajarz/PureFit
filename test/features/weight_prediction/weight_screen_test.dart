@@ -11,6 +11,29 @@ import 'package:purefit/features/weight_prediction/presentation/weight_screen.da
 import '../../helpers/fakes.dart';
 
 void main() {
+  testWidgets('Catatan perkiraan minggu tampil sesuai profil', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        authRepositoryProvider.overrideWithValue(FakeAuthRepository(user: testUser)),
+        profileRepositoryProvider.overrideWithValue(
+          InMemoryProfileRepository({
+            testUser.id: const ProfileRecord(profile: testProfile, onboardingCompleted: true),
+          }),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: WeightScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('perkiraannya sekitar'),
+        testProfile.targetWeeksTooShort ? findsOneWidget : findsNothing);
+  });
+
   testWidgets('Catat timbangan: angka salah ditolak, angka benar tersimpan', (tester) async {
     final container = ProviderContainer(
       overrides: [

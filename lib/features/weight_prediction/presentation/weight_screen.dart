@@ -42,6 +42,8 @@ class WeightScreen extends ConsumerWidget {
             prediction: prediction,
             targetWeight: profile.targetWeightKg,
             targetWeeks: profile.targetWeeks,
+            estimatedWeeks:
+                profile.targetWeeksTooShort ? profile.estimatedWeeksToTarget : null,
           ),
           const SizedBox(height: 16),
           _WeightChartCard(
@@ -374,11 +376,13 @@ class _PredictionCard extends StatelessWidget {
   final _PredictionData prediction;
   final double targetWeight;
   final int targetWeeks;
+  final int? estimatedWeeks;
 
   const _PredictionCard({
     required this.prediction,
     required this.targetWeight,
     required this.targetWeeks,
+    this.estimatedWeeks,
   });
 
   @override
@@ -459,6 +463,16 @@ class _PredictionCard extends StatelessWidget {
               'Target ${targetWeight.toStringAsFixed(1)} kg dalam $targetWeeks minggu',
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            if (estimatedWeeks != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Dengan target kalori harianmu, perkiraannya sekitar $estimatedWeeks minggu. Lebih pelan juga tidak apa-apa dan lebih mudah dijaga.',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
             const SizedBox(height: 14),
             _InfoRow(
               icon: Icons.local_fire_department_outlined,

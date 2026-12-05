@@ -9,7 +9,6 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - (tasks 1-2 done, see below)
 
 ### Wrong numbers
-- [ ] 10. **Target date the user can't reach (F19).** The profile says 70 kg in 32 weeks, but the capped deficit gives about 46 weeks. Say so on the weight and profile screens.
 
 ### Missing features (spec, AGENTS.md)
 - [ ] 11. **Export data and delete account (F19, AGENTS.md §3, required by UU PDP).** Profil says "akan tersedia di pembaruan berikutnya". Deleting an account needs a server function; ask before any production change. Include workouts (table `workouts`, DECISIONS #30).
@@ -39,6 +38,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - **QA offline meal:** saved locally with a cloud icon and synced after the network came back.
 
 ## Done since the last list
+- [x] **Target date that the daily kcal target can't reach is explained (task 10, F19).** DECISIONS #35.
 - [x] **Manual macros accept "1,5" and "1.5"; short labels; old error clears on edit (task 9, F04; F03 from task 18).** DECISIONS #34.
 - [x] **Open Food Facts products with missing or mismatched nutrients are hidden (task 8, F05).** DECISIONS #33.
 - [x] **Weight chart and big jumps (task 7, F07/F19):** one chart point per day; "Yakin X kg?" before saving a big jump from the weight sheet or the profile. DECISIONS #32.
