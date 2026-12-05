@@ -158,10 +158,18 @@ class FoodRepository {
       if (kcal == null && kj != null) kcal = kj / 4.184;
       if (kcal == null || kcal < 0 || kcal > 1000) continue;
 
-      double macro(String key) {
-        final value = number(nutriments[key]) ?? 0;
-        return value.clamp(0, 100).toDouble();
-      }
+      // Data tidak lengkap/janggal akan tercatat sebagai angka asli, jadi dilewati.
+      // Produk beralkohol/poliol jarang, sengaja ikut terlewat.
+      final protein = number(nutriments['proteins_100g']);
+      final carbs = number(nutriments['carbohydrates_100g']);
+      final fat = number(nutriments['fat_100g']);
+      if (protein == null || carbs == null || fat == null) continue;
+      final atwater = 4 * protein + 4 * carbs + 9 * fat;
+      final biggest = kcal > atwater ? kcal : atwater;
+      final limit = 0.3 * biggest > 15 ? 0.3 * biggest : 15;
+      if ((kcal - atwater).abs() > limit) continue;
+
+      double macro(double value) => value.clamp(0, 100).toDouble();
 
       final serving = number(raw['serving_quantity']);
       final brand = raw['brands']?.toString().split(',').first.trim();
@@ -172,9 +180,9 @@ class FoodRepository {
         servingLabel: serving != null && serving > 0 ? '1 sajian' : 'Per',
         servingSize: serving != null && serving > 0 && serving <= 2000 ? serving : 100,
         caloriesPer100: double.parse(kcal.toStringAsFixed(1)),
-        proteinPer100: macro('proteins_100g'),
-        carbsPer100: macro('carbohydrates_100g'),
-        fatPer100: macro('fat_100g'),
+        proteinPer100: macro(protein),
+        carbsPer100: macro(carbs),
+        fatPer100: macro(fat),
         source: 'openfoodfacts',
         barcode: raw['code']?.toString(),
         brand: (brand == null || brand.isEmpty) ? null : brand,

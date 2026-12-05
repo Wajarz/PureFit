@@ -140,7 +140,12 @@ void main() {
           {
             'code': '1',
             'product_name': 'Tanpa energi kcal',
-            'nutriments': {'energy_100g': 418.4},
+            'nutriments': {
+              'energy_100g': 418.4,
+              'proteins_100g': 0,
+              'carbohydrates_100g': 25,
+              'fat_100g': 0,
+            },
           },
           {'code': '2', 'product_name': '', 'nutriments': {}},
           {'code': '3', 'product_name': 'Data aneh', 'nutriments': {'energy-kcal_100g': 9999}},
@@ -153,6 +158,27 @@ void main() {
       expect(foods.first.source, 'openfoodfacts');
       expect(foods[1].caloriesPer100, closeTo(100, 0.1));
       expect(foods[1].servingSize, 100);
+    });
+
+    test('produk dengan data tidak lengkap atau janggal dilewati', () {
+      Map<String, Object> p(String name, num kcal, [Map<String, Object>? macros]) => {
+            'code': name,
+            'product_name': name,
+            'nutriments': {'energy-kcal_100g': kcal, ...?macros},
+          };
+      Map<String, Object> m(Object pr, Object c, Object f) =>
+          {'proteins_100g': pr, 'carbohydrates_100g': c, 'fat_100g': f};
+      final foods = FoodRepository.parseOpenFoodFacts({
+        'products': [
+          p('a tanpa makro', 36),
+          p('b makro nol', 36, m(0, 0, 0)),
+          p('c soda diet', 1, m(0, 0, 0)),
+          p('d biskuit', 480, m(6.5, '68,2', 20)),
+          p('e tidak cocok', 300, m(0, 10, 0)),
+          p('f masih wajar', 100, m(0, 21, 0)),
+        ],
+      });
+      expect(foods.map((f) => f.name), ['c soda diet', 'd biskuit', 'f masih wajar']);
     });
 
     test('respons tidak valid menghasilkan list kosong', () {
