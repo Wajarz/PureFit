@@ -111,6 +111,8 @@ class FoodLogScreen extends ConsumerWidget {
           ],
         ),
       ),
+      // Tombol aksi baris ada di kanan.
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'food-log-fab',
         onPressed: () => openAddFood(context),

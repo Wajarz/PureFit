@@ -5,6 +5,7 @@ import 'package:purefit/features/food_database/domain/food_item.dart';
 import 'package:purefit/features/food_database/domain/food_search.dart';
 
 void main() {
+  _typoTests();
   group('Data makanan bawaan', () {
     test('id unik dan nilai gizi dalam batas database', () {
       final ids = <String>{};
@@ -189,5 +190,30 @@ void main() {
 
   test('sanitizeQuery membuang karakter filter PostgREST', () {
     expect(FoodRepository.sanitizeQuery('nasi%,(goreng)*'), 'nasi goreng');
+  });
+}
+
+void _typoTests() {
+  FoodItem f(String id, String name) => FoodItem(
+        id: id, name: name, category: 'x', servingLabel: '1 porsi', servingSize: 100,
+        caloriesPer100: 100, proteinPer100: 1, carbsPer100: 1, fatPer100: 1);
+  final foods = [f('1', 'Nasi goreng'), f('2', 'Bakso'), f('3', 'Teh manis'), f('4', 'Tehel')];
+
+  group('Pencarian toleran salah ketik', () {
+    test('nasi gorang menemukan Nasi goreng', () {
+      expect(FoodSearch.search(foods, 'nasi gorang').map((e) => e.name), contains('Nasi goreng'));
+    });
+    test('gorang saja menemukan Nasi goreng', () {
+      expect(FoodSearch.search(foods, 'gorang').map((e) => e.name), contains('Nasi goreng'));
+    });
+    test('nama persis tetap peringkat pertama', () {
+      expect(FoodSearch.search(foods, 'bakso').first.name, 'Bakso');
+    });
+    test('ayam bakar tidak cocok dengan Bakso', () {
+      expect(FoodSearch.search([foods[1]], 'ayam bakar'), isEmpty);
+    });
+    test('typo 3 huruf tidak di-fuzzy', () {
+      expect(FoodSearch.score(f('9', 'Teh'), 'teg'), 0);
+    });
   });
 }

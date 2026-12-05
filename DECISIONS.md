@@ -137,3 +137,10 @@ Choices made without asking, newest last. Each says what, why, and how to undo.
    - Checked: analyze, tests (stats boundaries, records, detail sheet splits and pace, Yoga kcal), `flutter build apk --debug`. Not checked on a device: tile loading, the following camera, route fit.
 42. **Scanner hint (TODO task 16, QA F06).** When some scanned items are unchecked, the total card says "Centang makanan yang benar untuk menghitung." under "x dari y makanan dihitung", so a "0 kkal" result reads as "tick to count", not "nothing found". What starts checked is unchanged (DECISIONS #23/#24).
 43. **AI chat scrolls to the newest reply (TODO task 17, QA F15).** The quick-prompt chips are hidden while sending and come back when the reply is done, which made the list shorter and pushed the end of the reply out of view. The chat now scrolls to the bottom again when sending finishes.
+44. **Small UI fixes (TODO task 18, QA F01, F02, F17, F20).**
+   - Makanan: the "Tambah Makanan" button moved to the centre. Every row action ("+", delete) is on the right, so the button no longer covers one at rest.
+   - Indonesian built-in texts: `flutter_localizations` with locale `id` only, so the Tentang dialog ("Lihat lisensi", "Tutup"), the time picker and other Material texts are Indonesian whatever the phone language is. `flutter_localizations` pins `intl` 0.20.2, so the constraint went from ^0.20.3 to ^0.20.2 (nothing in `lib/` formats dates with `intl`).
+   - Tambah Makanan: the "Terakhir dicatat" space is kept while it loads, so the list does not jump. Accounts with no history still see it collapse once.
+   - Search tolerates small typos: a last-resort match (score 30, below every existing tier) when each query word is within 1 edit of a word in the name or aliases (2 edits for words of 8+ letters; words under 4 letters must be a prefix). "nasi gorang" finds Nasi goreng.
+   - Not changed: QA read "Tidak apa-apa sekali", but the app says "Tidak apa-apa sesekali" ("now and then"), which is correct.
+   - Tests cover the search only; the layout changes were not checked on a device.

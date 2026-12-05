@@ -559,7 +559,19 @@ class _RecentFoods extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final recent = ref.watch(recentFoodsProvider).valueOrNull ?? const <FoodEntry>[];
+    final async = ref.watch(recentFoodsProvider);
+    final recent = async.valueOrNull ?? const <FoodEntry>[];
+    // Sisakan tinggi yang sama selama memuat supaya daftar tidak melompat.
+    if (async.isLoading && !async.hasValue) {
+      return const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(title: 'Terakhir dicatat'),
+          SizedBox(height: 44),
+          SizedBox(height: 18),
+        ],
+      );
+    }
     if (recent.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

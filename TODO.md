@@ -13,12 +13,6 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 ### Missing features (spec, AGENTS.md)
 
 ### Polish
-- [ ] 18. **Small UI fixes:**
-  - The floating button covers the last row's "+" and delete (F01).
-  - Tentang dialog buttons are in English: "View licenses", "Close" (F17).
-  - The wording "Tidak apa-apa sekali" (F20).
-  - The search list jumps when "Terakhir dicatat" loads (F20).
-  - Search has no typo tolerance: "nasi gorang" gives 0 results (F02).
 
 ### Food scanner model (carried over)
 - [ ] 19. **Real ARM phone check.** App and PC input are now bit-identical (DECISIONS #25), but the emulator is x86_64 like the PC. The model changes its output on input differences of 1e-7, so ARM int8 kernels may change results. Run the 4 emulator photos on a real Android phone (and an iPhone if possible, for wide-gamut decoding) and compare items with Python.
@@ -29,8 +23,10 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 ## Checked, not a bug
 - **Nasi putih 180 kcal / 39.8 g carbs per 100 g (F18):** this matches TKPI "Nasi", the project's source. The usual "130 kcal" is the USDA value.
 - **QA offline meal:** saved locally with a cloud icon and synced after the network came back.
+- **"Tidak apa-apa sekali" (F20):** the app says "Tidak apa-apa sesekali" ("now and then"), which is correct Indonesian.
 
 ## Done since the last list
+- [x] 18. Small UI fixes: centred add button, Indonesian built-in texts, no jump in Tambah Makanan, typo-tolerant search (DECISIONS #44).
 - [x] 17. AI chat scrolls to the newest reply after the chips come back (DECISIONS #43).
 - [x] 16. Scanner total card explains unchecked items (DECISIONS #42).
 - [x] 15. GPS workout tracking: recording for Lari/Jalan/Sepeda, route map, session detail with splits, weekly/monthly stats, GPS records, Yoga and Renang in the manual form (DECISIONS #40, #41). Health Connect waits for you.
