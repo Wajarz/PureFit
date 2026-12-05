@@ -11,6 +11,7 @@ import 'package:purefit/features/gamification/presentation/gamification_provider
 import 'package:purefit/features/onboarding/domain/onboarding_options.dart';
 import 'package:purefit/features/profile/presentation/account_actions.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
+import 'package:purefit/features/reminders/presentation/reminders_screen.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_jump_dialog.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_provider.dart';
 
@@ -706,6 +707,16 @@ class _SettingsCard extends StatelessWidget {
             subtitle: const Text('Pratinjau data pribadi'),
             trailing: const Icon(Icons.chevron_right),
             onTap: onExport,
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined),
+            title: const Text('Pengingat'),
+            subtitle: const Text('Makan, minum, olahraga, timbang'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const RemindersScreen()),
+            ),
           ),
           if (onChangePassword != null) ...[
             const Divider(height: 1),
