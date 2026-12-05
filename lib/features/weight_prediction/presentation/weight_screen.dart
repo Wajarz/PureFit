@@ -8,6 +8,7 @@ import 'package:purefit/core/widgets/food_photo.dart';
 import 'package:purefit/core/utils/weight_prediction.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
+import 'package:purefit/features/weight_prediction/presentation/weight_jump_dialog.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_provider.dart';
 
 class WeightScreen extends ConsumerWidget {
@@ -90,6 +91,7 @@ void _openInput(BuildContext context, WidgetRef ref, double currentWeight) {
       child: SingleChildScrollView(
         child: _WeightInputCard(
           currentWeight: currentWeight,
+          previous: ref.read(weightProvider).latest,
           onSave: (weight) {
             ref.read(weightProvider.notifier).addEntry(weight);
             ref.read(userProfileProvider.notifier).updateCurrentWeight(weight);
@@ -260,10 +262,12 @@ _PredictionData _buildPrediction({
 
 class _WeightInputCard extends StatefulWidget {
   final double currentWeight;
+  final WeightEntry? previous;
   final ValueChanged<double> onSave;
 
   const _WeightInputCard({
     required this.currentWeight,
+    required this.previous,
     required this.onSave,
   });
 
@@ -288,7 +292,7 @@ class _WeightInputCardState extends State<_WeightInputCard> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final value = double.tryParse(_controller.text.replaceAll(',', '.'));
     if (value == null) {
       setState(() => _error = 'Masukkan angka yang valid.');
@@ -298,6 +302,8 @@ class _WeightInputCardState extends State<_WeightInputCard> {
       setState(() => _error = 'Berat harus antara 30 dan 300 kg.');
       return;
     }
+    if (!await confirmWeightJump(context, previous: widget.previous, newWeightKg: value)) return;
+    if (!mounted) return;
     setState(() => _error = null);
     widget.onSave(value);
   }
@@ -649,14 +655,15 @@ class _WeightChartCard extends StatelessWidget {
     if (weightState.entries.isEmpty) {
       addPredictionSpots(0);
     } else {
-      final firstDate = weightState.entries.first.date;
+      // Satu titik per hari kalender (timbangan terakhir hari itu), agar tidak ada garis vertikal.
+      int dayNo(DateTime d) => DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 86400000;
+      final firstDay = dayNo(weightState.entries.first.date);
+      final perDay = <int, double>{};
       for (final entry in weightState.entries) {
-        actualSpots.add(
-          FlSpot(
-            entry.date.difference(firstDate).inDays.toDouble(),
-            entry.weightKg,
-          ),
-        );
+        perDay[dayNo(entry.date)] = entry.weightKg;
+      }
+      for (final e in perDay.entries) {
+        actualSpots.add(FlSpot((e.key - firstDay).toDouble(), e.value));
       }
       addPredictionSpots(actualSpots.last.x);
     }
@@ -664,7 +671,7 @@ class _WeightChartCard extends StatelessWidget {
     final allValues = <double>[
       currentWeight,
       ...prediction.predictions,
-      ...weightState.entries.map((entry) => entry.weightKg),
+      ...actualSpots.map((spot) => spot.y),
     ];
     final minValue = allValues.reduce(math.min);
     final maxValue = allValues.reduce(math.max);

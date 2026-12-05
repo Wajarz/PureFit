@@ -26,6 +26,10 @@ class WeightPredictionModel {
   static const double maxCorrectionKcal = 500.0;
 
   // Nomor hari (UTC) supaya selisih hari tidak terganggu DST.
+  /// Lonjakan berat yang tidak masuk akal sebagai perubahan lemak (salah ketik/timbangan lain).
+  static bool isImplausibleJump(double fromKg, double toKg, int daysApart) =>
+      (toKg - fromKg).abs() > 2.0 + 0.2 * daysApart;
+
   static int _dayNo(DateTime d) =>
       DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 86400000;
 
@@ -54,8 +58,7 @@ class WeightPredictionModel {
     var start = 0;
     for (var i = 1; i < days.length; i++) {
       final gap = days[i] - days[i - 1];
-      final diff = (latest[days[i]]!.weightKg - latest[days[i - 1]]!.weightKg).abs();
-      if (diff > 2.0 + 0.2 * gap) start = i;
+      if (isImplausibleJump(latest[days[i - 1]]!.weightKg, latest[days[i]]!.weightKg, gap)) start = i;
     }
     final used = days.sublist(start);
 

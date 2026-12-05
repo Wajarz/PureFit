@@ -190,4 +190,13 @@ void main() {
       expect(ok.fromLogs, isTrue);
     });
   });
+
+  test('isImplausibleJump: batas 2 kg + 0,2 kg per hari', () {
+    expect(WeightPredictionModel.isImplausibleJump(88, 96, 1), isTrue);
+    expect(WeightPredictionModel.isImplausibleJump(88, 88.5, 0), isFalse);
+    expect(WeightPredictionModel.isImplausibleJump(88, 90.1, 0), isTrue);
+    expect(WeightPredictionModel.isImplausibleJump(88, 90, 0), isFalse);
+    expect(WeightPredictionModel.isImplausibleJump(80, 84, 14), isFalse);
+    expect(WeightPredictionModel.isImplausibleJump(80, 85, 14), isTrue);
+  });
 }

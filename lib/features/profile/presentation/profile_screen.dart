@@ -10,6 +10,7 @@ import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.
 import 'package:purefit/features/gamification/presentation/gamification_provider.dart';
 import 'package:purefit/features/onboarding/domain/onboarding_options.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
+import 'package:purefit/features/weight_prediction/presentation/weight_jump_dialog.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_provider.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -98,6 +99,7 @@ class ProfileScreen extends ConsumerWidget {
       builder: (sheetContext) {
         return _EditProfileSheet(
           profile: profile,
+          previous: ref.read(weightProvider).latest,
           onSave: (updated) async {
             final messenger = ScaffoldMessenger.of(context);
             final weightChanged =
@@ -827,9 +829,10 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
 
 class _EditProfileSheet extends StatefulWidget {
   final UserProfile profile;
+  final WeightEntry? previous;
   final Future<void> Function(UserProfile profile) onSave;
 
-  const _EditProfileSheet({required this.profile, required this.onSave});
+  const _EditProfileSheet({required this.profile, required this.previous, required this.onSave});
 
   @override
   State<_EditProfileSheet> createState() => _EditProfileSheetState();
@@ -884,7 +887,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final name = _nameController.text.trim();
     final age = int.tryParse(_ageController.text.trim());
     final height =
@@ -920,6 +923,12 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       setState(() => _error = 'Target waktu harus antara 2 dan 52 minggu.');
       return;
     }
+
+    if ((weight - widget.profile.currentWeightKg).abs() > 0.01 &&
+        !await confirmWeightJump(context, previous: widget.previous, newWeightKg: weight)) {
+      return;
+    }
+    if (!mounted) return;
 
     widget.onSave(
       widget.profile.copyWith(

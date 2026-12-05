@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -96,5 +97,70 @@ void main() {
     }
     expect(find.byTooltip('Hapus'), findsNothing);
     expect(container.read(userProfileProvider).currentWeightKg, 60);
+  });
+
+  testWidgets('Lonjakan berat minta konfirmasi; grafik satu titik per hari', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        authRepositoryProvider.overrideWithValue(FakeAuthRepository(user: testUser)),
+        profileRepositoryProvider.overrideWithValue(
+          InMemoryProfileRepository({
+            testUser.id: const ProfileRecord(profile: testProfile, onboardingCompleted: true),
+          }),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: WeightScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> add(String w) async {
+      await tester.tap(find.text('Catat timbangan'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), w);
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+    }
+
+    await add('60');
+    expect(find.text('Yakin 60.0 kg?'), findsNothing);
+
+    await tester.tap(find.text('Catat timbangan'));
+    await tester.pumpAndSettle();
+    final count = container.read(weightProvider).entries.length;
+    await tester.enterText(find.byType(TextField), '70');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yakin 70.0 kg?'), findsOneWidget);
+    await tester.tap(find.text('Ubah'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+    expect(container.read(weightProvider).entries.length, count);
+    expect(container.read(weightProvider).latest!.weightKg, 60);
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ya, simpan'));
+    await tester.pumpAndSettle();
+    expect(container.read(weightProvider).latest!.weightKg, 70);
+
+    await add('70.5');
+    expect(find.text('Yakin 70.5 kg?'), findsNothing);
+    expect(container.read(weightProvider).latest!.weightKg, 70.5);
+
+    final days = container
+        .read(weightProvider)
+        .entries
+        .map((e) => DateTime(e.date.year, e.date.month, e.date.day))
+        .toSet()
+        .length;
+    final chart = tester.widget<LineChart>(find.byType(LineChart));
+    final actual = chart.data.lineBarsData[1].spots;
+    expect(actual.length, days);
+    expect(actual.last.y, 70.5);
   });
 }
