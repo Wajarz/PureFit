@@ -32,14 +32,41 @@ def slug(zip_name: str) -> str:
     return f"{name}-v{version}" + (f"-{extra}" if extra and not extra.startswith("i") else "")
 
 
+SPLIT_RANK = {"train": 0, "valid": 1, "test": 2}
+
+
+def rf_parts(rel: PurePosixPath) -> tuple[str, str] | None:
+    """Roboflow menamai salinan augmentasi "<asli>.rf.<hash>.<ext>" -> (asli, hash)."""
+    return tuple(rel.stem.rsplit(".rf.", 1)) if ".rf." in rel.stem else None
+
+
+def pick_copies(paths: list[PurePosixPath]) -> dict[str, str]:
+    """Satu salinan per foto asli (hash terpilih), utamakan train supaya flip foto test tidak masuk training.
+
+    Salinan augmentasi (flip) hanya menambah waktu autolabel dan bobot sumber itu; training sudah mem-flip sendiri.
+    """
+    best: dict[str, tuple[int, str]] = {}
+    for rel in paths:
+        parts = rf_parts(rel)
+        if parts is None or rel.suffix.lower() == ".txt":
+            continue
+        key = (SPLIT_RANK.get(rel.parts[0], 3), parts[1])
+        if parts[0] not in best or key < best[parts[0]]:
+            best[parts[0]] = key
+    return {base: h for base, (_, h) in best.items()}
+
+
 def safe_extract(zip_path: Path, dest: Path) -> int:
     count = 0
     with zipfile.ZipFile(zip_path) as z:
-        for info in z.infolist():
-            if info.is_dir():
-                continue
+        infos = [i for i in z.infolist() if not i.is_dir()]
+        keep = pick_copies([PurePosixPath(i.filename.replace("\\", "/")) for i in infos])
+        for info in infos:
             rel = PurePosixPath(info.filename.replace("\\", "/"))
             if rel.is_absolute() or ".." in rel.parts or rel.suffix.lower() not in ALLOWED:
+                continue
+            parts = rf_parts(rel)
+            if parts and keep.get(parts[0], parts[1]) != parts[1]:
                 continue
             target = dest.joinpath(*rel.parts)
             if dest.resolve() not in target.resolve().parents:

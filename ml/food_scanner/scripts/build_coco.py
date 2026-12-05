@@ -42,6 +42,19 @@ PLATE_MIN_SCORE = 0.35
 SOURCE_OVERRIDES = {
     "merged-v4": {"ayam": "Ayam goreng", "ikan": "Ikan goreng", "tempe": "Tempe goreng", "tahu": "Tahu goreng",
                   "telur ceplok": "Telur ceplok", "telur rebus": "Telur rebus", "telur dadar": "Telur dadar"},
+    # Nama kelas di zip "Ayam" berakhiran sisa ekspor video ("...rotationtrack_idkeyframe").
+    "ayam-v1-ayam": {
+        "ayam betuturotationtrack idkeyframe": ("mask", "ayam"),
+        "ayam woku manadorotationtrack idkeyframe": ("mask", "ayam"),
+        "ayam panggang simplerotation": "Ayam bakar",
+        "ayam panggang simplerotationtrack idkeyframe": "Ayam bakar",
+        "ayam richeese fire wings saus kejurotationtrack idkeyframe": "Ayam goreng",
+        "chicken katsurotationtrack idkeyframe": "Ayam goreng",
+        "nasi tim ayamrotationtrack idkeyframe": tx.IGNORE,
+        "opor ayam dan telurrotationtrack idkeyframe": "Opor ayam",
+        "soto ayam ambenganrotationtrack idkeyframe": "Soto",
+        "the best ayam goreng mentegarotationtrack idkeyframe": "Ayam goreng",
+    },
 }
 # Hidangan yang dihitung SATU item per piring (potongan dan isi lain di piring itu dilebur jadi satu outline).
 WHOLE_PLATE_DISHES = {"Siomay", "Batagor"}

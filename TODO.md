@@ -16,8 +16,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 
 ### Food scanner model (carried over)
 - [ ] 19. **Real ARM phone check.** App and PC input are now bit-identical (DECISIONS #25), but the emulator is x86_64 like the PC. The model changes its output on input differences of 1e-7, so ARM int8 kernels may change results. Run the 4 emulator photos on a real Android phone (and an iPhone if possible, for wide-gamut decoding) and compare items with Python.
-- [ ] 20. **More photos for the weakest foods** (needs your zips: list B1-B7 in `ml/food_scanner/DATASETS_TO_EXPORT.md`; buncis and udang skipped, no usable dataset): Jeruk, Gudeg, Gado-gado, Opor ayam, Kerupuk. Ingest, autolabel and rebuild the dataset with the same pipeline as the siomay round.
-- [ ] 21. **Full retrain, not a short fine-tune** (after 20). Ship gate: global P/R not worse at the same threshold, non-food ~1.7% shown / 0% confident, LeFood per food not worse, the always-whole diff loses no confident food. Re-run `evaluate.py --write-always-ask` afterwards.
+- [ ] 21. **Full retrain, not a short fine-tune** on `data/coco-b` (task 20 done). Compare old and new model on the coco-b test set; add the new datasets to `assets/models/THIRD_PARTY_NOTICES.txt` before shipping. Ship gate: global P/R not worse at the same threshold, non-food ~1.7% shown / 0% confident, LeFood per food not worse, the always-whole diff loses no confident food. Re-run `evaluate.py --write-always-ask` afterwards.
 - [ ] 22. **Clean up the failed siomay round** (ask first): `runs/seg-small-sb` (about 2 GB) and `exports/sb`, `exports/sb-int8` in the cranky-banach-2131b1 worktree.
 
 ## Checked, not a bug
@@ -26,6 +25,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - **"Tidak apa-apa sekali" (F20):** the app says "Tidak apa-apa sesekali" ("now and then"), which is correct Indonesian.
 
 ## Done since the last list
+- [x] 20. More photos for the weakest foods: 7 zips ingested and autolabelled, dataset rebuilt as `data/coco-b` (Jeruk 67 -> 3,002 train boxes, Opor ayam +144, Gado-gado +115, Kerupuk +179, Udang +91, Gudeg +27; buncis has no source). DECISIONS #46.
 - [x] 18. Small UI fixes: centred add button, Indonesian built-in texts, no jump in Tambah Makanan, typo-tolerant search (DECISIONS #44).
 - [x] 17. AI chat scrolls to the newest reply after the chips come back (DECISIONS #43).
 - [x] 16. Scanner total card explains unchecked items (DECISIONS #42).
@@ -58,5 +58,4 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - [ ] **QA test data left in your account:** the custom food "QA Kerupuk Tes". You can now delete it in the app: Tambah Makanan, search "QA", menu (three dots) on the "Buatanmu" tile, Hapus. (The 3 QA workouts were never saved to the server.)
 - [ ] **Siomay model:** keep the current model (recommended), ship `exports/sb-int8` anyway, or retrain.
 - [ ] **Review and merge/push `porsi-hitung-butir`.**
-- [ ] **Roboflow zips for task 20:** datasets B1-B7 in `ml/food_scanner/DATASETS_TO_EXPORT.md`.
 - [ ] **Offline outbox:** meals that fail to save are lost if the app is closed. Needs your decisions on device storage, logout between accounts, "hapus akun" and duplicate ids (DECISIONS.md #15, MORNING.md).

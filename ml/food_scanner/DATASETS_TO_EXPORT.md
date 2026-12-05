@@ -56,7 +56,7 @@ Sengaja tidak dipakai: "Batagor kering" (kemungkinan keripik batagor kemasan, ka
 Label siomay/batagor dari sumber mana pun digabung menjadi satu outline per piring, termasuk isinya
 (kentang, telur, tahu, kol, bumbu kacang): lihat `WHOLE_PLATE_DISHES` di `scripts/build_coco.py`.
 
-## Tambahan makanan lemah (Desember 2026, belum diunduh)
+## Tambahan makanan lemah (Desember 2026)
 
 Makanan yang paling sering terlewat model (test set, model sekarang): udang, buncis, gudeg, jeruk, kerupuk,
 gado-gado, opor ayam. Ekspor dengan cara yang sama (YOLOv8, zip, versi terbaru bila tautan tidak menyebut
@@ -82,3 +82,24 @@ matang di piring; bukan udang hidup atau benur).
 
 Sengaja tidak dipakai: "kerupuk augmentasi" (50 foto hasil augmentasi) dan "Deteksi Kerupuk" (kelasnya babi,
 kambing, sapi; label tidak cocok).
+
+### Hasil unduhan (05-12-2026)
+
+Lisensi dibaca dari `data.yaml` di tiap zip. Zip disalin ke `C:\Users\user\Documents\PureFit\roboflow-b\`
+(zip "hujan rintik" diberi nama `Food-Hujan-Rintik.v1i.yolov8.zip`, karena nama aslinya menjadi folder
+`food-v1` yang sudah dipakai Food (USU) dan akan dilewati diam-diam oleh `ingest_roboflow.py`).
+
+| # | Zip | Folder | Foto dipakai (train/valid/test) | Lisensi | Catatan |
+|---|---|---|---|---|---|
+| B1 | food.v1i (hujan rintik) | `food-hujan-rintik-v1` | 1989/423/0 | CC BY 4.0 | |
+| B2 | FOOD.v1i (makanan daerah) | - | - | CC BY 4.0 | **tidak dipakai**: terunduh v1 (40 foto, hanya Ayam Betutu), bukan v2; gudeg/rawon/pempek sudah ada di B4 |
+| B3 | kalori ADI v16 | `kalori-adi-v16-augmentasi-diubah` | 345/40/84 | CC BY 4.0 | 92 kelas, banyak kue/jajanan yang bukan kelas PureFit |
+| B4 | Indonesian-Traditional-Cuisine v2 | `indonesian-traditional-cuisine-v2` | 485/113/1 | CC BY 4.0 | |
+| B5 | Ayam v1 | `ayam-v1-ayam` | 639/203/176 | CC BY 4.0 | potongan video; nama kelas berakhiran sisa ekspor, dipetakan di `SOURCE_OVERRIDES` |
+| B6 | Warteg Enak v1 | `warteg-enak-v1` | 151/2/14 | Public Domain | |
+| B7 | pengenalan kualitas buah jeruk v6 | `pengenalan-kualitas-buah-jeruk-v6-jeruk` | 1779/491/244 | Public Domain | jeruk utuh close-up (good/bad orange, keduanya = Jeruk), bukan di piring |
+| - | Dietary App Segment v1 | `dietary-app-segment-v1` | 2022/475/267 | **MIT** | segmentasi (poligon dipakai langsung); berisi gado-gado, opor ayam, kerupuk, udang. MIT boleh komersial, wajib atribusi seperti CC BY |
+
+Zip versi "augmentasi" berisi 3-4 salinan flip per foto train (`<asli>.rf.<hash>.jpg`). `ingest_roboflow.py`
+kini mengekstrak satu salinan per foto asli (diutamakan dari train), jadi 28.209 foto menjadi 10.426.
+Buncis tetap belum ada sumbernya.
