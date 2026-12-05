@@ -111,6 +111,9 @@ class FoodItem {
         if (brand != null) 'brand': brand,
       };
 
+  /// Representasi lengkap (dengan id) untuk disimpan lokal.
+  Map<String, dynamic> toJson() => {...toInsertJson(), 'id': id};
+
   static String _formatNumber(double value) {
     if (value == value.roundToDouble()) return value.toStringAsFixed(0);
     return value.toStringAsFixed(1);

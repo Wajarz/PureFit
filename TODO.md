@@ -11,7 +11,6 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 ### Wrong numbers
 
 ### Missing features (spec, AGENTS.md)
-- [ ] 13. **Favorites (spec B, F19).** There is no UI for them.
 - [ ] 14. **Reminders (spec G, F19).** There are no notification settings yet (Fase 6).
 - [ ] 15. **GPS workout tracking (spec E, F09).** Not built on any branch: `geolocator` and `flutter_map` are in `pubspec.yaml`, but no code uses them. The screen is a demo timer that estimates from duration. Also, the form promises yoga and renang, but only Lari/Jalan/Sepeda/Gym can be chosen. Fase 4: GPS with background location, map polyline, splits, PRs, weekly stats, Health Connect. Route points need their own table (not in the `workouts` migration).
 
@@ -36,6 +35,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - **QA offline meal:** saved locally with a cloud icon and synced after the network came back.
 
 ## Done since the last list
+- [x] **Favorites (task 13, spec B):** star in the portion sheet, "Favorit" chips in Tambah Makanan; stored on the device per account. DECISIONS #38.
 - [x] **Edit food entries, undo after delete, edit/delete custom foods (task 12, F19).** DECISIONS #37.
 - [x] **Export data (JSON) and delete account (task 11, UU PDP):** in Profil, Ringkasan Data. The `delete-account` server function is written but not deployed (see "Waiting for you"). DECISIONS #36.
 - [x] **Target date that the daily kcal target can't reach is explained (task 10, F19).** DECISIONS #35.

@@ -7,6 +7,7 @@ import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.
 import 'package:purefit/features/food_database/data/indonesian_food_data.dart';
 import 'package:purefit/features/food_database/domain/food_item.dart';
 import 'package:purefit/features/food_database/domain/food_search.dart';
+import 'package:purefit/features/food_database/presentation/favorites_provider.dart';
 import 'package:purefit/features/food_database/presentation/food_providers.dart';
 import 'package:purefit/features/food_database/presentation/widgets/food_portion_sheet.dart';
 import 'package:purefit/features/food_database/presentation/widgets/manual_food_sheet.dart';
@@ -326,7 +327,10 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            if (_category == null) _RecentFoods(onPick: _pickFood),
+            if (_category == null) ...[
+              _FavoriteFoods(onPick: _pickFood),
+              _RecentFoods(onPick: _pickFood),
+            ],
             SectionHeader(title: _category ?? 'Pilihan populer'),
           ] else
             Padding(
@@ -509,6 +513,41 @@ class _FoodTile extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _FavoriteFoods extends ConsumerWidget {
+  final ValueChanged<FoodItem> onPick;
+
+  const _FavoriteFoods({required this.onPick});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final favorites = ref.watch(favoritesProvider);
+    if (favorites.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(title: 'Favorit'),
+        SizedBox(
+          height: 44,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: favorites.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final food = favorites[index];
+              return ActionChip(
+                avatar: const Icon(Icons.star_rounded, size: 16),
+                label: Text(food.name),
+                onPressed: () => onPick(food),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 18),
+      ],
     );
   }
 }
