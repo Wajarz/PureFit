@@ -5,6 +5,7 @@ import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/core/widgets/progress_ring.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/calorie_tracker/presentation/widgets/dashboard_widget.dart';
+import 'package:purefit/features/calorie_tracker/presentation/widgets/edit_food_entry_sheet.dart';
 import 'package:purefit/features/calorie_tracker/presentation/widgets/water_card.dart';
 import 'package:purefit/features/food_database/presentation/add_food_screen.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
@@ -29,6 +30,22 @@ class FoodLogScreen extends ConsumerWidget {
         builder: (_) => FoodScanScreen(mealType: mealType ?? MealType.suggestedFor(DateTime.now())),
       ),
     );
+  }
+
+  Future<void> _edit(BuildContext context, TrackingNotifier notifier, FoodEntry entry) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (entry.isPending) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Tunggu sampai tersimpan, lalu ubah.')));
+      return;
+    }
+    final updated = await showEditFoodEntrySheet(context, entry);
+    if (updated == null) return;
+    notifier.updateFoodLog(updated);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Perubahan disimpan.')));
   }
 
   @override
@@ -74,12 +91,19 @@ class FoodLogScreen extends ConsumerWidget {
                   entries: state.entriesForMeal(meal.key),
                   calories: state.caloriesForMeal(meal.key),
                   onAdd: () => openAddFood(context, mealType: meal.key),
+                  onEdit: (entry) => _edit(context, notifier, entry),
                   onDelete: (entry) {
                     notifier.removeFoodLog(entry.id);
                     ScaffoldMessenger.of(context)
                       ..hideCurrentSnackBar()
                       ..showSnackBar(
-                        SnackBar(content: Text('${entry.name} dihapus.')),
+                        SnackBar(
+                          content: Text('${entry.name} dihapus.'),
+                          action: SnackBarAction(
+                            label: 'Urungkan',
+                            onPressed: () => notifier.restoreFoodLog(entry),
+                          ),
+                        ),
                       );
                   },
                 ),
@@ -207,6 +231,7 @@ class _MealSection extends StatelessWidget {
   final List<FoodEntry> entries;
   final int calories;
   final VoidCallback onAdd;
+  final ValueChanged<FoodEntry> onEdit;
   final ValueChanged<FoodEntry> onDelete;
 
   const _MealSection({
@@ -214,6 +239,7 @@ class _MealSection extends StatelessWidget {
     required this.entries,
     required this.calories,
     required this.onAdd,
+    required this.onEdit,
     required this.onDelete,
   });
 
@@ -268,7 +294,9 @@ class _MealSection extends StatelessWidget {
                 color: scheme.error.withValues(alpha: 0.12),
                 child: Icon(Icons.delete_outline_rounded, color: scheme.error),
               ),
-              child: Padding(
+              child: InkWell(
+                onTap: () => onEdit(entry),
+                child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
                 child: Row(
                   children: [
@@ -320,6 +348,7 @@ class _MealSection extends StatelessWidget {
                       icon: const Icon(Icons.close_rounded, size: 18),
                     ),
                   ],
+                ),
                 ),
               ),
             ),

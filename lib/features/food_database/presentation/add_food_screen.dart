@@ -158,6 +158,57 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     }
   }
 
+  Future<void> _editCustom(FoodItem food) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final input = await showManualFoodSheet(
+      context,
+      mealType: _mealType,
+      initialFood: food,
+    );
+    if (input == null || !mounted) return;
+    try {
+      final saved = await ref.read(foodRepositoryProvider).updateCustomFood(
+            FoodItem.fromJson({...input.toCustomFood().toInsertJson(), 'id': food.id}),
+          );
+      if (!mounted) return;
+      setState(() => _remote = [for (final f in _remote) f.id == saved.id ? saved : f]);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('"${saved.name}" diperbarui.')));
+    } catch (_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Belum bisa diperbarui. Cek koneksi internetmu.')));
+    }
+  }
+
+  Future<void> _deleteCustom(FoodItem food) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text('Hapus "${food.name}" dari Makananku? Catatan makan yang sudah ada tidak berubah.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hapus')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await ref.read(foodRepositoryProvider).deleteCustomFood(food.id);
+      if (!mounted) return;
+      setState(() => _remote = _remote.where((f) => f.id != food.id).toList());
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('"${food.name}" dihapus dari Makananku.')));
+    } catch (_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Belum bisa dihapus. Cek koneksi internetmu.')));
+    }
+  }
+
   void _showAdded(String name, String mealType) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -308,7 +359,12 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
               children: [
                 for (var i = 0; i < results.length; i++) ...[
                   if (i > 0) const Divider(indent: 72),
-                  _FoodTile(food: results[i], onTap: () => _pickFood(results[i])),
+                  _FoodTile(
+                    food: results[i],
+                    onTap: () => _pickFood(results[i]),
+                    onEdit: () => _editCustom(results[i]),
+                    onDelete: () => _deleteCustom(results[i]),
+                  ),
                 ],
               ],
             ),
@@ -397,8 +453,10 @@ class _ActionCard extends StatelessWidget {
 class _FoodTile extends StatelessWidget {
   final FoodItem food;
   final VoidCallback onTap;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
-  const _FoodTile({required this.food, required this.onTap});
+  const _FoodTile({required this.food, required this.onTap, this.onEdit, this.onDelete});
 
   @override
   Widget build(BuildContext context) {
@@ -426,15 +484,29 @@ class _FoodTile extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            formatThousands(perServing.calories),
-            style: TextStyle(fontWeight: FontWeight.w500, color: scheme.primary, fontSize: 15),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                formatThousands(perServing.calories),
+                style: TextStyle(fontWeight: FontWeight.w500, color: scheme.primary, fontSize: 15),
+              ),
+              Text('kkal', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+            ],
           ),
-          Text('kkal', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+          if (food.isCustom && onEdit != null && onDelete != null)
+            PopupMenuButton<String>(
+              tooltip: 'Lainnya',
+              onSelected: (value) => value == 'edit' ? onEdit!() : onDelete!(),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'edit', child: Text('Ubah')),
+                PopupMenuItem(value: 'delete', child: Text('Hapus')),
+              ],
+            ),
         ],
       ),
     );

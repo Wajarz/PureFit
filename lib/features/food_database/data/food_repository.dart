@@ -107,6 +107,31 @@ class FoodRepository {
     return FoodItem.fromJson(row);
   }
 
+  Future<FoodItem> updateCustomFood(FoodItem food) async {
+    final client = _client;
+    final userId = _userId;
+    if (client == null || userId == null) {
+      throw StateError('Login diperlukan untuk mengubah makanan.');
+    }
+    final row = await client
+        .from('food_items')
+        .update({...food.toInsertJson()..remove('source')})
+        .eq('id', food.id)
+        .eq('created_by', userId)
+        .select()
+        .single();
+    return FoodItem.fromJson(row);
+  }
+
+  Future<void> deleteCustomFood(String id) async {
+    final client = _client;
+    final userId = _userId;
+    if (client == null || userId == null) {
+      throw StateError('Login diperlukan untuk menghapus makanan.');
+    }
+    await client.from('food_items').delete().eq('id', id).eq('created_by', userId);
+  }
+
   /// Cari produk kemasan di Open Food Facts.
   Future<List<FoodItem>> searchOpenFoodFacts(String query) async {
     final safe = query.trim();

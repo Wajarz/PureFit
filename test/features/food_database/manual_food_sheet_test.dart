@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:purefit/features/food_database/domain/food_item.dart';
 import 'package:purefit/features/food_database/presentation/widgets/manual_food_sheet.dart';
 
 const _errorText =
@@ -63,6 +64,47 @@ void main() {
     expect(find.text(_errorText), findsNothing);
     await save(tester);
     expect(result?.protein, 2);
+  });
+
+  testWidgets('mode ubah: isian dari makanan, tanpa checkbox, hasil tetap benar', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    ManualFoodInput? result;
+    const food = FoodItem(
+      id: 'abc',
+      name: 'Tempe',
+      category: 'Lainnya',
+      servingLabel: '1 porsi',
+      servingSize: 50,
+      caloriesPer100: 200,
+      proteinPer100: 3,
+      carbsPer100: 0,
+      fatPer100: 0,
+      source: 'custom',
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async =>
+                result = await showManualFoodSheet(context, mealType: 'sarapan', initialFood: food),
+            child: const Text('buka'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('buka'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ubah makanan'), findsOneWidget);
+    expect(find.byType(CheckboxListTile), findsNothing);
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(result?.calories, 100);
+    expect(result?.protein, 1.5);
+    expect(result?.grams, 50);
+    expect(result?.saveToDatabase, isTrue);
   });
 
   test('toCustomFood memakai desimal', () {

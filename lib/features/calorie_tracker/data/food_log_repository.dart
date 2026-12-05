@@ -11,6 +11,7 @@ abstract class FoodLogRepository {
   Future<List<FoodEntry>> fetchRecent({int limit = 60});
 
   Future<FoodEntry> insert(FoodEntry entry);
+  Future<FoodEntry> update(FoodEntry entry);
   Future<void> delete(String id);
 }
 
@@ -106,6 +107,26 @@ class SupabaseFoodLogRepository implements FoodLogRepository {
   }
 
   @override
+  Future<FoodEntry> update(FoodEntry entry) async {
+    final row = await _client
+        .from('food_logs')
+        .update({
+          'name': entry.name.length > 120 ? entry.name.substring(0, 120) : entry.name,
+          'meal_type': entry.mealType,
+          if (entry.amount != null && entry.amount! > 0) 'amount': entry.amount,
+          'calories': entry.calories.clamp(0, 10000),
+          'protein_g': entry.protein.clamp(0, 1000),
+          'carbs_g': entry.carbs.clamp(0, 1000),
+          'fat_g': entry.fat.clamp(0, 1000),
+        })
+        .eq('id', entry.id)
+        .eq('user_id', _userId)
+        .select(_columns)
+        .single();
+    return _map(row);
+  }
+
+  @override
   Future<void> delete(String id) async {
     await _client.from('food_logs').delete().eq('id', id).eq('user_id', _userId);
   }
@@ -138,5 +159,12 @@ class InMemoryFoodLogRepository implements FoodLogRepository {
     final saved = entry.copyWith(id: 'mem-${_counter++}');
     entries.add(saved);
     return saved;
+  }
+
+  @override
+  Future<FoodEntry> update(FoodEntry entry) async {
+    final index = entries.indexWhere((e) => e.id == entry.id);
+    if (index >= 0) entries[index] = entry;
+    return entry;
   }
 }

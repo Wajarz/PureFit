@@ -52,12 +52,17 @@ Future<ManualFoodInput?> showManualFoodSheet(
   BuildContext context, {
   required String mealType,
   String initialName = '',
+  FoodItem? initialFood,
 }) {
   return showModalBottomSheet<ManualFoodInput>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => ManualFoodSheet(initialMealType: mealType, initialName: initialName),
+    builder: (_) => ManualFoodSheet(
+      initialMealType: mealType,
+      initialName: initialName,
+      initialFood: initialFood,
+    ),
   );
 }
 
@@ -65,22 +70,43 @@ class ManualFoodSheet extends StatefulWidget {
   final String initialMealType;
   final String initialName;
 
-  const ManualFoodSheet({super.key, required this.initialMealType, this.initialName = ''});
+  /// Jika diisi: mode ubah makanan "Makananku" (tidak mencatat makan).
+  final FoodItem? initialFood;
+
+  const ManualFoodSheet({
+    super.key,
+    required this.initialMealType,
+    this.initialName = '',
+    this.initialFood,
+  });
 
   @override
   State<ManualFoodSheet> createState() => _ManualFoodSheetState();
 }
 
 class _ManualFoodSheetState extends State<ManualFoodSheet> {
-  late final _nameController = TextEditingController(text: widget.initialName);
-  final _caloriesController = TextEditingController();
-  final _proteinController = TextEditingController();
-  final _carbsController = TextEditingController();
-  final _fatController = TextEditingController();
-  final _gramsController = TextEditingController();
+  late final _nameController =
+      TextEditingController(text: widget.initialFood?.name ?? widget.initialName);
+  late final _caloriesController = TextEditingController(
+      text: _food == null ? '' : '${_food!.perServing.calories.round()}');
+  late final _proteinController = TextEditingController(text: _macroText(_food?.perServing.protein));
+  late final _carbsController = TextEditingController(text: _macroText(_food?.perServing.carbs));
+  late final _fatController = TextEditingController(text: _macroText(_food?.perServing.fat));
+  late final _gramsController = TextEditingController(
+      text: _food == null ? '' : _macroText(_food!.servingSize));
   late String _mealType = widget.initialMealType;
-  bool _save = false;
+  late bool _save = _food != null;
   String? _error;
+
+  FoodItem? get _food => widget.initialFood;
+  bool get _editing => _food != null;
+
+  /// 1 desimal, tanpa ".0" di belakang.
+  static String _macroText(double? value) {
+    if (value == null) return '';
+    final text = value.toStringAsFixed(1);
+    return text.endsWith('.0') ? text.substring(0, text.length - 2) : text;
+  }
 
   @override
   void dispose() {
@@ -160,15 +186,19 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Input manual', style: theme.textTheme.titleLarge),
+            Text(_editing ? 'Ubah makanan' : 'Input manual', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
             Text(
-              'Cocok untuk makanan rumahan atau dari label kemasan.',
+              _editing
+                  ? 'Catatan makan yang sudah ada tidak ikut berubah.'
+                  : 'Cocok untuk makanan rumahan atau dari label kemasan.',
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 14),
-            MealTypeSelector(value: _mealType, onChanged: (v) => setState(() => _mealType = v)),
-            const SizedBox(height: 14),
+            if (!_editing) ...[
+              MealTypeSelector(value: _mealType, onChanged: (v) => setState(() => _mealType = v)),
+              const SizedBox(height: 14),
+            ],
             TextField(
               controller: _nameController,
               onChanged: (_) => _clearError(),
@@ -233,17 +263,18 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
               ],
             ),
             const SizedBox(height: 6),
-            CheckboxListTile(
-              value: _save,
-              onChanged: (value) => setState(() {
-                _save = value ?? false;
-                _error = null;
-              }),
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: const Text('Simpan ke "Makananku"'),
-              subtitle: const Text('Supaya bisa dicari lagi lain kali'),
-            ),
+            if (!_editing)
+              CheckboxListTile(
+                value: _save,
+                onChanged: (value) => setState(() {
+                  _save = value ?? false;
+                  _error = null;
+                }),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text('Simpan ke "Makananku"'),
+                subtitle: const Text('Supaya bisa dicari lagi lain kali'),
+              ),
             if (_error != null) ...[
               Text(_error!, style: TextStyle(color: theme.colorScheme.error, fontSize: 13)),
               const SizedBox(height: 8),
@@ -254,7 +285,7 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
               child: FilledButton.icon(
                 onPressed: _submit,
                 icon: const Icon(Icons.save_rounded),
-                label: const Text('Simpan catatan'),
+                label: Text(_editing ? 'Simpan' : 'Simpan catatan'),
               ),
             ),
           ],

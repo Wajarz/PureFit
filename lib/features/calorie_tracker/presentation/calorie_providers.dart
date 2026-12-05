@@ -43,17 +43,27 @@ class FoodEntry {
 
   bool get isPending => id.startsWith('local-');
 
-  FoodEntry copyWith({String? id}) => FoodEntry(
+  FoodEntry copyWith({
+    String? id,
+    String? name,
+    int? calories,
+    int? protein,
+    int? carbs,
+    int? fat,
+    String? mealType,
+    double? amount,
+  }) =>
+      FoodEntry(
         id: id ?? this.id,
-        name: name,
-        calories: calories,
-        protein: protein,
-        carbs: carbs,
-        fat: fat,
-        mealType: mealType,
+        name: name ?? this.name,
+        calories: calories ?? this.calories,
+        protein: protein ?? this.protein,
+        carbs: carbs ?? this.carbs,
+        fat: fat ?? this.fat,
+        mealType: mealType ?? this.mealType,
         time: time,
         foodItemId: foodItemId,
-        amount: amount,
+        amount: amount ?? this.amount,
         unit: unit,
         source: source,
       );
@@ -330,6 +340,42 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
     repository.delete(id).catchError((Object error) {
       debugPrint('Gagal menghapus catatan makan: $error');
     });
+  }
+
+  /// Batal hapus: baris di server sudah terhapus, jadi disimpan sebagai catatan baru.
+  void restoreFoodLog(FoodEntry entry) {
+    final restored = entry.copyWith(
+      id: 'local-${DateTime.now().microsecondsSinceEpoch}-${_localCount++}',
+    );
+    state = state.copyWith(foodLogs: [...state.foodLogs, restored]);
+    _persist(restored);
+  }
+
+  Future<void> updateFoodLog(FoodEntry updated) async {
+    state = state.copyWith(
+      foodLogs: [
+        for (final item in state.foodLogs) item.id == updated.id ? updated : item,
+      ],
+    );
+    final repository = _repository;
+    // Belum tersimpan: _persist yang akan mengirim; UI tidak menawarkan ubah untuk ini.
+    if (repository == null || updated.isPending) return;
+    try {
+      final saved = await repository.update(updated);
+      if (!mounted) return;
+      state = state.copyWith(
+        foodLogs: [
+          for (final item in state.foodLogs) item.id == saved.id ? saved : item,
+        ],
+      );
+    } catch (error) {
+      debugPrint('Gagal mengubah catatan makan: $error');
+      if (mounted) {
+        state = state.copyWith(
+          syncError: '"${updated.name}" belum tersimpan ke server. Cek koneksi internetmu.',
+        );
+      }
+    }
   }
 
   void addWater(int ml) {

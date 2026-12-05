@@ -118,11 +118,63 @@ void main() {
       expect(repo.entries, hasLength(1));
       expect(notifier.state.foodLogs, hasLength(1));
     });
+
+    test('Urungkan hapus mengembalikan catatan dan menyimpannya lagi', () async {
+      final repo = InMemoryFoodLogRepository();
+      final notifier = TrackingNotifier(TrackingState(date: DateTime.now()), repository: repo);
+      notifier.addFoodLog(name: 'Nasi', calories: 200, mealType: 'sarapan');
+      await pumpEventQueue();
+      final entry = notifier.state.foodLogs.single;
+
+      notifier.removeFoodLog(entry.id);
+      await pumpEventQueue();
+      expect(notifier.state.foodLogs, isEmpty);
+      expect(repo.entries, isEmpty);
+
+      notifier.restoreFoodLog(entry);
+      await pumpEventQueue();
+      final back = notifier.state.foodLogs.single;
+      expect(back.name, 'Nasi');
+      expect(back.calories, 200);
+      expect(back.time, entry.time);
+      expect(repo.entries, hasLength(1));
+    });
+
+    test('updateFoodLog mengubah state dan repository', () async {
+      final repo = InMemoryFoodLogRepository();
+      final notifier = TrackingNotifier(TrackingState(date: DateTime.now()), repository: repo);
+      notifier.addFoodLog(name: 'Nasi', calories: 200, mealType: 'sarapan');
+      await pumpEventQueue();
+
+      await notifier.updateFoodLog(notifier.state.foodLogs.single.copyWith(calories: 350));
+      expect(notifier.state.foodLogs.single.calories, 350);
+      expect(repo.entries.single.calories, 350);
+    });
+
+    test('updateFoodLog gagal: perubahan lokal tetap, syncError terisi', () async {
+      final repo = _FlakyRepository();
+      final notifier = TrackingNotifier(TrackingState(date: DateTime.now()), repository: repo);
+      notifier.addFoodLog(name: 'Nasi', calories: 200, mealType: 'sarapan');
+      await pumpEventQueue();
+      repo.failUpdates = true;
+
+      await notifier.updateFoodLog(notifier.state.foodLogs.single.copyWith(calories: 350));
+      expect(notifier.state.foodLogs.single.calories, 350);
+      expect(repo.entries.single.calories, 200);
+      expect(notifier.state.syncError, contains('"Nasi" belum tersimpan'));
+    });
   });
 }
 
 class _FlakyRepository extends InMemoryFoodLogRepository {
   int failInserts = 0;
+  bool failUpdates = false;
+
+  @override
+  Future<FoodEntry> update(FoodEntry entry) async {
+    if (failUpdates) throw Exception('offline');
+    return super.update(entry);
+  }
 
   @override
   Future<FoodEntry> insert(FoodEntry entry) async {
