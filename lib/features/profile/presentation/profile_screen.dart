@@ -9,6 +9,7 @@ import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/gamification/presentation/gamification_provider.dart';
 import 'package:purefit/features/onboarding/domain/onboarding_options.dart';
+import 'package:purefit/features/profile/presentation/account_actions.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_jump_dialog.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_provider.dart';
@@ -164,10 +165,7 @@ class ProfileScreen extends ConsumerWidget {
                 if (profile.healthConditions.isNotEmpty)
                   Text('Kondisi: ${profile.healthConditions.join(', ')}'),
                 const SizedBox(height: 8),
-                const Text(
-                  'Export ke file PDF/CSV dan hapus akun akan tersedia di pembaruan berikutnya.',
-                  style: TextStyle(fontSize: 11),
-                ),
+                const AccountActions(),
               ],
             ),
           ),

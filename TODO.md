@@ -11,7 +11,6 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 ### Wrong numbers
 
 ### Missing features (spec, AGENTS.md)
-- [ ] 11. **Export data and delete account (F19, AGENTS.md §3, required by UU PDP).** Profil says "akan tersedia di pembaruan berikutnya". Deleting an account needs a server function; ask before any production change. Include workouts (table `workouts`, DECISIONS #30).
 - [ ] 12. **Edit food entries, undo after delete, edit/delete custom foods (F19).** Today entries can only be deleted, with no undo, and custom foods ("Makananku") can't be changed at all. After this, delete "QA Kerupuk Tes". Workouts can be deleted but not edited yet (the table already allows updates).
 - [ ] 13. **Favorites (spec B, F19).** There is no UI for them.
 - [ ] 14. **Reminders (spec G, F19).** There are no notification settings yet (Fase 6).
@@ -38,6 +37,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - **QA offline meal:** saved locally with a cloud icon and synced after the network came back.
 
 ## Done since the last list
+- [x] **Export data (JSON) and delete account (task 11, UU PDP):** in Profil, Ringkasan Data. The `delete-account` server function is written but not deployed (see "Waiting for you"). DECISIONS #36.
 - [x] **Target date that the daily kcal target can't reach is explained (task 10, F19).** DECISIONS #35.
 - [x] **Manual macros accept "1,5" and "1.5"; short labels; old error clears on edit (task 9, F04; F03 from task 18).** DECISIONS #34.
 - [x] **Open Food Facts products with missing or mismatched nutrients are hidden (task 8, F05).** DECISIONS #33.
@@ -52,6 +52,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - [x] **Always "perkiraan" for foods whose confident results are often wrong** (12 foods): DECISIONS #23/#24.
 
 ## Waiting for you
+- [ ] **Deploy the `delete-account` Edge Function** (`supabase/functions/delete-account/index.ts`; needs no extra secret, it uses the built-in `SUPABASE_SERVICE_ROLE_KEY`). Until then "Hapus akun" says it is not active on the server yet and keeps the user signed in. It was never run (no Deno here).
 - [ ] **Apply the `workouts` migration** (`supabase/migrations/20261204000000_workouts.sql`) to the production database before this branch ships. Until then every workout is kept only on the device and the app says "belum tersimpan ke server".
 - [ ] **AI Coach always answers in "Mode offline" (F13).** The app falls back to offline on a 404 or 5xx from the server, so the `ai-coach` Edge Function is probably not deployed, or its API key secret is not set. I can't check this (no keys). Deploy it and set the secret, then the 5 QA questions can be re-run against the real model.
 - [ ] **QA test data left in your account:** the custom food "QA Kerupuk Tes". The app can't delete it yet. Either wait for task 12 and delete it in the app, or OK me to delete it in the production database. (The 3 QA workouts were never saved to the server, see task 5; they were gone after the app restarted.)
