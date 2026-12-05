@@ -13,7 +13,6 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 ### Missing features (spec, AGENTS.md)
 
 ### Polish
-- [ ] 17. **AI chat doesn't scroll to the newest reply (F15).** The reply is hidden behind the quick-prompt chips.
 - [ ] 18. **Small UI fixes:**
   - The floating button covers the last row's "+" and delete (F01).
   - Tentang dialog buttons are in English: "View licenses", "Close" (F17).
@@ -32,6 +31,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - **QA offline meal:** saved locally with a cloud icon and synced after the network came back.
 
 ## Done since the last list
+- [x] 17. AI chat scrolls to the newest reply after the chips come back (DECISIONS #43).
 - [x] 16. Scanner total card explains unchecked items (DECISIONS #42).
 - [x] 15. GPS workout tracking: recording for Lari/Jalan/Sepeda, route map, session detail with splits, weekly/monthly stats, GPS records, Yoga and Renang in the manual form (DECISIONS #40, #41). Health Connect waits for you.
 - [x] **Reminders (task 14, spec G):** Profil, Pengingat: meals, water, workout, weekly weigh-in; local notifications, off by default. DECISIONS #39.
