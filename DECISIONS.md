@@ -144,3 +144,6 @@ Choices made without asking, newest last. Each says what, why, and how to undo.
    - Search tolerates small typos: a last-resort match (score 30, below every existing tier) when each query word is within 1 edit of a word in the name or aliases (2 edits for words of 8+ letters; words under 4 letters must be a prefix). "nasi gorang" finds Nasi goreng.
    - Not changed: QA read "Tidak apa-apa sekali", but the app says "Tidak apa-apa sesekali" ("now and then"), which is correct.
    - Tests cover the search only; the layout changes were not checked on a device.
+45. **GPS fixes after review (TODO task 15).**
+   - Mulai tapped twice while the permission check was running started two GPS subscriptions and two timers; Stop cancelled only the second, so the foreground notification and the live numbers kept running until the app was killed. `startTracking` now returns early when a session is already running, both at the start and after every wait. Test: two calls, then Stop, leaves no listener.
+   - Correction to #40: leaving out `ACCESS_BACKGROUND_LOCATION` avoids the background-location declaration, but an app targeting Android 14+ that uses a `location` foreground service still has to declare it in Play Console (App content, foreground service permissions) with a short video of the user starting a recording. Added to "Waiting for you".

@@ -179,17 +179,21 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
 
   /// Mengembalikan pesan error (izin/GPS) bila gagal mulai, null bila berjalan.
   Future<String?> startTracking(String type) async {
+    if (state.isTracking) return null;
     _timer?.cancel();
-    await _sub?.cancel();
+    // Kosongkan sebelum await, supaya panggilan kedua tidak menimpa sesi baru.
+    final oldSub = _sub;
     _sub = null;
     _track = null;
+    await oldSub?.cancel();
     final source = _locationSource;
     final useGps = source != null && _gpsTypes.contains(type);
     if (useGps) {
       final message = await source.ensurePermission();
       if (message != null) return message;
-      if (!mounted) return null;
     }
+    // Mulai ditekan lagi selama menunggu: sesi pertama sudah jalan.
+    if (!mounted || state.isTracking) return null;
     final now = DateTime.now();
     state = state.copyWith(
       activityType: type,

@@ -143,6 +143,18 @@ void main() {
       expect(n.state.isTracking, isFalse);
     });
 
+    test('Mulai ditekan dua kali saat izin diperiksa: Stop menghentikan GPS', () async {
+      final src = FakeLocationSource();
+      final n = WorkoutNotifier(locationSource: src);
+      addTearDown(n.dispose);
+      final a = n.startTracking('running');
+      final b = n.startTracking('running');
+      await a;
+      await b;
+      n.stopTracking();
+      expect(src.controller.hasListener, isFalse);
+    });
+
     test('titik GPS menambah jarak; draf gps; berhenti menjadi no-op', () async {
       final src = FakeLocationSource();
       final n = WorkoutNotifier(locationSource: src);
