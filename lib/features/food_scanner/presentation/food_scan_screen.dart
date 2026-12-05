@@ -523,6 +523,26 @@ class _TotalCard extends StatelessWidget {
                         included == count ? '$count makanan dihitung' : '$included dari $count makanan dihitung',
                         style: theme.textTheme.bodySmall?.copyWith(color: scheme.onPrimaryContainer),
                       ),
+                      if (included < count)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.check_box_outlined, size: 16, color: scheme.onPrimaryContainer),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'Centang makanan yang benar untuk menghitung.',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.onPrimaryContainer,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),

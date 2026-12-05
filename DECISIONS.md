@@ -135,3 +135,4 @@ Choices made without asking, newest last. Each says what, why, and how to undo.
    - The manual form adds Yoga (MET 2.5) and Renang (MET 6.0). The live picker keeps Lari/Jalan/Sepeda/Gym.
    - Health Connect / HealthKit is not built: it needs a Play health declaration and a privacy policy first (TODO "Waiting for you").
    - Checked: analyze, tests (stats boundaries, records, detail sheet splits and pace, Yoga kcal), `flutter build apk --debug`. Not checked on a device: tile loading, the following camera, route fit.
+42. **Scanner hint (TODO task 16, QA F06).** When some scanned items are unchecked, the total card says "Centang makanan yang benar untuk menghitung." under "x dari y makanan dihitung", so a "0 kkal" result reads as "tick to count", not "nothing found". What starts checked is unchanged (DECISIONS #23/#24).

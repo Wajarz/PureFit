@@ -13,7 +13,6 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 ### Missing features (spec, AGENTS.md)
 
 ### Polish
-- [ ] 16. **Scanner first impression (F06).** A single-dish scan shows "0 kkal" and a greyed-out Simpan, because perkiraan items start unchecked. Add a hint next to the total ("Centang makanan yang benar untuk menghitung").
 - [ ] 17. **AI chat doesn't scroll to the newest reply (F15).** The reply is hidden behind the quick-prompt chips.
 - [ ] 18. **Small UI fixes:**
   - The floating button covers the last row's "+" and delete (F01).
@@ -33,6 +32,7 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - **QA offline meal:** saved locally with a cloud icon and synced after the network came back.
 
 ## Done since the last list
+- [x] 16. Scanner total card explains unchecked items (DECISIONS #42).
 - [x] 15. GPS workout tracking: recording for Lari/Jalan/Sepeda, route map, session detail with splits, weekly/monthly stats, GPS records, Yoga and Renang in the manual form (DECISIONS #40, #41). Health Connect waits for you.
 - [x] **Reminders (task 14, spec G):** Profil, Pengingat: meals, water, workout, weekly weigh-in; local notifications, off by default. DECISIONS #39.
 - [x] **Favorites (task 13, spec B):** star in the portion sheet, "Favorit" chips in Tambah Makanan; stored on the device per account. DECISIONS #38.
