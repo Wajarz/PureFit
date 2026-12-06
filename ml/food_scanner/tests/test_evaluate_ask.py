@@ -29,4 +29,9 @@ assert out["Lontong"]["ask"] and (out["Lontong"]["n"], out["Lontong"]["ok"]) == 
 assert not out["Nasi"]["ask"], out
 assert set(out) == {"Lontong", "Nasi"}, out
 assert ev.ask_set([{}, {"always_ask": True}]) == frozenset({1})
+
+ev.SKIP[:] = ["a_jpg.rf.1.jpg", "jeruk-v6__*"]
+assert ev.skipped("a_jpg.rf.1.jpg") and ev.skipped("jeruk-v6__x.jpg")
+assert not ev.skipped("a_jpg.rf.2.jpg") and not ev.skipped("x__jeruk-v6__y.jpg")
+ev.SKIP.clear()
 print("ok")

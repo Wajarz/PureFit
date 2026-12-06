@@ -19,6 +19,23 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - [ ] 21. **Full retrain, not a short fine-tune** on `data/coco-b` (task 20 done). Compare old and new model on the coco-b test set; add the new datasets to `assets/models/THIRD_PARTY_NOTICES.txt` before shipping. Ship gate: global P/R not worse at the same threshold, non-food ~1.7% shown / 0% confident, LeFood per food not worse, the always-whole diff loses no confident food. Re-run `evaluate.py --write-always-ask` afterwards.
 - [ ] 22. **Clean up the failed siomay round** (ask first): `runs/seg-small-sb` (about 2 GB) and `exports/sb`, `exports/sb-int8` in the cranky-banach-2131b1 worktree.
 
+### From the task 20 data review (commit `c5e49fc`)
+A subagent reviewed only the task 20 data work. Tasks 8-18 (GPS, UI) were not part of this review.
+Already fixed in `ca1f6b3`: name and flip/rot90 leak checks, copies picked per (split, name) and version count, empty-label photos skipped, single-dish sources no longer mark side dishes as absent, Warteg "Telur Goreng" as an unknown egg, Jeruk capped and rotten oranges dropped, Ayam left out, docs corrected.
+The training data in `data/coco-b` stays as it is: the task 21 run is training on it.
+- [ ] 23. **Leak scan for slightly rotated or sheared twins.** Hujan train copies are rotated up to ±22° and Dietary copies are sheared. The existing checks miss both. Check every coco-b valid/test photo against all train photos of coco-b and coco-sb (the old model's train set) with a rotation sweep. Write the matches to an exclusion list and check the top matches by eye. Do not change `data/coco-b`.
+- [x] 24. **`evaluate.py --exclude`** so both models are scored without the leaked photos, and once more without the Jeruk source's eval photos. The review warned that easy hand-held oranges inflate the overall scores. Done: `--exclude FILE...`, one file name or glob per line, applied to valid, test, negatives and non-food.
+- [ ] 25. **Fairness check:** no coco-b test photo may be in coco-sb train, by name or by picture. Otherwise the old model has seen part of the test set. Covered by the scan in 23, plus an exact file-name check.
+- [x] 26. **Draft the third-party notices** for the 6 new datasets as a separate file. It goes into `assets/models` only when the new model ships. Done: `ml/food_scanner/THIRD_PARTY_NOTICES-coco-b.txt` (section 8, with the MIT text for Dietary).
+- [ ] 27. **After training:** export the new model to its own folder and evaluate old and new with the same exclusions (task 21 ship gate).
+
+Needs you (from the review):
+- **Clean copies of Hujan and Dietary:** re-export these two Roboflow datasets without augmentation. The train copies have 7% noise and ±22° rotation (Hujan) or shear (Dietary), but their test photos are clean. Only you can sign in to Roboflow.
+- **More Gudeg and Buncis photos:** Gudeg grew only +27 boxes and no dataset has Buncis.
+
+Won't fix:
+- **Warteg "Nasi":** about 4 of its 29 boxes are nasi kuning. That is too few to matter, and fixing it would mean relabelling by hand.
+
 ## Checked, not a bug
 - **Nasi putih 180 kcal / 39.8 g carbs per 100 g (F18):** this matches TKPI "Nasi", the project's source. The usual "130 kcal" is the USDA value.
 - **QA offline meal:** saved locally with a cloud icon and synced after the network came back.
@@ -57,5 +74,5 @@ Order: user safety first, then wrong numbers, then missing features, then polish
 - [ ] **AI Coach always answers in "Mode offline" (F13).** The app falls back to offline on a 404 or 5xx from the server, so the `ai-coach` Edge Function is probably not deployed, or its API key secret is not set. I can't check this (no keys). Deploy it and set the secret, then the 5 QA questions can be re-run against the real model.
 - [ ] **QA test data left in your account:** the custom food "QA Kerupuk Tes". You can now delete it in the app: Tambah Makanan, search "QA", menu (three dots) on the "Buatanmu" tile, Hapus. (The 3 QA workouts were never saved to the server.)
 - [ ] **Siomay model:** keep the current model (recommended), ship `exports/sb-int8` anyway, or retrain.
-- [ ] **Review and merge/push `porsi-hitung-butir`.**
+- [ ] **Open the PR for `porsi-hitung-butir`** (pushed 2026-12-05; `gh` is not installed here, so open it from GitHub), then review and merge.
 - [ ] **Offline outbox:** meals that fail to save are lost if the app is closed. Needs your decisions on device storage, logout between accounts, "hapus akun" and duplicate ids (DECISIONS.md #15, MORNING.md).

@@ -12,6 +12,8 @@ Yang diukur (item = makanan yang tampil di layar hasil, skor >= min_score):
 - foto negatif masakan asing (CAFSD/FoodBD): persentase foto dengan hidangan khas Indonesia "yakin".
 - LeFood-Set (berat asli ditimbang): kelas benar? & galat gram (estimasi dari piring) vs porsi
   standar sebagai pembanding.
+- --exclude FILE: satu nama file atau pola glob per baris (mis. hasil leak_scan.py, atau
+  `pengenalan-kualitas-buah-jeruk-v6-jeruk__*`); foto itu dilewati di valid, test, negatif, dan bukan-makanan.
 - --photos: foto bebas (mis. foto pengguna) -> gambar overlay di <out>/overlays.
 --write-threshold menulis ambang hasil valid ke file label.
 --write-always-ask menulis "always_ask": true pada makanan yang hasil "yakin"-nya sering salah (batas atas
@@ -22,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import fnmatch
 import json
 import math
 import sys
@@ -43,6 +46,11 @@ LEFOOD_CLASSES = {  # folder LeFood -> kelas pemindai (hanya yang jelas sama)
 }
 THRESHOLDS = [round(t, 2) for t in np.arange(0.30, 0.96, 0.05)]
 MATCH_IOU = 0.5
+SKIP: list[str] = []  # pola --exclude
+
+
+def skipped(name: str) -> bool:
+    return any(fnmatch.fnmatchcase(name, p) for p in SKIP)
 
 
 def ask_set(classes) -> frozenset[int]:
@@ -146,7 +154,8 @@ def run_split(scanner: Scanner, data: Path, split: str, masks: dict, limit: int 
     for a in coco["annotations"]:
         by_img[a["image_id"]].append(a)
     m = scanner.labels["outputs"]["mask_size"]
-    images = coco["images"][:limit] if limit else coco["images"]
+    images = [i for i in coco["images"] if not skipped(i["file_name"])]
+    images = images[:limit] if limit else images
     rows = []
     for n, info in enumerate(images, 1):
         dets, _, _, _ = scanner(data / split / info["file_name"])
@@ -203,7 +212,8 @@ def per_class(rows, classes, threshold: float, ask: frozenset = frozenset()):
 
 
 def negatives(scanner: Scanner, data: Path, split: str, threshold: float):
-    files = sorted(p for p in (data / split).glob("merged-v4-neg-*") if "neg-cafsd" in p.name or "neg-foodbd" in p.name)
+    files = sorted(p for p in (data / split).glob("merged-v4-neg-*") if ("neg-cafsd" in p.name or "neg-foodbd" in p.name)
+                   and not skipped(p.name))
     distinct = any_food = 0
     for p in files:
         dets, _, _, _ = scanner(p)
@@ -216,7 +226,7 @@ def negatives(scanner: Scanner, data: Path, split: str, threshold: float):
 
 def nonfood(scanner: Scanner, data: Path, split: str, threshold: float):
     """Foto bukan makanan (COCO: kucing, anjing, orang, ruangan): bagian foto yang tetap menampilkan makanan."""
-    files = sorted((data / split).glob("coco-nonfood__*"))
+    files = sorted(p for p in (data / split).glob("coco-nonfood__*") if not skipped(p.name))
     shown = confident = 0
     for p in files:
         dets, _, _, _ = scanner(p)
@@ -331,6 +341,7 @@ def main() -> None:
     p.add_argument("--target-precision", type=float, default=0.9)
     p.add_argument("--limit", type=int, help="batasi jumlah foto per split (uji cepat)")
     p.add_argument("--photos", type=Path, nargs="*", default=[])
+    p.add_argument("--exclude", type=Path, nargs="*", default=[], help="file daftar nama/pola foto yang dilewati")
     p.add_argument("--write-threshold", action="store_true")
     p.add_argument("--write-always-ask", action="store_true", help="tulis always_ask ke file label (butuh split)")
     p.add_argument("--skip-splits", action="store_true", help="hanya LeFood & --photos")
@@ -338,10 +349,11 @@ def main() -> None:
     if args.write_always_ask and args.skip_splits:
         p.error("--write-always-ask butuh split valid/test (jangan pakai --skip-splits)")
 
+    SKIP.extend(ln.strip() for f in args.exclude for ln in f.read_text(encoding="utf-8").splitlines() if ln.strip())
     labels = json.loads(args.labels.read_text(encoding="utf-8"))
     scanner = Scanner(args.model, labels)
     nc = len(labels["classes"])
-    report: dict = {"model": args.model.name}
+    report: dict = {"model": args.model.name, "exclude": [str(f) for f in args.exclude], "excluded_patterns": len(SKIP)}
     if not args.skip_splits:
         masks = json.loads((args.data / "class_masks.json").read_text(encoding="utf-8"))
         valid = run_split(scanner, args.data, "valid", masks["valid"], args.limit)
