@@ -50,7 +50,8 @@ SKIP: list[str] = []  # pola --exclude
 
 
 def skipped(name: str) -> bool:
-    return any(fnmatch.fnmatchcase(name, p) for p in SKIP)
+    # Nama persis dulu: nama file Roboflow bisa berisi "[" atau "?" yang dibaca fnmatch sebagai pola.
+    return name in SKIP or any(fnmatch.fnmatchcase(name, p) for p in SKIP)
 
 
 def ask_set(classes) -> frozenset[int]:

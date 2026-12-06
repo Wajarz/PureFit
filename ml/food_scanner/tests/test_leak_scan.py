@@ -40,5 +40,16 @@ with tempfile.TemporaryDirectory() as d:
     near = best(orig, twin, tmp)
     far = min(best(orig, photo(s), tmp) for s in (2, 3, 4))
     assert near <= 40 < far, (near, far)
+    # NCC setelah disejajarkan: kembaran tinggi, foto lain rendah, foto polos 0.
+    tw = tmp / "tw.png"
+    twin.save(tw)
+    q, names = ls.variants(ls.load(tmp / "e.png"))
+    v = ls.parse_variant(names[int(ls.distances(q, ls.crop_hash(ls.load(tw))[None]).argmin())])
+    assert ls.ncc(ls.transform(ls.load(tmp / "e.png"), v), ls.load(tw)) > 0.9
+    photo(2).save(tmp / "o.png")
+    assert ls.ncc(ls.load(tmp / "e.png"), ls.load(tmp / "o.png")) < 0.5
+    Image.new("RGB", (640, 480), "white").save(tmp / "w.png")
+    assert ls.ncc(ls.load(tmp / "w.png"), ls.load(tmp / "w.png")) == 0.0
+    assert all(ls.parse_variant(ls.variant_name(v)) == v for v in ls.VARIANTS)
     assert ls.distances(np.zeros((2, 4), np.uint64), np.full((3, 4), 2**64 - 1, np.uint64)).tolist() == [[256] * 3] * 2
 print("ok")
