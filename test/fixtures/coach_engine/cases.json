@@ -212,12 +212,12 @@
       ]
      },
      {
-      "calories": 1396,
-      "price": 62000,
+      "calories": 1395,
+      "price": 61250,
       "meals": [
-       "oat*1.0+telur_ceplok*2.0",
+       "oat*1.25+telur_rebus*2.0",
        "kentang_rebus*0.5+ayam_bakar*2.0+urap*1.0",
-       "bihun*1.0+edamame*2.0+sayur_bening*1.0",
+       "lontong*0.5+edamame*2.0+urap*1.0",
        "susu_rendah_lemak*1.5"
       ]
      },
@@ -242,12 +242,12 @@
       ]
      },
      {
-      "calories": 1407,
-      "price": 68750,
+      "calories": 1406,
+      "price": 79000,
       "meals": [
-       "oat*1.25+telur_dadar*1.5",
-       "ubi_rebus*0.5+sate_kambing*1.0+sayur_bening*1.0",
-       "lontong*0.5+ayam_goreng*1.5+brokoli_rebus*1.0",
+       "nasi_tim_ayam*1.25",
+       "mie_telur*0.5+sate_kambing*1.0+salad_sayur*1.0",
+       "ubi_rebus*0.5+ayam_goreng*1.5+sayur_bening*1.0",
        "susu_kedelai*1.5"
       ]
      }
@@ -335,23 +335,23 @@
       ]
      },
      {
-      "calories": 1239,
-      "price": 48000,
+      "calories": 1249,
+      "price": 46250,
       "meals": [
-       "jagung_rebus*1.5+tahu_goreng*2.0",
-       "kentang_rebus*1.0+tempe_orek*2.0+sayur_bening*1.0",
-       "ubi_rebus*1.0+edamame*2.0+brokoli_rebus*1.0",
-       "semangka*2.0"
+       "oatmeal_pisang*1.25",
+       "kentang_rebus*0.75+tempe_orek*2.0+urap*1.0",
+       "kentang_rebus*0.5+edamame*2.0+sayur_bening*1.0",
+       "susu_kedelai*1.5"
       ]
      },
      {
-      "calories": 1249,
-      "price": 34750,
+      "calories": 1236,
+      "price": 35750,
       "meals": [
-       "lontong*0.75+tempe_kukus*2.0",
-       "nasi_kuning*0.75+tahu_bacem*2.0+sayur_bening*1.0",
-       "ubi_rebus*0.75+tempe_orek*2.0+sayur_bening*1.0",
-       "susu_kedelai*1.5"
+       "oatmeal_pisang*1.25",
+       "kentang_rebus*1.5+tahu_goreng*2.0+sayur_bening*1.0",
+       "kentang_rebus*0.5+tempe_kukus*2.0+urap*1.0",
+       "semangka*2.0"
       ]
      },
      {
@@ -365,12 +365,12 @@
       ]
      },
      {
-      "calories": 1236,
-      "price": 38250,
+      "calories": 1235,
+      "price": 46750,
       "meals": [
-       "jagung_rebus*1.5+tahu_goreng*2.0",
-       "kentang_rebus*1.5+tahu_kukus*2.0+sayur_bening*1.0",
-       "ubi_rebus*0.75+tempe_orek*2.0+sayur_bening*1.0",
+       "oatmeal_pisang*1.25",
+       "kentang_rebus*2.0+tahu_kukus*2.0+salad_sayur*1.0",
+       "nasi_merah*0.5+tempe_orek*2.0+brokoli_rebus*1.0",
        "mangga*1.0"
       ]
      }
@@ -398,23 +398,23 @@
    "expected": {
     "days": [
      {
-      "calories": 2220,
+      "calories": 2212,
       "price": 56000,
       "meals": [
        "nasi_putih*1.5+dada_ayam*1.0",
        "mie_telur*0.75+ayam_goreng*2.0+sayur_lodeh*1.0",
        "nasi_putih*0.5+tempe_kukus*2.0+pecel*1.0",
-       "lemper*2.0"
+       "bubur_kacang_hijau*1.0"
       ]
      },
      {
-      "calories": 2212,
-      "price": 49500,
+      "calories": 2207,
+      "price": 51750,
       "meals": [
        "oat*2.0+tempe_kukus*2.0",
        "nasi_putih*1.25+ayam_goreng*2.0+wortel_rebus*1.0",
        "mie_telur*2.0+tahu_kukus*2.0+sayur_sop*1.0",
-       "singkong_rebus*1.5"
+       "bubur_kacang_hijau*1.0"
       ]
      },
      {
@@ -438,13 +438,13 @@
       ]
      },
      {
-      "calories": 2180,
-      "price": 60000,
+      "calories": 2239,
+      "price": 58500,
       "meals": [
        "oat*2.0+telur_balado*2.0",
        "nasi_putih*1.0+ikan_kembung_goreng*2.0+sayur_sop*1.0",
        "kentang_rebus*0.5+tempe_goreng*2.0+pecel*1.0",
-       "jambu_biji*2.0"
+       "kacang_tanah*1.5"
       ]
      },
      {
@@ -458,13 +458,13 @@
       ]
      },
      {
-      "calories": 2239,
-      "price": 55000,
+      "calories": 2203,
+      "price": 56500,
       "meals": [
        "oat*2.0+telur_dadar*2.0",
        "nasi_putih*1.5+ikan_tongkol_balado*2.0+sayur_asem*1.0",
        "kentang_rebus*0.5+tempe_goreng*2.0+pecel*1.0",
-       "kacang_tanah*1.5"
+       "lemper*2.0"
       ]
      }
     ],
@@ -492,12 +492,12 @@
     "days": [
      {
       "calories": 1800,
-      "price": 109500,
+      "price": 108500,
       "meals": [
        "jagung_rebus*1.25+dada_ayam*2.0",
        "kentang_rebus*0.75+rawon*2.0+sayur_sop*1.0",
        "bihun*0.5+sate_kambing*1.0+urap*1.0",
-       "susu_kedelai*2.0"
+       "mangga*1.5"
       ]
      },
      {
@@ -553,8 +553,8 @@
       "calories": 396
      },
      {
-      "key": "oat*1.5+telur_rebus*2.0",
-      "calories": 388
+      "key": "oat*1.25+pepes_tahu*2.0",
+      "calories": 385
      }
     ],
     "note": null

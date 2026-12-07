@@ -17,6 +17,10 @@ Aplikasi kesehatan untuk masyarakat Indonesia: tracking kalori, database makanan
 | **Pindai foto makanan** | Tombol **Pindai** (Beranda, Catat Makanan, Tambah Makanan): ambil/pilih foto → tiap makanan diberi outline + nama, gram diperkirakan dari ukurannya di piring/mangkuk, total kalori & makro langsung tampil. Tebakan kurang yakin ditandai "perkiraan"; ketuk untuk memilih tebakan lain atau menggeser porsi. 62 makanan + piring/mangkuk, offline, di perangkat (ONNX Runtime). |
 | **Database makanan** | 156 makanan Indonesia bawaan (offline) berbasis TKPI & referensi gizi umum, pencarian toleran ejaan (`nasgor`, `mie/mi`, `indomie`), kategori, porsi/gram, makanan buatan sendiri ("Makananku"), produk kemasan via Open Food Facts, riwayat "Terakhir dicatat". |
 | **AI Coach (Claude)** | Chat streaming, tahu konteks user (profil, target, catatan makan 7 hari, tren berat), riwayat tersimpan, rate limit per user, guardrails (bukan pengganti dokter, batas kalori minimum, deteksi tanda gangguan makan, anti prompt injection). Fallback jawaban offline jika server tidak terjangkau. |
+| **Olahraga (v1.1)** | Catat olahraga manual (tanpa live tracking GPS): 11 aktivitas MET + "Lainnya", durasi, jarak opsional, catatan. Kalori dihitung dari berat badanmu (MET × kg × jam) dan bisa diubah. Kartu minggu ini menuju **150 menit** aktivitas sedang (WHO; intensitas berat dihitung 2×). Edit dan hapus dengan konfirmasi + "Batalkan". Kalori terbakar hari ini ikut menambah sisa kalori. Disimpan di tabel `workout_logs`. |
+| **Timbangan (v1.1)** | Hapus dengan konfirmasi + SnackBar "Batalkan" 5 detik (server baru dihapus setelahnya). Cek input: di luar 30–300 kg dan tanggal masa depan ditolak; lonjakan >2 kg/hari atau >5% dalam 7 hari minta konfirmasi ("Perbaiki" / "Tetap simpan"); nilai sama di hari yang sama tidak disimpan; lebih dari 3 catatan sehari menawarkan ganti; lebih dari 5 kali simpan per menit dikunci 30 detik. Grafik memakai satu angka per hari (timbangan pagi pertama, selain itu rata-rata). Server membatasi laju insert lewat trigger. |
+| **Check-in & gamifikasi (v1.1)** | Kartu di Beranda: kalender mini 7 hari, api streak, perisai, level, misi harian. Check-in memilih suasana hati (5 emoji) dan kualitas tidur (opsional), lalu animasi + getar + "+10 XP · Streak N hari", tips harian dari FAQ, dan misi hari ini. XP sekali per aksi per hari (check-in 10, semua makan utama 15, target air 10, olahraga 15, timbang 10, misi 20). Level 100/250/450…: Pemula, Konsisten, Disiplin, Inspirasi. Perisai streak: 1 per 7 hari, maks 2, otomatis menutup hari terlewat. 9 badge (termasuk Catat Makan 7 Hari, Pejuang Air, Aktif 150 Menit, Tren Turun, Pagi Sehat); layar badge menampilkan yang terkunci abu-abu dengan syaratnya. Pengingat lokal jam 19.00 (bisa diubah atau dimatikan di Profil). Streak dihitung dari `check_ins`, XP dari `xp_events` (unik per hari per aksi). |
+| **Riwayat makanan (v1.1)** | Strip 7 hari (geser antar minggu, pilih tanggal di kalender) dengan titik warna (hijau ±10% target, kuning lewat, abu-abu kosong), detail hari terpilih maks 3 catatan per waktu makan + "+N lainnya", tabel ringkas hari sebelumnya + "Lihat 7 hari sebelumnya", ringkasan minggu bisa dilipat, pencarian. Catatan yang sama persis digabung jadi satu baris ×N (SnackBar "Digabung: Nasi putih ×2" dengan Batalkan; tombol −/+ dan "Pisahkan" di lembar detail). |
 | **Desain** | Tema "Kunyit" terang & gelap (Profil → Tampilan: Ikut HP / Terang / Gelap, diingat di perangkat): foto besar di Beranda dengan angka sisa kalori menimpanya, krem dan cabai saat terang, cokelat kopi dan kunyit saat gelap, foto desain berlisensi CC0/CC BY untuk layar utama dan 16 menu rekomendasi, bukan tiap makanan (kredit di `assets/images/CREDITS.txt` dan halaman lisensi aplikasi), tombol **Pindai** di tengah menu bawah, font Rubik untuk isi dan Gelasio untuk judul & angka besar (OFL). Olahraga dan Timbang dibuka dari Beranda. Kontras teks ≥ 4,5:1 dijaga tes `test/core/theme_contrast_test.dart`. |
 
 ---
@@ -48,6 +52,8 @@ npx supabase db push --remote
 - `20261204100000_meal_plans.sql` — tabel `meal_plans` (RLS: hanya pemilik) untuk meal plan yang disusun AI Coach; rencana terbaru yang masih berlaku dibaca sebagai "meal plan aktif".
 - `20261205000000_ai_cost_control.sql` — kontrol biaya AI: `ai_usage` (token per request), `ai_model_prices`, laporan biaya (`ai_cost_report`, `ai_cost_per_user`, `ai_cost_daily`), `user_plans` (gratis/premium), `coach_memory` (ringkasan riwayat), `ai_answer_cache`, dan kolom `meal_plans.explanation`. Lihat bagian *Kontrol biaya* di bawah.
 - `20261206000000_coach_safety_feedback.sql` — keamanan dan kualitas AI Coach: `coach_feedback` (jempol naik/turun + alasan + komentar, RLS hanya untuk jawaban milik sendiri), kolom `ai_usage.guardrails`, jenis `guardrail` di `ai_usage`, dan laporan `coach_feedback_review` / `coach_feedback_daily` (hanya service_role). Lihat bagian *Keamanan dan kualitas* di bawah.
+- `20261207000000_v1_1_logs_checkins.sql` — v1.1: `workout_logs` (catatan olahraga), `water_logs` (air minum per hari), `check_ins` (satu per hari, suasana hati + tidur), `xp_events` (unik per user/hari/aksi), `user_badges`, kolom `food_logs.servings` (1–20, kalori & makro tetap disimpan sebagai total), dan trigger `enforce_insert_rate` (batas insert per menit/hari untuk timbangan, catatan makan, dan olahraga). Semua dengan RLS `user_id = auth.uid()` dan grant eksplisit.
+- `20261207000100_food_items_v1_1.sql` — 9 makanan baru untuk variasi menu sarapan dan camilan (bubur kacang hijau, nasi tim ayam, oatmeal pisang, roti gandum telur, pepes tahu, jagung bakar, getuk, puding susu, rujak buah) beserta meta mesin hitung.
 
 ### 2. API key Claude (hanya di server, hanya untuk AI Coach)
 
@@ -150,7 +156,12 @@ Sebelum memanggil server, aplikasi mencoba menjawab sendiri lewat `CoachRouter` 
 | Meal plan 1–7 hari | `MealPlanGenerator` + kartu meal plan (disimpan ke `meal_plans`) |
 | Gizi makanan (termasuk "X atau Y") | Database makanan + kartu gizi |
 | Kalori terbakar | MET × berat × durasi |
+| Saran olahraga (v1.1) | `ExerciseAdvisor` + kartu olahraga: menit, alat (sepeda, dumbbell, tali, kolam), di rumah/luar, sisa menuju 150 menit minggu ini, latihan ringan setelah hari berat, rotasi kardio/kekuatan/kelenturan, atau rencana seminggu |
 | Pertanyaan umum | FAQ (`assets/data/coach_faq.json`) |
+
+**Variasi menu (v1.1):** menu dipilih acak berbobot dari 12 teratas (3–5 pilihan) dengan seed tanggal + waktu makan + jumlah permintaan hari itu, jadi bertanya "menu makan malam" lagi memberi set lain. Menu yang disarankan 3 hari terakhir dan makanan yang dimakan lebih dari 3×/minggu diberi penalti, maksimal 2 pilihan per sumber protein, dan minimal 1 pilihan nabati. Tombol **Kasih pilihan lain** memberi set baru dengan filter yang sama. Ingatan menu disimpan di secure storage perangkat. Pembuka/penutup jawaban bervariasi dan menyapa nama + waktu.
+
+**Mode offline (v1.1):** jika router ragu dan server AI tidak tersedia, `OfflineCoach` tidak lagi memberi menu tetap. Pertanyaan yang mirip FAQ ditanggapi "Mungkin maksudmu:" dengan 2–3 tombol; selain itu tampil ringkasan hari ini (sisa kalori, air, menit olahraga minggu ini) dan tombol pintas (Sisa kaloriku, Menu makan sekarang, Buatkan meal plan, Saran olahraga, Kalori makanan). Label "Mode offline" tetap tampil. Pertanyaan yang tidak dipahami dicatat di perangkat (maks 30, tanpa data pribadi: nama, email, angka, dan tautan dihapus) untuk menambah FAQ.
 
 Kartu punya tombol **Simpan ke catatan makan**. Jika ragu (kondisi medis, obat, hipotesis "kalau aku makan…", makanan atau satuan yang tidak pasti, pertanyaan bebas), pesan diteruskan ke LLM. Tanya-jawab dari router tetap disimpan ke `chat_messages` supaya percakapan lanjutan ke LLM nyambung. Persentase pesan yang dijawab di HP tercatat per perangkat (hanya hitungan per niat, bukan isi pesan) dan tampil di menu **Tentang AI Coach**. Ukuran pada korpus uji: `flutter test test/features/ai_coach/domain/router_corpus_test.dart` (mencetak niat tiap pesan).
 
@@ -238,7 +249,9 @@ flutter run --dart-define=SUPABASE_URL=https://xxx.supabase.co --dart-define=SUP
 
 > Constraint SDK di `pubspec.yaml` adalah `^3.12.0` (Flutter 3.44+). Sebelumnya `^3.13.5`, yang membuat `pub get` gagal di Flutter 3.44.
 
-Tanpa Edge Function yang ter-deploy, aplikasi tetap jalan: AI Coach memakai jawaban offline sederhana.
+Tanpa Edge Function yang ter-deploy, aplikasi tetap jalan: AI Coach memakai router di HP dan mode offline.
+
+**Pengingat check-in (Android):** `flutter_local_notifications` 22 butuh *core library desugaring* (sudah diaktifkan di `android/app/build.gradle.kts`) dan izin `POST_NOTIFICATIONS` + `RECEIVE_BOOT_COMPLETED` di manifest. Izin notifikasi diminta setelah check-in pertama (atau saat pengingat diaktifkan di Profil). Jadwal memakai alarm tidak tepat waktu (`inexactAllowWhileIdle`), jadi tidak butuh izin alarm tepat; notifikasi bisa muncul beberapa menit setelah jamnya.
 
 ### Build rilis (ukuran kecil)
 
@@ -262,6 +275,8 @@ flutter test
 ```
 
 Mencakup: rumus kalori & prediksi berat, integritas database makanan (nilai gizi & konsistensi kalori vs makro), mesin pencarian, parser Open Food Facts, parser SSE streaming, guardrails AI, `ChatNotifier` (streaming, fallback offline, rate limit), validator auth, aturan onboarding, sinkronisasi catatan makan, aturan pemindai foto (sama dengan Python, fixture `test/fixtures/food_scanner/rules.json`), dan widget test alur login → onboarding → beranda → logout.
+
+Tes v1.1: `test/features/weight_prediction/weight_input_check_test.dart` (setiap aturan cek timbangan), `test/features/calorie_tracker/food_merge_test.dart` (gabung ×N: nama beda huruf besar, berat beda, waktu makan beda, hari beda; ringkasan hari dan batas 3 per waktu makan), `test/features/workout_tracker/workout_log_test.dart`, `test/features/gamification/gamification_test.dart` (streak, perisai, XP, level, misi, badge, pengingat), dan `test/features/ai_coach/domain/coach_v11_test.dart` (3× "menu makan malam" memberi set berbeda, kartu saran olahraga, fallback offline, log pertanyaan).
 
 ---
 

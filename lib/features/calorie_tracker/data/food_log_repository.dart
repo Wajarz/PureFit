@@ -18,6 +18,9 @@ abstract class FoodLogRepository {
   Future<List<FoodEntry>> search(String query, {int limit = 100});
 
   Future<FoodEntry> insert(FoodEntry entry);
+
+  /// Ubah porsi dan total (dipakai saat catatan digabung atau dipecah).
+  Future<FoodEntry> update(FoodEntry entry);
   Future<void> delete(String id);
 }
 
@@ -28,7 +31,7 @@ class SupabaseFoodLogRepository implements FoodLogRepository {
   SupabaseFoodLogRepository(this._client, this._userId);
 
   static const _columns =
-      'id, food_item_id, name, meal_type, amount, unit, calories, protein_g, carbs_g, fat_g, source, logged_at';
+      'id, food_item_id, name, meal_type, amount, unit, calories, protein_g, carbs_g, fat_g, source, logged_at, servings';
 
   FoodEntry _map(Map<String, dynamic> row) {
     int toInt(Object? value) => value is num ? value.round() : 0;
@@ -45,6 +48,7 @@ class SupabaseFoodLogRepository implements FoodLogRepository {
       amount: (row['amount'] as num?)?.toDouble(),
       unit: row['unit'] as String?,
       source: row['source'] as String? ?? 'manual',
+      servings: (row['servings'] as num?)?.round() ?? 1,
     );
   }
 
@@ -135,7 +139,26 @@ class SupabaseFoodLogRepository implements FoodLogRepository {
           'fat_g': entry.fat.clamp(0, 1000),
           'source': entry.source,
           'logged_at': entry.time.toUtc().toIso8601String(),
+          'servings': entry.servings.clamp(1, 20),
         })
+        .select(_columns)
+        .single();
+    return _map(row);
+  }
+
+  @override
+  Future<FoodEntry> update(FoodEntry entry) async {
+    final row = await _client
+        .from('food_logs')
+        .update({
+          'servings': entry.servings.clamp(1, 20),
+          'calories': entry.calories.clamp(0, 10000),
+          'protein_g': entry.protein.clamp(0, 1000),
+          'carbs_g': entry.carbs.clamp(0, 1000),
+          'fat_g': entry.fat.clamp(0, 1000),
+        })
+        .eq('id', entry.id)
+        .eq('user_id', _userId)
         .select(_columns)
         .single();
     return _map(row);
@@ -190,5 +213,13 @@ class InMemoryFoodLogRepository implements FoodLogRepository {
     final saved = entry.copyWith(id: 'mem-${_counter++}');
     entries.add(saved);
     return saved;
+  }
+
+  @override
+  Future<FoodEntry> update(FoodEntry entry) async {
+    final index = entries.indexWhere((e) => e.id == entry.id);
+    if (index < 0) throw StateError('Catatan tidak ditemukan');
+    entries[index] = entry;
+    return entry;
   }
 }

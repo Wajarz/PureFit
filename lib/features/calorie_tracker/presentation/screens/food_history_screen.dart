@@ -3,14 +3,19 @@ import 'dart:async';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
+import 'package:purefit/core/widgets/confirm_delete.dart';
 import 'package:purefit/features/calorie_tracker/domain/food_history.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/calorie_tracker/presentation/food_history_provider.dart';
+import 'package:purefit/features/calorie_tracker/presentation/widgets/food_added_snackbar.dart';
+import 'package:purefit/features/calorie_tracker/presentation/widgets/food_entry_widgets.dart';
 import 'package:purefit/features/food_database/presentation/add_food_screen.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
 
-/// Riwayat makanan yang pernah dicatat, dikelompokkan per hari.
+/// Riwayat makanan: pemilih tanggal di atas, detail satu hari, lalu tabel
+/// ringkas hari-hari sebelumnya.
 class FoodHistoryScreen extends ConsumerStatefulWidget {
   /// Jam sekarang; bisa diganti di test.
   final DateTime Function() now;
@@ -22,30 +27,22 @@ class FoodHistoryScreen extends ConsumerStatefulWidget {
 }
 
 class _FoodHistoryScreenState extends ConsumerState<FoodHistoryScreen> {
-  final _searchController = TextEditingController();
-  final _scrollController = ScrollController();
-  Timer? _debounce;
+  static const _tablePage = 7;
 
-  @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(_onScroll);
-  }
+  final _searchController = TextEditingController();
+  Timer? _debounce;
+  late DateTime _selected = dayOf(widget.now());
+  int _tableDays = _tablePage;
+  bool _summaryOpen = true;
 
   @override
   void dispose() {
     _debounce?.cancel();
     _searchController.dispose();
-    _scrollController.dispose();
     super.dispose();
   }
 
-  void _onScroll() {
-    final position = _scrollController.position;
-    if (position.extentAfter < 600 && !ref.read(foodHistoryProvider).inSearch) {
-      ref.read(foodHistoryProvider.notifier).loadMore();
-    }
-  }
+  DateTime get _today => dayOf(widget.now());
 
   void _onSearchChanged(String value) {
     setState(() {}); // tombol hapus di kolom cari
@@ -62,10 +59,34 @@ class _FoodHistoryScreenState extends ConsumerState<FoodHistoryScreen> {
     setState(() {});
   }
 
-  void _showSnack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message), duration: const Duration(seconds: 2)));
+  void _select(DateTime day) {
+    final target = dayOf(day);
+    if (target.isAfter(_today)) return;
+    setState(() => _selected = target);
+    ref.read(foodHistoryProvider.notifier).loadDay(target);
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selected,
+      firstDate: addDays(_today, -365),
+      lastDate: _today,
+      helpText: 'Lihat tanggal',
+      cancelText: 'Batal',
+      confirmText: 'Pilih',
+    );
+    if (picked != null && mounted) _select(picked);
+  }
+
+  void _showMoreDays() {
+    setState(() => _tableDays += _tablePage);
+    final history = ref.read(foodHistoryProvider);
+    final oldest = addDays(_today, -_tableDays);
+    final loadedFrom = history.loadedFrom;
+    if (loadedFrom != null && oldest.isBefore(loadedFrom)) {
+      ref.read(foodHistoryProvider.notifier).loadMore();
+    }
   }
 
   void _openAdd(DateTime day) {
@@ -80,12 +101,11 @@ class _FoodHistoryScreenState extends ConsumerState<FoodHistoryScreen> {
   }
 
   Future<void> _pickDateAndAdd() async {
-    final today = dayOf(widget.now());
     final picked = await showDatePicker(
       context: context,
-      initialDate: addDays(today, -1),
-      firstDate: addDays(today, -365),
-      lastDate: today,
+      initialDate: addDays(_today, -1),
+      firstDate: addDays(_today, -365),
+      lastDate: _today,
       helpText: 'Tambah makanan ke tanggal',
       cancelText: 'Batal',
       confirmText: 'Pilih',
@@ -93,29 +113,45 @@ class _FoodHistoryScreenState extends ConsumerState<FoodHistoryScreen> {
     if (picked != null && mounted) _openAdd(picked);
   }
 
-  Future<void> _openEntry(FoodEntry entry, {required bool canDelete}) async {
+  Future<void> _delete(FoodEntry entry) async {
+    final ok = await confirmDelete(context, title: deleteTitleFor(entry, today: widget.now()));
+    if (!ok || !mounted) return;
+    final notifier = ref.read(foodHistoryProvider.notifier);
+    await deleteWithUndo<FoodEntry>(
+      context,
+      hide: () => notifier.hide(entry),
+      restore: notifier.restore,
+      commit: notifier.commitDelete,
+      message: '${entry.name} dihapus',
+    );
+  }
+
+  void _openEntry(FoodEntry entry, {required bool canEdit}) {
     final now = widget.now();
-    final action = await showModalBottomSheet<_EntryAction>(
+    final notifier = ref.read(foodHistoryProvider.notifier);
+    showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => _EntrySheet(
+      builder: (_) => FoodEntrySheet(
         entry: entry,
         dayLabel: formatDayLabel(entry.time, today: now),
-        initialMealType: MealType.suggestedFor(now),
-        canDelete: canDelete,
+        onServings: canEdit ? (n) => notifier.setServings(entry, n) : null,
+        onSplit: canEdit ? () => notifier.split(entry) : null,
+        relogMealType: MealType.suggestedFor(now),
+        onRelog: (mealType) {
+          final result = notifier.relogToday(entry, mealType: mealType);
+          final tracking = ref.read(trackingProvider.notifier);
+          showFoodAddedSnackBar(
+            context,
+            result: result,
+            addedMessage: '${entry.name} dicatat lagi di ${MealType.byKey(mealType).label} hari ini.',
+            onUndoMerge: () => tracking.undoMerge(result),
+          );
+        },
+        onDelete: canEdit ? () => _delete(entry) : null,
       ),
     );
-    if (action == null || !mounted) return;
-    final notifier = ref.read(foodHistoryProvider.notifier);
-    switch (action) {
-      case _Relog(:final mealType):
-        notifier.relogToday(entry, mealType: mealType);
-        _showSnack('${entry.name} dicatat lagi di ${MealType.byKey(mealType).label} hari ini.');
-      case _Delete():
-        final ok = await notifier.delete(entry);
-        if (ok && mounted) _showSnack('${entry.name} dihapus dari riwayat.');
-    }
   }
 
   @override
@@ -125,12 +161,25 @@ class _FoodHistoryScreenState extends ConsumerState<FoodHistoryScreen> {
     final notifier = ref.read(foodHistoryProvider.notifier);
     final now = widget.now();
     final todayEntries = tracking.foodLogs.where((e) => isSameDay(e.time, now)).toList();
+    final all = [...todayEntries, ...history.past];
+    final target = tracking.targetCalories;
 
-    final entries = history.inSearch
-        ? [...todayEntries.where((e) => matchesQuery(e, history.query)), ...history.searchResults]
-        : [...todayEntries, ...history.past];
-    final days = groupByDay(entries);
-    final matchCount = days.fold(0, (total, d) => total + d.entries.length);
+    final searchDays = history.inSearch
+        ? groupByDay([
+            ...todayEntries.where((e) => matchesQuery(e, history.query)),
+            ...history.searchResults,
+          ])
+        : const <DayHistory>[];
+    final matchCount = searchDays.fold(0, (total, d) => total + d.entries.length);
+
+    final days = {for (final d in groupByDay(all)) d.day: d};
+    final selectedHistory = days[_selected] ?? DayHistory(day: _selected, entries: const []);
+    bool canEdit(DateTime day) => history.canEditPast || isSameDay(day, now);
+    final rows = daySummaryRows(all, from: addDays(_today, -1), days: _tableDays, targetCalories: target);
+    final stripRows = {
+      for (final r in daySummaryRows(all, from: addDays(startOfWeekDay(_selected), 6), days: 7, targetCalories: target))
+        r.day: r,
+    };
 
     return Scaffold(
       appBar: AppBar(
@@ -153,7 +202,6 @@ class _FoodHistoryScreenState extends ConsumerState<FoodHistoryScreen> {
           ]);
         },
         child: ListView(
-          controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
           children: [
@@ -186,15 +234,7 @@ class _FoodHistoryScreenState extends ConsumerState<FoodHistoryScreen> {
                 message: 'Mode Demo hanya menyimpan catatan hari ini. '
                     'Masuk dengan akun supaya riwayatmu tersimpan.',
               ),
-            if (!history.inSearch) ...[
-              _WeekSummaryCard(
-                summary: summarize([...todayEntries, ...history.past], today: now),
-                targetCalories: tracking.targetCalories,
-                today: now,
-              ),
-              const SizedBox(height: 20),
-              const SectionHeader(title: 'Per hari'),
-            ] else
+            if (history.inSearch) ...[
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text(
@@ -206,41 +246,73 @@ class _FoodHistoryScreenState extends ConsumerState<FoodHistoryScreen> {
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
-            if ((history.isLoading || history.isSearching) && days.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (days.isEmpty && !history.inSearch)
-              EmptyState(
-                icon: Icons.history_rounded,
-                title: 'Belum ada riwayat makanan',
-                message: 'Makanan yang kamu catat akan muncul di sini, dikelompokkan per hari.',
-                action: history.canEditPast
-                    ? OutlinedButton.icon(
-                        onPressed: _pickDateAndAdd,
-                        icon: const Icon(Icons.edit_calendar_outlined),
-                        label: const Text('Catat untuk tanggal lain'),
-                      )
-                    : null,
-              ),
-            for (final day in days)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _DayCard(
-                  history: day,
-                  today: now,
-                  targetCalories: history.inSearch ? null : tracking.targetCalories,
-                  onAdd: history.canEditPast || isSameDay(day.day, now)
-                      ? () => _openAdd(day.day)
-                      : null,
-                  onTapEntry: (entry) => _openEntry(
-                    entry,
-                    canDelete: history.canEditPast || isSameDay(entry.time, now),
+              for (final day in searchDays)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _DayDetail(
+                    history: day,
+                    today: now,
+                    targetCalories: null,
+                    limitPerMeal: false,
+                    onAdd: null,
+                    onTapEntry: (entry) => _openEntry(entry, canEdit: canEdit(entry.time)),
                   ),
                 ),
+            ] else ...[
+              _CollapsibleSummary(
+                open: _summaryOpen,
+                onToggle: () => setState(() => _summaryOpen = !_summaryOpen),
+                summary: summarize(all, today: now),
+                targetCalories: target,
+                today: now,
               ),
-            if (!history.inSearch && days.isNotEmpty) _Footer(state: history, onMore: notifier.loadMore),
+              const SizedBox(height: 12),
+              _WeekStrip(
+                selected: _selected,
+                today: _today,
+                rows: stripRows,
+                onSelect: _select,
+                onPickDate: _pickDate,
+              ),
+              const SizedBox(height: 12),
+              if (history.isLoading && selectedHistory.entries.isEmpty && !isSameDay(_selected, now))
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else
+                _DayDetail(
+                  history: selectedHistory,
+                  today: now,
+                  targetCalories: target,
+                  limitPerMeal: true,
+                  onAdd: canEdit(_selected) ? () => _openAdd(_selected) : null,
+                  onTapEntry: (entry) => _openEntry(entry, canEdit: canEdit(entry.time)),
+                ),
+              if (history.canEditPast) ...[
+                const SizedBox(height: 20),
+                const SectionHeader(title: 'Hari-hari sebelumnya'),
+                _SummaryTable(
+                  rows: rows,
+                  today: now,
+                  selected: _selected,
+                  onSelect: _select,
+                ),
+                if (history.isLoadingMore)
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_tableDays < 365)
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: _showMoreDays,
+                      icon: const Icon(Icons.expand_more_rounded),
+                      label: const Text('Lihat 7 hari sebelumnya'),
+                    ),
+                  ),
+              ],
+            ],
           ],
         ),
       ),
@@ -248,35 +320,435 @@ class _FoodHistoryScreenState extends ConsumerState<FoodHistoryScreen> {
   }
 }
 
-class _Footer extends StatelessWidget {
-  final FoodHistoryState state;
-  final VoidCallback onMore;
+/// Senin pada minggu [day].
+DateTime startOfWeekDay(DateTime day) => addDays(dayOf(day), -(day.weekday - 1));
 
-  const _Footer({required this.state, required this.onMore});
+Color statusColor(BuildContext context, DayStatus status) {
+  final scheme = Theme.of(context).colorScheme;
+  return switch (status) {
+    DayStatus.onTarget => const Color(0xFF2E9E5B),
+    DayStatus.over => const Color(0xFFE0A100),
+    DayStatus.under => context.palette.water,
+    DayStatus.empty => scheme.outlineVariant,
+  };
+}
+
+/// Strip Senin–Minggu dengan titik warna per hari; geser untuk pindah minggu.
+class _WeekStrip extends StatelessWidget {
+  final DateTime selected;
+  final DateTime today;
+  final Map<DateTime, DaySummaryRow> rows;
+  final ValueChanged<DateTime> onSelect;
+  final VoidCallback onPickDate;
+
+  const _WeekStrip({
+    required this.selected,
+    required this.today,
+    required this.rows,
+    required this.onSelect,
+    required this.onPickDate,
+  });
 
   @override
   Widget build(BuildContext context) {
-    if (state.isLoadingMore) {
-      return const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator()),
-      );
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final monday = startOfWeekDay(selected);
+    final canNext = addDays(monday, 7).compareTo(today) <= 0;
+
+    void shift(int weeks) {
+      var target = addDays(selected, 7 * weeks);
+      if (target.isAfter(today)) target = today;
+      onSelect(target);
     }
-    if (state.canEditPast && state.hasMore) {
-      return Center(
-        child: TextButton.icon(
-          onPressed: onMore,
-          icon: const Icon(Icons.expand_more_rounded),
-          label: const Text('Muat riwayat lebih lama'),
+
+    return Card(
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragEnd: (details) {
+          final v = details.primaryVelocity ?? 0;
+          if (v > 200) shift(-1);
+          if (v < -200 && canNext) shift(1);
+        },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Minggu sebelumnya',
+                    onPressed: () => shift(-1),
+                    icon: const Icon(Icons.chevron_left_rounded),
+                  ),
+                  Expanded(
+                    child: Text(
+                      formatDayLabel(selected, today: today),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Pilih tanggal',
+                    onPressed: onPickDate,
+                    icon: const Icon(Icons.calendar_month_outlined),
+                  ),
+                  IconButton(
+                    tooltip: 'Minggu berikutnya',
+                    onPressed: canNext ? () => shift(1) : null,
+                    icon: const Icon(Icons.chevron_right_rounded),
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  for (var i = 0; i < 7; i++)
+                    Expanded(
+                      child: () {
+                        final day = addDays(monday, i);
+                        final future = day.isAfter(today);
+                        final isSelected = isSameDay(day, selected);
+                        final row = rows[day];
+                        return Semantics(
+                          button: true,
+                          selected: isSelected,
+                          label: '${formatDate(day, today: today)}, ${row?.statusLabel ?? ''}',
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: future ? null : () => onSelect(day),
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 2),
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              decoration: BoxDecoration(
+                                color: isSelected ? scheme.primaryContainer : null,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    weekdayShort(day),
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: future ? scheme.outline : null,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${day.day}',
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      color: future
+                                          ? scheme.outline
+                                          : (isSelected ? scheme.onPrimaryContainer : null),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: future || row == null
+                                          ? Colors.transparent
+                                          : statusColor(context, row.status),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }(),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// Kartu ringkasan 7 hari yang bisa dilipat.
+class _CollapsibleSummary extends StatelessWidget {
+  final bool open;
+  final VoidCallback onToggle;
+  final HistorySummary summary;
+  final int targetCalories;
+  final DateTime today;
+
+  const _CollapsibleSummary({
+    required this.open,
+    required this.onToggle,
+    required this.summary,
+    required this.targetCalories,
+    required this.today,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final average = summary.averageCalories;
+    if (open) {
+      return _WeekSummaryCard(
+        summary: summary,
+        targetCalories: targetCalories,
+        today: today,
+        onCollapse: onToggle,
       );
     }
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Text(
-        state.canEditPast ? 'Itu semua riwayatmu.' : '',
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodySmall,
+    return Card(
+      child: ListTile(
+        onTap: onToggle,
+        title: Text('Kalori 7 hari terakhir', style: theme.textTheme.titleSmall),
+        subtitle: Text(
+          average == null
+              ? 'Belum ada catatan'
+              : 'Rata-rata ${formatThousands(average)} kkal · ${summary.loggedDays} dari 7 hari tercatat',
+          style: theme.textTheme.bodySmall,
+        ),
+        trailing: const Icon(Icons.expand_more_rounded),
+      ),
+    );
+  }
+}
+
+/// Detail satu hari: ringkasan kalori dan makro, lalu per waktu makan
+/// (maksimal 3 catatan, sisanya di balik "+N lainnya").
+class _DayDetail extends StatefulWidget {
+  final DayHistory history;
+  final DateTime today;
+
+  /// Null saat mencari (total hanya dari makanan yang cocok).
+  final int? targetCalories;
+  final bool limitPerMeal;
+  final VoidCallback? onAdd;
+  final ValueChanged<FoodEntry> onTapEntry;
+
+  const _DayDetail({
+    required this.history,
+    required this.today,
+    required this.targetCalories,
+    required this.limitPerMeal,
+    required this.onAdd,
+    required this.onTapEntry,
+  });
+
+  @override
+  State<_DayDetail> createState() => _DayDetailState();
+}
+
+class _DayDetailState extends State<_DayDetail> {
+  final _expanded = <String>{};
+
+  @override
+  void didUpdateWidget(covariant _DayDetail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!isSameDay(oldWidget.history.day, widget.history.day)) _expanded.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final history = widget.history;
+    final target = widget.targetCalories;
+    final label = formatDayLabel(history.day, today: widget.today);
+    final status = target == null ? null : dayStatus(history.calories, history.entries.length, target);
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 8, 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: theme.textTheme.titleSmall),
+                      Text(
+                        [
+                          target == null
+                              ? '${formatThousands(history.calories)} kkal'
+                              : '${formatThousands(history.calories)} / ${formatThousands(target)} kkal',
+                          'P${history.protein} K${history.carbs} L${history.fat}',
+                        ].join(' · '),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                if (widget.onAdd != null)
+                  IconButton.filledTonal(
+                    onPressed: widget.onAdd,
+                    tooltip: 'Tambah makanan ke $label',
+                    icon: const Icon(Icons.add_rounded),
+                  ),
+              ],
+            ),
+          ),
+          if (target != null && history.entries.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: SoftProgressBar(
+                value: target <= 0 ? 0 : history.calories / target,
+                color: statusColor(context, status!),
+                height: 6,
+              ),
+            ),
+          if (history.entries.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+              child: Text(
+                'Belum ada catatan di hari ini.',
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+          for (final meal in MealType.all)
+            if (history.entriesForMeal(meal.key).isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+                child: Row(
+                  children: [
+                    Icon(meal.icon, size: 16, color: scheme.primary),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${meal.label} · ${formatThousands(history.caloriesForMeal(meal.key))} kkal',
+                      style: theme.textTheme.labelMedium,
+                    ),
+                  ],
+                ),
+              ),
+              ...() {
+                final all = history.entriesForMeal(meal.key);
+                final visible = visibleEntries(all);
+                final open = !widget.limitPerMeal || _expanded.contains(meal.key);
+                return [
+                  for (final entry in open ? all : visible.shown)
+                    FoodEntryRow(
+                      entry: entry,
+                      onTap: () => widget.onTapEntry(entry),
+                      padding: const EdgeInsets.fromLTRB(38, 6, 16, 6),
+                    ),
+                  if (widget.limitPerMeal && visible.hidden > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 26),
+                      child: MoreEntriesButton(
+                        hidden: visible.hidden,
+                        expanded: open,
+                        onTap: () => setState(() {
+                          if (!_expanded.remove(meal.key)) _expanded.add(meal.key);
+                        }),
+                      ),
+                    ),
+                ];
+              }(),
+            ],
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tabel ringkas: satu baris per hari (Tanggal, Kalori, Catatan, Status).
+class _SummaryTable extends StatelessWidget {
+  final List<DaySummaryRow> rows;
+  final DateTime today;
+  final DateTime selected;
+  final ValueChanged<DateTime> onSelect;
+
+  const _SummaryTable({
+    required this.rows,
+    required this.today,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final header = theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+            child: Row(
+              children: [
+                Expanded(flex: 4, child: Text('Tanggal', style: header)),
+                Expanded(flex: 3, child: Text('Kalori', style: header, textAlign: TextAlign.end)),
+                Expanded(flex: 2, child: Text('Catatan', style: header, textAlign: TextAlign.end)),
+                Expanded(flex: 5, child: Text('Status', style: header, textAlign: TextAlign.end)),
+              ],
+            ),
+          ),
+          for (final row in rows)
+            InkWell(
+              onTap: () => onSelect(row.day),
+              child: Container(
+                color: isSameDay(row.day, selected) ? scheme.primaryContainer.withValues(alpha: 0.5) : null,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 4,
+                      child: Text(
+                        shortDayLabel(row.day, today: today),
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                    Expanded(
+                      flex: 3,
+                      child: Text(
+                        row.entryCount == 0 ? '–' : formatThousands(row.calories),
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: Text(
+                        '${row.entryCount}',
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                    Expanded(
+                      flex: 5,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            margin: const EdgeInsets.only(right: 6),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: statusColor(context, row.status),
+                            ),
+                          ),
+                          Flexible(
+                            child: Text(
+                              row.statusLabel,
+                              textAlign: TextAlign.end,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -321,11 +793,13 @@ class _WeekSummaryCard extends StatelessWidget {
   final HistorySummary summary;
   final int targetCalories;
   final DateTime today;
+  final VoidCallback? onCollapse;
 
   const _WeekSummaryCard({
     required this.summary,
     required this.targetCalories,
     required this.today,
+    this.onCollapse,
   });
 
   @override
@@ -347,8 +821,18 @@ class _WeekSummaryCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Kalori 7 hari terakhir', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 2),
+            Row(
+              children: [
+                Expanded(child: Text('Kalori 7 hari terakhir', style: theme.textTheme.titleSmall)),
+                if (onCollapse != null)
+                  IconButton(
+                    tooltip: 'Lipat ringkasan',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onCollapse,
+                    icon: const Icon(Icons.expand_less_rounded),
+                  ),
+              ],
+            ),
             Text(
               'Garis putus-putus: target harian saat ini (${formatThousands(targetCalories)} kkal)',
               style: theme.textTheme.bodySmall,
@@ -499,214 +983,6 @@ class _Stat extends StatelessWidget {
           style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
         ),
       ],
-    );
-  }
-}
-
-class _DayCard extends StatelessWidget {
-  final DayHistory history;
-  final DateTime today;
-
-  /// Null saat mencari (total hanya dari makanan yang cocok).
-  final int? targetCalories;
-  final VoidCallback? onAdd;
-  final ValueChanged<FoodEntry> onTapEntry;
-
-  const _DayCard({
-    required this.history,
-    required this.today,
-    required this.targetCalories,
-    required this.onAdd,
-    required this.onTapEntry,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final target = targetCalories;
-    final label = formatDayLabel(history.day, today: today);
-
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 8, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label, style: theme.textTheme.titleSmall),
-                      Text(
-                        [
-                          target == null
-                              ? '${formatThousands(history.calories)} kkal'
-                              : '${formatThousands(history.calories)} / ${formatThousands(target)} kkal',
-                          'P${history.protein} K${history.carbs} L${history.fat}',
-                        ].join(' · '),
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                if (onAdd != null)
-                  IconButton.filledTonal(
-                    onPressed: onAdd,
-                    tooltip: 'Tambah makanan ke $label',
-                    icon: const Icon(Icons.add_rounded),
-                  ),
-              ],
-            ),
-          ),
-          for (final meal in MealType.all)
-            if (history.entriesForMeal(meal.key).isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
-                child: Row(
-                  children: [
-                    Icon(meal.icon, size: 16, color: scheme.primary),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${meal.label} · ${formatThousands(history.caloriesForMeal(meal.key))} kkal',
-                      style: theme.textTheme.labelMedium,
-                    ),
-                  ],
-                ),
-              ),
-              for (final entry in history.entriesForMeal(meal.key))
-                InkWell(
-                  onTap: () => onTapEntry(entry),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(38, 6, 16, 6),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                entry.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13.5),
-                              ),
-                              Text(
-                                [
-                                  if (entry.amount != null)
-                                    '${entry.amount!.toStringAsFixed(0)} ${entry.unit ?? 'g'}',
-                                  'P${entry.protein} K${entry.carbs} L${entry.fat}',
-                                ].join(' · '),
-                                style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text('${entry.calories} kkal', style: theme.textTheme.bodySmall),
-                        if (entry.isPending)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: Icon(Icons.cloud_upload_outlined,
-                                size: 14, color: scheme.onSurfaceVariant),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          const SizedBox(height: 8),
-        ],
-      ),
-    );
-  }
-}
-
-sealed class _EntryAction {
-  const _EntryAction();
-}
-
-class _Relog extends _EntryAction {
-  final String mealType;
-  const _Relog(this.mealType);
-}
-
-class _Delete extends _EntryAction {
-  const _Delete();
-}
-
-class _EntrySheet extends StatefulWidget {
-  final FoodEntry entry;
-  final String dayLabel;
-  final String initialMealType;
-  final bool canDelete;
-
-  const _EntrySheet({
-    required this.entry,
-    required this.dayLabel,
-    required this.initialMealType,
-    required this.canDelete,
-  });
-
-  @override
-  State<_EntrySheet> createState() => _EntrySheetState();
-}
-
-class _EntrySheetState extends State<_EntrySheet> {
-  late String _mealType = widget.initialMealType;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final entry = widget.entry;
-
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(entry.name, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(
-              [
-                '${widget.dayLabel}, ${MealType.byKey(entry.mealType).label}',
-                '${entry.calories} kkal',
-                if (entry.amount != null) '${entry.amount!.toStringAsFixed(0)} ${entry.unit ?? 'g'}',
-                'P${entry.protein} K${entry.carbs} L${entry.fat}',
-              ].join(' · '),
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 18),
-            Text('Catat lagi hari ini sebagai', style: theme.textTheme.labelLarge),
-            const SizedBox(height: 8),
-            MealTypeSelector(
-              value: _mealType,
-              onChanged: (value) => setState(() => _mealType = value),
-            ),
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: () => Navigator.of(context).pop(_Relog(_mealType)),
-              icon: const Icon(Icons.replay_rounded),
-              label: const Text('Catat lagi hari ini'),
-            ),
-            if (widget.canDelete) ...[
-              const SizedBox(height: 6),
-              TextButton.icon(
-                onPressed: () => Navigator.of(context).pop(const _Delete()),
-                style: TextButton.styleFrom(foregroundColor: scheme.error),
-                icon: const Icon(Icons.delete_outline_rounded),
-                label: const Text('Hapus catatan ini'),
-              ),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }

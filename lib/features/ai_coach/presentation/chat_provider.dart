@@ -1,18 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/supabase/supabase_provider.dart';
 import 'package:purefit/features/ai_coach/data/ai_coach_repository.dart';
+import 'package:purefit/features/ai_coach/data/coach_memory_store.dart';
 import 'package:purefit/features/ai_coach/data/router_stats_store.dart';
 import 'package:purefit/features/ai_coach/domain/chat_message.dart';
 import 'package:purefit/features/ai_coach/domain/coach_card.dart';
+import 'package:purefit/features/ai_coach/domain/coach_memory.dart';
 import 'package:purefit/features/ai_coach/domain/coach_router.dart';
 import 'package:purefit/features/ai_coach/domain/offline_coach.dart';
 import 'package:purefit/features/ai_coach/domain/router_stats.dart';
 import 'package:purefit/features/ai_coach/engine/coach_faq.dart';
 import 'package:purefit/features/ai_coach/engine/coach_food.dart';
+import 'package:purefit/features/ai_coach/engine/exercise_advisor.dart';
 import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_provider.dart';
+import 'package:purefit/features/workout_tracker/domain/workout_log.dart';
 import 'package:purefit/features/workout_tracker/presentation/workout_provider.dart';
 
 class ChatState {
@@ -62,6 +66,9 @@ final coachFaqProvider = FutureProvider<FaqRetriever?>((ref) async {
 });
 
 final routerStatsStoreProvider = Provider<RouterStatsStore>((ref) => SecureRouterStatsStore());
+
+/// Ingatan menu 3 hari dan log pertanyaan offline (di perangkat saja).
+final coachMemoryStoreProvider = Provider<CoachMemoryStore>((ref) => SecureCoachMemoryStore());
 
 /// Statistik router di perangkat ini: berapa persen pesan dijawab di HP.
 final routerStatsProvider = StateNotifierProvider<RouterStatsNotifier, RouterStats>((ref) {
@@ -119,8 +126,101 @@ class ChatNotifier extends StateNotifier<ChatState> {
   ChatNotifier(this._ref, this._repository) : super(const ChatState()) {
     state = state.copyWith(messages: [_welcome()]);
     _loadHistory();
+    _loadMemory();
     // Mulai memuat FAQ sekarang supaya siap saat pesan pertama dikirim.
     _ref.read(coachFaqProvider);
+  }
+
+  CoachMemoryStore get _memoryStore => _ref.read(coachMemoryStoreProvider);
+  MenuMemory _menuMemory = const MenuMemory();
+  var _menuMemoryTouched = false;
+
+  /// Nama makanan (huruf kecil) → jumlah catatan 7 hari sebelum hari ini.
+  Map<String, int> _pastWeekFoods = const {};
+  DateTime? _pastWeekFoodsDay;
+
+  Future<void> _loadMemory() async {
+    try {
+      final memory = await _memoryStore.loadMenu();
+      if (mounted && !_menuMemoryTouched) _menuMemory = memory;
+    } catch (_) {
+      // Ingatan menu hanya pelengkap variasi.
+    }
+    if (mounted) await _loadPastWeekFoods(DateTime.now());
+  }
+
+  /// Muat catatan makan 7 hari sebelum hari ini (sekali per hari) untuk
+  /// penalti makanan yang terlalu sering.
+  Future<void> _loadPastWeekFoods(DateTime now) async {
+    final today = DateTime(now.year, now.month, now.day);
+    if (!mounted || _pastWeekFoodsDay == today) return;
+    final repository = _ref.read(foodLogRepositoryProvider);
+    if (repository == null) return;
+    _pastWeekFoodsDay = today;
+    try {
+      final entries = await repository.fetchRange(today.subtract(const Duration(days: 7)), today);
+      final counts = <String, int>{};
+      for (final e in entries) {
+        if (!e.time.isBefore(today)) continue;
+        final key = e.name.toLowerCase().trim();
+        counts[key] = (counts[key] ?? 0) + e.servings;
+      }
+      if (mounted) _pastWeekFoods = counts;
+    } catch (_) {
+      _pastWeekFoodsDay = null; // Coba lagi lain kali.
+    }
+  }
+
+  Map<String, int> _weekFoodCounts(TrackingState tracking) {
+    final counts = {..._pastWeekFoods};
+    for (final e in tracking.foodLogs) {
+      final key = e.name.toLowerCase().trim();
+      counts[key] = (counts[key] ?? 0) + e.servings;
+    }
+    return counts;
+  }
+
+  /// Ringkasan olahraga minggu ini untuk saran olahraga.
+  ({int moderate, Map<ActivityKind, int> byKind, bool yesterdayHard}) _workoutContext(DateTime now) {
+    final logs = _ref.read(workoutProvider).logs;
+    final weekStart = startOfWeek(now);
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    var moderate = 0;
+    var yesterdayMinutes = 0;
+    var yesterdayVigorous = 0;
+    final byKind = <ActivityKind, int>{};
+    for (final log in logs) {
+      final activity = log.activity;
+      if (!log.loggedAt.isBefore(weekStart) && log.loggedAt.isBefore(today.add(const Duration(days: 1)))) {
+        moderate += log.moderateMinutes;
+        byKind[activity.kind] = (byKind[activity.kind] ?? 0) + log.minutes;
+      }
+      if (!log.loggedAt.isBefore(yesterday) && log.loggedAt.isBefore(today)) {
+        yesterdayMinutes += log.minutes;
+        if (activity.intensity == Intensity.berat) yesterdayVigorous += log.minutes;
+      }
+    }
+    return (
+      moderate: moderate,
+      byKind: byKind,
+      yesterdayHard: yesterdayVigorous >= 30 || yesterdayMinutes >= 75,
+    );
+  }
+
+  void _rememberMenu(MenuCard card, DateTime now) {
+    _menuMemoryTouched = true;
+    _menuMemory = _menuMemory.remember(card.options.map((o) => o.main.id), now);
+    _memoryStore.saveMenu(_menuMemory).catchError((_) {});
+  }
+
+  /// Catat pertanyaan yang tidak dipahami mode offline (tanpa data pribadi).
+  Future<void> _logFallback(String question) async {
+    try {
+      final name = _ref.read(userProfileProvider).name;
+      final log = await _memoryStore.loadFallback();
+      await _memoryStore.saveFallback(log.add(question, names: [name]));
+    } catch (_) {}
   }
 
   CoachRouter? _router;
@@ -142,6 +242,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
     if (tracking.isLoading) return null;
     final profile = _ref.read(userProfileProvider);
     final weight = _ref.read(weightProvider).currentWeight ?? profile.currentWeightKg;
+    final workouts = _workoutContext(now);
     return CoachRouterInput(
       name: profile.name,
       gender: profile.gender,
@@ -155,7 +256,46 @@ class ChatNotifier extends StateNotifier<ChatState> {
       filter: DietFilter.fromProfile(profile),
       now: now,
       eatenToday: [for (final entry in tracking.foodLogs) entry.name],
+      activityLevel: profile.activityLevel,
+      goalType: profile.goalType,
+      menuRequestCount: _menuMemory.countFor(now),
+      recentMenuIds: _menuMemory.recentIds(now),
+      weekFoodCounts: _weekFoodCounts(tracking),
+      weekModerateMinutes: workouts.moderate,
+      weekKindMinutes: workouts.byKind,
+      yesterdayHard: workouts.yesterdayHard,
     );
+  }
+
+  /// Tombol "Kasih pilihan lain" pada kartu menu.
+  void anotherMenu(MenuCard card) {
+    if (state.isSending) return;
+    final now = DateTime.now();
+    final input = _routerInput(now);
+    if (input == null) return;
+    RoutedAnswer answer;
+    try {
+      answer = _coachRouter.moreMenu(input, card);
+    } catch (_) {
+      return;
+    }
+    const prompt = 'Kasih pilihan lain';
+    state = state.copyWith(
+      isSending: true,
+      messages: [
+        ...state.messages,
+        ChatMessage(id: 'user-${now.microsecondsSinceEpoch}', role: 'user', content: prompt, createdAt: now),
+        ChatMessage(
+          id: 'reply-${now.microsecondsSinceEpoch}',
+          role: 'assistant',
+          content: '',
+          createdAt: now,
+          status: ChatStatus.streaming,
+        ),
+      ],
+    );
+    _ref.read(routerStatsProvider.notifier).record(answer.intent);
+    _answerRouted(prompt, answer, now: now);
   }
 
   ChatMessage _welcome() {
@@ -222,9 +362,10 @@ class ChatNotifier extends StateNotifier<ChatState> {
     }
     _ref.read(routerStatsProvider.notifier).record(routed?.intent ?? CoachIntent.llm);
     if (routed != null) {
-      _answerRouted(clipped, routed);
+      _answerRouted(clipped, routed, now: now);
       return;
     }
+    _loadPastWeekFoods(now);
 
     final repository = _repository;
     if (repository == null) {
@@ -233,13 +374,18 @@ class ChatNotifier extends StateNotifier<ChatState> {
     }
 
     final tracking = _ref.read(trackingProvider);
-    final workouts = _ref.read(workoutProvider).history;
+    final workouts = _ref.read(workoutProvider).logs;
     final snapshot = CoachSnapshot(
       waterMl: tracking.waterMl,
       burnedCalories: tracking.burnedCalories,
       timezoneOffsetMinutes: now.timeZoneOffset.inMinutes,
       workouts: CoachSnapshot.recentWorkouts(
-        workouts.map((w) => (type: w.type, minutes: w.durationMinutes, calories: w.calories, date: w.date)),
+        workouts.map((w) => (
+              type: w.activityName,
+              minutes: w.minutes.toDouble(),
+              calories: w.calories.toDouble(),
+              date: w.loggedAt,
+            )),
         now,
       ),
     );
@@ -296,7 +442,8 @@ class ChatNotifier extends StateNotifier<ChatState> {
     }
   }
 
-  void _answerRouted(String userMessage, RoutedAnswer answer) {
+  void _answerRouted(String userMessage, RoutedAnswer answer, {required DateTime now}) {
+    if (answer.card case final MenuCard menu) _rememberMenu(menu, now);
     _updateReply((m) => m.copyWith(
           content: answer.text,
           status: ChatStatus.done,
@@ -324,19 +471,26 @@ class ChatNotifier extends StateNotifier<ChatState> {
     final profile = _ref.read(userProfileProvider);
     final tracking = _ref.read(trackingProvider);
     final weight = _ref.read(weightProvider).currentWeight ?? profile.currentWeightKg;
+    final now = DateTime.now();
     final answer = OfflineCoach.reply(
       text,
       profile: profile,
       tracking: tracking,
       currentWeight: weight,
+      weekWorkoutMinutes: _ref.read(workoutProvider).weekSummary(now).minutes,
+      faq: _ref.read(coachFaqProvider).valueOrNull,
+      now: now,
     );
     _updateReply((m) => m.copyWith(
-          content: answer,
+          content: answer.text,
           status: ChatStatus.done,
           isOffline: true,
           offlineReason: reason,
+          actionsTitle: answer.actionsTitle,
+          actions: answer.actions,
         ));
     state = state.copyWith(isSending: false);
+    if (answer.unanswered) _logFallback(text);
   }
 
   void _updateById(String id, ChatMessage Function(ChatMessage message) update) {

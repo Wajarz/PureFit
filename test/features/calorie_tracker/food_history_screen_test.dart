@@ -51,6 +51,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Pilih hari lewat tabel ringkasan hari sebelumnya.
+  Future<void> selectDay(WidgetTester tester, DateTime day) async {
+    final label = find.text(shortDayLabel(day, today: dayOf(DateTime.now())));
+    await tester.ensureVisible(label.first);
+    await tester.pumpAndSettle();
+    await tester.tap(label.first);
+    await tester.pumpAndSettle();
+  }
+
   setUp(() {
     final today = dayOf(DateTime.now());
     repository = InMemoryFoodLogRepository()
@@ -64,12 +73,20 @@ void main() {
   testWidgets('menampilkan riwayat per hari dengan grafik 7 hari', (tester) async {
     await pumpHistory(tester);
 
+    final today = dayOf(DateTime.now());
     expect(find.text('Kalori 7 hari terakhir'), findsOneWidget);
-    expect(find.text('Hari ini'), findsOneWidget);
-    expect(find.text('Kemarin'), findsOneWidget);
-    expect(find.text('Gado-gado'), findsOneWidget);
-    expect(find.text('Soto ayam'), findsOneWidget);
+    expect(find.text('Hari ini'), findsWidgets);
+    // Hari terpilih (hari ini) tampil detailnya; hari lain di tabel ringkasan.
     expect(find.text('Nasi uduk'), findsOneWidget);
+    expect(find.text('Soto ayam'), findsNothing);
+    expect(find.text(shortDayLabel(addDays(today, -1), today: today)), findsWidgets);
+
+    await selectDay(tester, addDays(today, -1));
+    expect(find.text('Kemarin'), findsWidgets);
+    expect(find.text('Soto ayam'), findsOneWidget);
+
+    await selectDay(tester, addDays(today, -3));
+    expect(find.text('Gado-gado'), findsOneWidget);
   });
 
   testWidgets('pencarian hanya menampilkan makanan yang cocok', (tester) async {
@@ -87,7 +104,9 @@ void main() {
 
   testWidgets('catat lagi makanan kemarin ke hari ini', (tester) async {
     await pumpHistory(tester);
+    await selectDay(tester, addDays(dayOf(DateTime.now()), -1));
 
+    await tester.ensureVisible(find.text('Soto ayam'));
     await tester.tap(find.text('Soto ayam'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Catat lagi hari ini').last);
@@ -99,13 +118,23 @@ void main() {
 
   testWidgets('hapus catatan lama', (tester) async {
     await pumpHistory(tester);
+    await selectDay(tester, addDays(dayOf(DateTime.now()), -3));
 
+    await tester.ensureVisible(find.text('Gado-gado'));
     await tester.tap(find.text('Gado-gado'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Hapus catatan ini'));
     await tester.pumpAndSettle();
+    // Konfirmasi hapus.
+    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Gado-gado'), findsNothing);
+    expect(find.text('Batalkan'), findsOneWidget);
+    // Server baru dihapus setelah SnackBar "Batalkan" lewat (5 detik).
+    expect(repository.entries.any((e) => e.name == 'Gado-gado'), isTrue);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
     expect(repository.entries.any((e) => e.name == 'Gado-gado'), isFalse);
   });
 }

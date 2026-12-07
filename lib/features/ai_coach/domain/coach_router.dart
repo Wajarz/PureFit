@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:purefit/core/utils/ai_guardrails.dart';
 import 'package:purefit/features/ai_coach/domain/coach_card.dart';
+import 'package:purefit/features/ai_coach/domain/coach_phrases.dart';
 import 'package:purefit/features/ai_coach/engine/coach_faq.dart';
 import 'package:purefit/features/ai_coach/engine/coach_food.dart';
 import 'package:purefit/features/ai_coach/engine/exercise_advisor.dart';
@@ -9,7 +10,9 @@ import 'package:purefit/features/ai_coach/engine/food_lookup.dart';
 import 'package:purefit/features/ai_coach/engine/meal_builder.dart';
 import 'package:purefit/features/ai_coach/engine/meal_plan_generator.dart';
 import 'package:purefit/features/ai_coach/engine/menu_recommender.dart';
+import 'package:purefit/features/ai_coach/engine/menu_variety.dart';
 import 'package:purefit/features/ai_coach/engine/nutrition_needs.dart';
+import 'package:purefit/features/ai_coach/engine/seeded_random.dart';
 import 'package:purefit/features/food_database/data/indonesian_food_data.dart';
 import 'package:purefit/features/food_database/domain/food_item.dart';
 
@@ -22,6 +25,7 @@ enum CoachIntent {
   mealPlan('Meal plan'),
   giziMakanan('Gizi makanan'),
   kaloriTerbakar('Kalori terbakar'),
+  saranOlahraga('Saran olahraga'),
   faq('Pertanyaan umum'),
 
   /// Tidak dijawab di HP: diteruskan ke LLM cloud.
@@ -51,6 +55,23 @@ class CoachRouterInput {
   final DietFilter filter;
   final DateTime now;
 
+  /// Profil untuk saran olahraga mingguan.
+  final String activityLevel;
+  final String goalType;
+
+  /// Berapa kali menu diminta hari ini (bagian dari seed variasi).
+  final int menuRequestCount;
+
+  /// Variasi menu: id yang disarankan 3 hari terakhir dan makanan sering 7 hari.
+  final Set<String> recentMenuIds;
+  final Map<String, int> weekFoodCounts;
+
+  /// Dari catatan olahraga: menit setara sedang minggu ini, menit per jenis,
+  /// dan apakah kemarin latihan berat.
+  final int weekModerateMinutes;
+  final Map<ActivityKind, int> weekKindMinutes;
+  final bool yesterdayHard;
+
   const CoachRouterInput({
     required this.name,
     required this.gender,
@@ -64,7 +85,38 @@ class CoachRouterInput {
     required this.filter,
     required this.now,
     this.eatenToday = const [],
+    this.activityLevel = 'lightly_active',
+    this.goalType = 'maintain',
+    this.menuRequestCount = 0,
+    this.recentMenuIds = const {},
+    this.weekFoodCounts = const {},
+    this.weekModerateMinutes = 0,
+    this.weekKindMinutes = const {},
+    this.yesterdayHard = false,
   });
+
+  CoachRouterInput withMenuRequest(int count) => CoachRouterInput(
+        name: name,
+        gender: gender,
+        weightKg: weightKg,
+        minimumCalories: minimumCalories,
+        targetCalories: targetCalories,
+        consumedCalories: consumedCalories,
+        burnedCalories: burnedCalories,
+        consumedProtein: consumedProtein,
+        targetProtein: targetProtein,
+        filter: filter,
+        now: now,
+        eatenToday: eatenToday,
+        activityLevel: activityLevel,
+        goalType: goalType,
+        menuRequestCount: count,
+        recentMenuIds: recentMenuIds,
+        weekFoodCounts: weekFoodCounts,
+        weekModerateMinutes: weekModerateMinutes,
+        weekKindMinutes: weekKindMinutes,
+        yesterdayHard: yesterdayHard,
+      );
 
   /// Sama dengan `TrackingState.calorieBalance`: negatif = melewati target.
   int get calorieBalance => targetCalories + burnedCalories - consumedCalories;
@@ -128,7 +180,8 @@ class CoachRouter {
           _menuNow(text, input) ??
           _dailyStatus(text, input) ??
           _nutrition(text) ??
-          _burned(text, input);
+          _burned(text, input) ??
+          _exercise(text, input);
       if (answer != null) return answer;
     }
     return _faq(message, text, input);
@@ -269,15 +322,49 @@ class CoachRouter {
     if (caps.isNotEmpty) limit = min(limit, caps.first.round());
 
     final mealTime = _mealTimeIn(text);
-    final filter = input.filter.copyWith(
-      highProtein: _highProtein.hasMatch(text) ? true : null,
-      budgetConscious: _cheap.hasMatch(text) ? true : null,
+    return _menuAnswer(
+      input,
+      limit: limit,
+      mealTime: mealTime,
+      highProtein: _highProtein.hasMatch(text),
+      cheap: _cheap.hasMatch(text),
+      capped: caps.isNotEmpty && limit < input.remainingCalories,
     );
-    final result = _menu.recommend(
+  }
+
+  /// Set menu berikutnya untuk tombol "Kasih pilihan lain".
+  RoutedAnswer moreMenu(CoachRouterInput input, MenuCard card) => _menuAnswer(
+        input,
+        limit: min(card.calorieLimit, max(input.remainingCalories, 0)),
+        mealTime: card.mealTime,
+        highProtein: card.highProtein,
+        cheap: card.cheap,
+        capped: card.calorieLimit < input.remainingCalories,
+        another: true,
+      );
+
+  RoutedAnswer _menuAnswer(
+    CoachRouterInput input, {
+    required int limit,
+    required MealTime? mealTime,
+    required bool highProtein,
+    required bool cheap,
+    required bool capped,
+    bool another = false,
+  }) {
+    final filter = input.filter.copyWith(
+      highProtein: highProtein ? true : null,
+      budgetConscious: cheap ? true : null,
+    );
+    final time = mealTime ?? mealTimeFor(input.now);
+    final random = SeededRandom(menuSeed(input.now, time.index, input.menuRequestCount));
+    final result = _menu.recommendVaried(
       remainingCalories: limit,
       remainingProtein: input.remainingProtein.toDouble(),
       now: input.now,
       filter: filter,
+      random: random,
+      variety: MenuVariety(recentMainIds: input.recentMenuIds, weekCounts: input.weekFoodCounts),
       eatenToday: input.eatenToday,
       mealTime: mealTime,
     );
@@ -290,10 +377,10 @@ class CoachRouter {
     }
 
     final label = result.mealTime.label.toLowerCase();
-    final limitText = caps.isNotEmpty && limit < input.remainingCalories
-        ? 'di bawah **$limit kkal**'
-        : 'yang muat di sisa **$limit kkal**';
-    final intro = 'Pilihan $label $limitText, diurutkan dari yang paling membantu target proteinmu:';
+    final limitText = capped ? 'di bawah **$limit kkal**' : 'yang muat di sisa **$limit kkal**';
+    final intro = another
+        ? 'Ini pilihan $label lain $limitText:'
+        : 'Pilihan $label $limitText, diurutkan dari yang paling membantu target proteinmu:';
     final history = StringBuffer(intro);
     var i = 0;
     for (final option in result.options) {
@@ -302,11 +389,18 @@ class CoachRouter {
           '${option.calories} kkal, ${formatGram(option.protein)} g protein, ±${formatRupiah(option.priceRp)}');
     }
 
+    final opener = CoachPhrases.menuOpener(input.name, input.now, random);
     return RoutedAnswer(
       CoachIntent.menuSekarang,
-      '$intro\n\nKetuk **Simpan ke catatan makan** pada menu yang kamu pilih.',
+      '$opener $intro\n\n${CoachPhrases.menuCloser(random)}',
       historyText: history.toString(),
-      card: MenuCard(mealTime: result.mealTime, calorieLimit: limit, options: result.options),
+      card: MenuCard(
+        mealTime: result.mealTime,
+        calorieLimit: limit,
+        options: result.options,
+        highProtein: highProtein,
+        cheap: cheap,
+      ),
     );
   }
 
@@ -359,7 +453,13 @@ class CoachRouter {
       buffer.write('\nProtein: ${input.consumedProtein}/${input.targetProtein} g');
       buffer.write(input.remainingProtein > 0 ? ' (kurang ${input.remainingProtein} g).' : ' (tercapai).');
     }
-    return RoutedAnswer(CoachIntent.sisaKalori, buffer.toString());
+    final opener = CoachPhrases.statusOpener(input.name, input.now, _random);
+    final closer = CoachPhrases.statusCloser(input.calorieBalance, _random);
+    return RoutedAnswer(
+      CoachIntent.sisaKalori,
+      '$opener $buffer\n\n$closer',
+      historyText: buffer.toString(),
+    );
   }
 
   // ───────────────────────── Gizi makanan ─────────────────────────
@@ -550,6 +650,154 @@ class CoachRouter {
     return (match.group(2) == 'jam' ? value * 60 : value).round();
   }
 
+  // ───────────────────────── Saran olahraga ─────────────────────────
+
+  RoutedAnswer? _exercise(String text, CoachRouterInput input) {
+    final asks = _exerciseCue.hasMatch(text) &&
+        (_exerciseAsk.hasMatch(text) || parseMinutes(text) != null);
+    if (!asks || _exerciseUnsupported.hasMatch(text)) return null;
+    if (input.weightKg <= 0) return null;
+
+    final equipment = <String>{
+      if (RegExp(r'\b(sepeda|gowes)\b').hasMatch(text)) Equipment.sepeda,
+      if (RegExp(r'\b(dumbbell|dumbel|barbel|barbell)\b').hasMatch(text)) Equipment.dumbbell,
+      if (RegExp(r'\b(tali|skipping)\b').hasMatch(text)) Equipment.tali,
+      if (RegExp(r'\b(kolam|renang|berenang)\b').hasMatch(text)) Equipment.kolam,
+    };
+    final minutes = parseMinutes(text);
+    final random = SeededRandom(menuSeed(input.now, 7, input.menuRequestCount));
+    final opener = CoachPhrases.exerciseOpener(input.name, input.now, random);
+    final closer = CoachPhrases.exerciseCloser(random);
+
+    if (_weeklyCue.hasMatch(text)) {
+      final plan = ExerciseAdvisor.weeklyPlan(
+        weightKg: input.weightKg,
+        activityLevel: input.activityLevel,
+        goalType: input.goalType,
+        minutesPerDay: minutes?.clamp(10, 120),
+        equipment: equipment,
+      );
+      final history = StringBuffer('Rencana olahraga seminggu (target ${plan.targetModerateMinutes} menit '
+          'aktivitas sedang):');
+      for (final day in plan.days) {
+        history.write('\n- ${day.dayName}: ${day.isRest ? 'istirahat' : day.sessions.map((s) => '${s.activity.name} ${s.minutes} menit').join(', ')}');
+      }
+      return RoutedAnswer(
+        CoachIntent.saranOlahraga,
+        '$opener Ini rencana seminggu menuju **${plan.targetModerateMinutes} menit** aktivitas sedang, '
+        'dengan latihan kekuatan ${plan.strengthDays}× dan kardio di hari lain.\n\n$closer',
+        historyText: history.toString(),
+        card: ExerciseCard(
+          title: 'Rencana olahraga seminggu',
+          weekly: plan,
+          note: plan.notes.isEmpty ? null : plan.notes.join(' '),
+        ),
+      );
+    }
+
+    final plan = _todayPlan(
+      input,
+      available: (minutes ?? 30).clamp(10, 120),
+      equipment: equipment,
+      atHome: _atHome.hasMatch(text),
+      random: random,
+    );
+    final lines = [
+      for (final s in plan.sessions) '- **${s.activity.name}** ${s.minutes} menit (±${s.calories} kkal)',
+    ].join('\n');
+    return RoutedAnswer(
+      CoachIntent.saranOlahraga,
+      '$opener ${plan.reason}\n\n$lines\n\nTotal sekitar **${plan.calories} kkal** dengan berat '
+      '${formatGram(input.weightKg)} kg.\n\n$closer',
+      historyText: 'Saran olahraga hari ini: ${plan.reason} '
+          '${plan.sessions.map((s) => '${s.activity.name} ${s.minutes} menit (${s.calories} kkal)').join(', ')}',
+      card: ExerciseCard(title: 'Latihan hari ini', sessions: plan.sessions, note: plan.reason),
+    );
+  }
+
+  /// Rencana hari ini dari ExerciseAdvisor, disesuaikan dengan catatan olahraga:
+  /// sisa menuju 150 menit, latihan ringan setelah hari berat, dan rotasi
+  /// kardio / kekuatan / kelenturan.
+  ({List<ExerciseSession> sessions, String reason, int calories}) _todayPlan(
+    CoachRouterInput input, {
+    required int available,
+    required Set<String> equipment,
+    required bool atHome,
+    required Random random,
+  }) {
+    const outdoor = {'jalan_santai', 'jalan_cepat', 'jogging', 'bersepeda_santai', 'bersepeda', 'renang'};
+    bool usable(ExerciseActivity a) =>
+        (a.equipment == null || equipment.contains(a.equipment)) && !(atHome && outdoor.contains(a.id));
+
+    final remaining = max(0, ExerciseAdvisor.whoMinimumMinutes - input.weekModerateMinutes);
+    var minutes = available;
+    String reason;
+    ActivityKind kind;
+    var lightOnly = false;
+    if (input.yesterdayHard) {
+      kind = ActivityKind.kelenturan;
+      lightOnly = true;
+      reason = 'Kemarin kamu sudah latihan berat, jadi hari ini cukup yang ringan untuk pemulihan.';
+    } else if (remaining == 0) {
+      kind = random.nextBool() ? ActivityKind.kekuatan : ActivityKind.kelenturan;
+      reason = 'Target WHO 150 menit minggu ini sudah tercapai. Hari ini pilih latihan '
+          '${kind == ActivityKind.kekuatan ? 'kekuatan' : 'kelenturan'} supaya seimbang.';
+    } else {
+      // Rotasi: jenis yang paling sedikit minggu ini lebih mungkin dipilih.
+      final cardio = input.weekKindMinutes[ActivityKind.kardio] ?? 0;
+      final strength = input.weekKindMinutes[ActivityKind.kekuatan] ?? 0;
+      final cardioWeight = 1.0 + (strength - cardio).clamp(0, 120) / 30;
+      final strengthWeight = 0.6 + (cardio - strength).clamp(0, 120) / 40;
+      kind = random.nextDouble() * (cardioWeight + strengthWeight) < cardioWeight
+          ? ActivityKind.kardio
+          : ActivityKind.kekuatan;
+      if (remaining < available) minutes = max(10, (remaining / 5).ceil() * 5);
+      reason = input.weekModerateMinutes > 0
+          ? 'Minggu ini sudah **${input.weekModerateMinutes} menit** aktivitas sedang; '
+              'kurang **$remaining menit** lagi menuju 150 menit.'
+          : 'Ini langkah awal menuju 150 menit aktivitas sedang per minggu (saran WHO).';
+    }
+
+    var candidates = exerciseActivities
+        .where((a) => a.kind == kind && usable(a))
+        .where((a) => !lightOnly || a.intensity != Intensity.berat)
+        .toList();
+    if (lightOnly && !atHome) {
+      candidates = [...candidates, ...exerciseActivities.where((a) => a.id == 'jalan_santai')];
+    }
+    if (candidates.isEmpty) {
+      candidates = exerciseActivities.where((a) => usable(a) && a.intensity != Intensity.berat).toList();
+    }
+    // Alat yang disebut pengguna lebih diutamakan.
+    double weight(ExerciseActivity a) => a.equipment != null && equipment.contains(a.equipment) ? 3 : 1;
+    final total = candidates.fold(0.0, (s, a) => s + weight(a));
+    var roll = random.nextDouble() * total;
+    var main = candidates.last;
+    for (final a in candidates) {
+      roll -= weight(a);
+      if (roll <= 0) {
+        main = a;
+        break;
+      }
+    }
+
+    final stretch = exerciseActivities.firstWhere((a) => a.id == 'yoga');
+    final sessions = <ExerciseSession>[];
+    if (main.id != stretch.id && minutes >= 20) {
+      final mainMinutes = minutes - 5;
+      sessions.add(ExerciseSession(main, mainMinutes,
+          burnedCalories(main, weightKg: input.weightKg, minutes: mainMinutes)));
+      sessions.add(ExerciseSession(stretch, 5, burnedCalories(stretch, weightKg: input.weightKg, minutes: 5)));
+    } else {
+      sessions.add(ExerciseSession(main, minutes, burnedCalories(main, weightKg: input.weightKg, minutes: minutes)));
+    }
+    return (
+      sessions: sessions,
+      reason: reason,
+      calories: sessions.fold(0, (s, x) => s + x.calories),
+    );
+  }
+
   // ───────────────────────── FAQ ─────────────────────────
 
   RoutedAnswer? _faq(String original, String text, CoachRouterInput input) {
@@ -644,6 +892,22 @@ class CoachRouter {
   };
 
   static final _burnCue = RegExp(r'\b(bakar|membakar|terbakar|dibakar|kalori|kkal)\b');
+
+  static final _exerciseCue = RegExp(r'\b(olahraga|latihan|workout|senam|exercise)\b');
+
+  static final _exerciseAsk = RegExp(
+      r'\b(apa|cocok|bagus|saran|ide|rekomendasi|rekomen|program|jadwal|rencana|enaknya|disarankan|'
+      r'sebaiknya|di rumah|dirumah|tanpa alat|punya|biar kurus|pemula|hari ini|seminggu|mingguan)\b');
+
+  static final _exerciseUnsupported = RegExp(
+      r'\b(kalori|kkal|bakar|membakar|terbakar|setara|dibanding|banding|atau|vs|malas|capek|lelah|'
+      r'cepat kurus|kompensasi|tanpa makan|puasa|jam sehari|berjam|seharian|tiap habis makan|'
+      r'muntah|hukum|menghukum|habis makan banyak|makan|makanan|menu|minum|sarapan|camilan|snack|'
+      r'protein|sakit|cedera|nyeri|hamil|lutut|jantung|asma|diabetes|hipertensi)\b');
+
+  static final _weeklyCue = RegExp(r'\b(seminggu|mingguan|per minggu|jadwal|program|rencana mingguan)\b');
+
+  static final _atHome = RegExp(r'\b(di rumah|dirumah|tanpa alat|di kamar|kos|kost|apartemen|indoor)\b');
 
   static final _burnUnsupported = RegExp(
       r'\b(setara|dibanding|dibandingkan|banding|atau|vs|naik|naikin|tambah|tingkatkan|turun|lemak perut|'

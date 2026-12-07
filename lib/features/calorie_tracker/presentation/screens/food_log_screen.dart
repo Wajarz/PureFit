@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
+import 'package:purefit/core/widgets/confirm_delete.dart';
 import 'package:purefit/core/widgets/progress_ring.dart';
+import 'package:purefit/features/calorie_tracker/domain/food_history.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/calorie_tracker/presentation/screens/food_history_screen.dart';
 import 'package:purefit/features/calorie_tracker/presentation/widgets/dashboard_widget.dart';
+import 'package:purefit/features/calorie_tracker/presentation/widgets/food_entry_widgets.dart';
 import 'package:purefit/features/calorie_tracker/presentation/widgets/water_card.dart';
 import 'package:purefit/features/food_database/presentation/add_food_screen.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
@@ -90,14 +93,9 @@ class FoodLogScreen extends ConsumerWidget {
                   entries: state.entriesForMeal(meal.key),
                   calories: state.caloriesForMeal(meal.key),
                   onAdd: () => openAddFood(context, mealType: meal.key),
-                  onDelete: (entry) {
-                    notifier.removeFoodLog(entry.id);
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        SnackBar(content: Text('${entry.name} dihapus.')),
-                      );
-                  },
+                  onTap: (entry) => _openEntry(context, ref, entry),
+                  confirmDelete: (entry) => _confirm(context, entry),
+                  onDeleted: (entry) => _deleteWithUndo(context, ref, entry),
                 ),
               ),
           ],
@@ -111,6 +109,41 @@ class FoodLogScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+Future<bool> _confirm(BuildContext context, FoodEntry entry) =>
+    confirmDelete(context, title: deleteTitleFor(entry, today: DateTime.now()));
+
+/// Hapus setelah dikonfirmasi; bisa dibatalkan selama SnackBar tampil.
+Future<void> _deleteWithUndo(BuildContext context, WidgetRef ref, FoodEntry entry) {
+  final notifier = ref.read(trackingProvider.notifier);
+  return deleteWithUndo<FoodEntry>(
+    context,
+    hide: () => notifier.hideFoodLog(entry.id),
+    restore: notifier.restoreFoodLog,
+    commit: notifier.commitDelete,
+    message: '${entry.name} dihapus',
+  );
+}
+
+void _openEntry(BuildContext context, WidgetRef ref, FoodEntry entry) {
+  final notifier = ref.read(trackingProvider.notifier);
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (_) => FoodEntrySheet(
+      entry: entry,
+      dayLabel: formatDayLabel(entry.time, today: DateTime.now()),
+      onServings: (n) => notifier.setServings(entry.id, n),
+      onSplit: () => notifier.splitFoodLog(entry.id),
+      onDelete: () async {
+        if (await _confirm(context, entry) && context.mounted) {
+          await _deleteWithUndo(context, ref, entry);
+        }
+      },
+    ),
+  );
 }
 
 class _SyncBanner extends StatelessWidget {
@@ -218,32 +251,48 @@ class _IntakeSummaryCard extends StatelessWidget {
   }
 }
 
-class _MealSection extends StatelessWidget {
+class _MealSection extends StatefulWidget {
   final MealType meal;
   final List<FoodEntry> entries;
   final int calories;
   final VoidCallback onAdd;
-  final ValueChanged<FoodEntry> onDelete;
+  final ValueChanged<FoodEntry> onTap;
+  final Future<bool> Function(FoodEntry entry) confirmDelete;
+  final ValueChanged<FoodEntry> onDeleted;
 
   const _MealSection({
     required this.meal,
     required this.entries,
     required this.calories,
     required this.onAdd,
-    required this.onDelete,
+    required this.onTap,
+    required this.confirmDelete,
+    required this.onDeleted,
   });
+
+  @override
+  State<_MealSection> createState() => _MealSectionState();
+}
+
+class _MealSectionState extends State<_MealSection> {
+  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final meal = widget.meal;
+    final entries = widget.entries;
+    final visible = visibleEntries(entries);
+    final shown = _expanded ? entries : visible.shown;
+    final portions = entries.fold(0, (total, e) => total + e.servings);
 
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           InkWell(
-            onTap: onAdd,
+            onTap: widget.onAdd,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
               child: Row(
@@ -258,14 +307,14 @@ class _MealSection extends StatelessWidget {
                         Text(
                           entries.isEmpty
                               ? 'Belum ada catatan'
-                              : '${entries.length} item · ${formatThousands(calories)} kkal',
+                              : '$portions item · ${formatThousands(widget.calories)} kkal',
                           style: theme.textTheme.bodySmall,
                         ),
                       ],
                     ),
                   ),
                   IconButton.filledTonal(
-                    onPressed: onAdd,
+                    onPressed: widget.onAdd,
                     tooltip: 'Tambah ${meal.label}',
                     icon: const Icon(Icons.add_rounded),
                   ),
@@ -273,72 +322,34 @@ class _MealSection extends StatelessWidget {
               ),
             ),
           ),
-          for (final entry in entries)
+          for (final entry in shown)
             Dismissible(
               key: ValueKey(entry.id),
               direction: DismissDirection.endToStart,
-              onDismissed: (_) => onDelete(entry),
+              confirmDismiss: (_) => widget.confirmDelete(entry),
+              onDismissed: (_) => widget.onDeleted(entry),
               background: Container(
                 alignment: Alignment.centerRight,
                 padding: const EdgeInsets.only(right: 20),
                 color: scheme.error.withValues(alpha: 0.12),
                 child: Icon(Icons.delete_outline_rounded, color: scheme.error),
               ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
-                child: Row(
-                  children: [
-                    const SizedBox(width: 52),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              if (entry.source == 'ai_photo')
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 4),
-                                  child: Icon(Icons.photo_camera_outlined,
-                                      size: 14, color: scheme.primary),
-                                ),
-                              Flexible(
-                                child: Text(
-                                  entry.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13.5),
-                                ),
-                              ),
-                              if (entry.isPending)
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 6),
-                                  child: Icon(Icons.cloud_upload_outlined,
-                                      size: 14, color: scheme.onSurfaceVariant),
-                                ),
-                            ],
-                          ),
-                          Text(
-                            [
-                              '${entry.calories} kkal',
-                              if (entry.amount != null)
-                                '${entry.amount!.toStringAsFixed(0)} ${entry.unit ?? 'g'}',
-                              'P${entry.protein} K${entry.carbs} L${entry.fat}',
-                            ].join(' · '),
-                            style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => onDelete(entry),
-                      tooltip: 'Hapus',
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                    ),
-                  ],
-                ),
+              child: FoodEntryRow(
+                entry: entry,
+                onTap: () => widget.onTap(entry),
+                padding: const EdgeInsets.fromLTRB(68, 6, 16, 6),
               ),
             ),
+          if (visible.hidden > 0)
+            Padding(
+              padding: const EdgeInsets.only(left: 56),
+              child: MoreEntriesButton(
+                hidden: visible.hidden,
+                expanded: _expanded,
+                onTap: () => setState(() => _expanded = !_expanded),
+              ),
+            ),
+          if (entries.isNotEmpty) const SizedBox(height: 6),
         ],
       ),
     );

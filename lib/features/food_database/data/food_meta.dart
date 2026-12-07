@@ -328,4 +328,15 @@ final Map<String, FoodMeta> foodMeta = {
   'mayones': _m(_camilan, '', 1000, diet: 'vegetarian', allergens: [_telur]),
   // Suplemen tidak pernah disarankan mesin (guardrail).
   'whey_protein': _m(_camilan, '', 15000, diet: 'vegetarian', allergens: [_susu]),
+
+  // ── Tambahan PureFit 1.1: sarapan & camilan lokal ──
+  'bubur_kacang_hijau': _m(_camilan, 'SC', 6000, diet: 'vegan', tags: [_manis]),
+  'nasi_tim_ayam': _m(_lengkap, 'SL', 12000),
+  'oatmeal_pisang': _m(_lengkap, 'S', 7000, diet: 'vegan', allergens: [_gluten]),
+  'roti_gandum_telur': _m(_lengkap, 'S', 9000, diet: 'vegetarian', allergens: [_gluten, _telur]),
+  'pepes_tahu': _m(_lauk, 'SLD', 4000, diet: 'vegetarian', allergens: [_kedelai, _telur]),
+  'jagung_bakar': _m(_camilan, 'C', 8000, diet: 'vegan'),
+  'getuk': _m(_camilan, 'C', 3000, diet: 'vegan', tags: [_manis]),
+  'puding_susu': _m(_camilan, 'C', 5000, diet: 'vegetarian', tags: [_manis], allergens: [_susu]),
+  'rujak_buah': _m(_camilan, 'C', 8000, diet: 'vegan', tags: [_pedas, _manis], allergens: [_kacang]),
 };

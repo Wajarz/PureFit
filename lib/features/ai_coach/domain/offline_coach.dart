@@ -1,24 +1,59 @@
 import 'package:purefit/core/utils/ai_guardrails.dart';
+import 'package:purefit/features/ai_coach/domain/chat_message.dart';
+import 'package:purefit/features/ai_coach/domain/coach_phrases.dart';
+import 'package:purefit/features/ai_coach/engine/coach_faq.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/profile/domain/user_profile.dart';
 
-/// Jawaban berbasis aturan saat server AI tidak bisa dihubungi.
+/// Jawaban mode offline beserta tombol saran.
+class OfflineReply {
+  final String text;
+  final String? actionsTitle;
+  final List<CoachAction> actions;
+
+  /// true jika pertanyaan tidak dipahami (dicatat untuk menambah FAQ).
+  final bool unanswered;
+
+  const OfflineReply(this.text, {this.actionsTitle, this.actions = const [], this.unanswered = false});
+}
+
+/// Jawaban berbasis aturan saat pertanyaan tidak bisa dijawab router di HP
+/// dan server AI tidak tersedia. Tidak ada menu tetap: pertanyaan menu,
+/// olahraga, dan gizi diarahkan ke jalan pintas yang dijawab mesin hitung.
 /// Guardrails tetap diterapkan sama seperti di server.
 class OfflineCoach {
   const OfflineCoach._();
 
-  static String reply(
+  /// Skor FAQ minimum untuk saran "Mungkin maksudmu:" (lebih longgar dari
+  /// ambang jawaban langsung router).
+  static const suggestThreshold = 0.3;
+
+  /// Jalan pintas yang selalu bisa dijawab di HP.
+  static const shortcuts = [
+    CoachAction('Sisa kaloriku', 'Sisa kalori hari ini?'),
+    CoachAction('Menu makan sekarang'),
+    CoachAction('Buatkan meal plan', 'Buatkan meal plan hari ini'),
+    CoachAction('Saran olahraga', 'Saran olahraga 30 menit hari ini'),
+    CoachAction('Kalori makanan', 'Berapa kalori nasi goreng?'),
+  ];
+
+  static OfflineReply reply(
     String text, {
     required UserProfile profile,
     required TrackingState tracking,
     required double currentWeight,
+    int weekWorkoutMinutes = 0,
+    FaqRetriever? faq,
+    DateTime? now,
   }) {
     final lower = text.toLowerCase();
+    final time = now ?? DateTime.now();
 
     if (AIGuardrails.checkDisorderRisk(text) != null) {
-      return 'Terima kasih sudah mau bercerita. Yang kamu rasakan itu penting, dan kamu tidak harus menghadapinya sendirian. '
+      return const OfflineReply(
+          'Terima kasih sudah mau bercerita. Yang kamu rasakan itu penting, dan kamu tidak harus menghadapinya sendirian. '
           'Aku sarankan bicara dengan psikolog, dokter, atau orang yang kamu percaya. '
-          'Kalau kamu merasa ingin menyakiti diri, segera hubungi 112 atau layanan SEJIWA di 119 ekstensi 8.';
+          'Kalau kamu merasa ingin menyakiti diri, segera hubungi 112 atau layanan SEJIWA di 119 ekstensi 8.');
     }
 
     final numbers = RegExp(r'\d+')
@@ -27,74 +62,71 @@ class OfflineCoach {
         .whereType<int>()
         .toList();
     if ((lower.contains('kalori') || lower.contains('kcal') || lower.contains('kkal')) &&
-        numbers.any((value) =>
-            AIGuardrails.isDangerouslyLowCalories(value.toDouble(), profile.gender))) {
-      return 'Aku tidak menyarankan asupan di bawah **${profile.minimumCalories} kkal** per hari tanpa pengawasan tenaga medis. '
-          'Target harianmu saat ini sekitar **${tracking.targetCalories} kkal**. Kalau terasa berat, kita bisa cari strategi yang lebih aman dan realistis.';
+        numbers.any((value) => AIGuardrails.isDangerouslyLowCalories(value.toDouble(), profile.gender))) {
+      return OfflineReply(
+        'Aku tidak menyarankan asupan di bawah **${profile.minimumCalories} kkal** per hari tanpa pengawasan tenaga medis. '
+        'Target harianmu saat ini sekitar **${tracking.targetCalories} kkal**. Kalau terasa berat, kita bisa cari strategi yang lebih aman dan realistis.',
+        actions: const [CoachAction('Menu makan sekarang')],
+      );
     }
 
-    if (lower.contains('diabetes') ||
-        lower.contains('hipertensi') ||
-        lower.contains('hamil') ||
-        lower.contains('menyusui') ||
-        lower.contains('penyakit') ||
-        lower.contains('obat')) {
-      return 'Untuk kondisi medis atau obat-obatan, saran terbaik datang dari dokter atau ahli gizi yang memahami kondisimu. '
-          'Aku bisa membantu mencatat pola makan supaya mudah didiskusikan saat konsultasi.';
+    if (RegExp(r'\b(diabetes|hipertensi|darah tinggi|hamil|menyusui|penyakit|obat|suplemen|ginjal|jantung)\b')
+        .hasMatch(lower)) {
+      return const OfflineReply(
+          'Untuk kondisi medis, obat, atau suplemen, saran terbaik datang dari dokter atau ahli gizi yang memahami kondisimu. '
+          'Aku bisa membantu mencatat pola makan supaya mudah didiskusikan saat konsultasi.');
     }
 
-    if (lower.contains('sisa') || lower.contains('kalori') || lower.contains('target')) {
-      return 'Target harianmu **${tracking.targetCalories} kkal**. Sudah tercatat **${tracking.consumedCalories} kkal**, jadi sisa sekitar **${tracking.remainingCalories} kkal**.\n'
-          '- Pilih kombinasi protein + sayur + karbohidrat secukupnya\n'
-          '- Minuman manis cepat menghabiskan jatah kalori';
+    if (RegExp(r'\b(gagal|sedih|capek|malas|putus asa|menyerah|stres)\b').hasMatch(lower)) {
+      return const OfflineReply(
+        'Terima kasih sudah jujur. Progres tidak harus sempurna. Pilih satu langkah kecil hari ini, misalnya minum segelas air atau jalan 10 menit. '
+        'Konsistensi yang lembut biasanya lebih bertahan.',
+        actions: [CoachAction('Saran olahraga ringan', 'Olahraga ringan 10 menit di rumah')],
+      );
     }
 
-    if (lower.contains('menu') ||
-        lower.contains('makan') ||
-        lower.contains('resep') ||
-        lower.contains('protein')) {
-      if (tracking.remainingCalories > 600) {
-        return 'Sisa kalorimu masih cukup lega. Contoh menu:\n'
-            '- Nasi merah + ayam panggang + tumis sayur (±500 kkal)\n'
-            '- Gado-gado porsi wajar (±400 kkal)\n'
-            'Sumber protein terjangkau: telur, tahu, tempe, ikan, ayam.';
-      }
-      return 'Sisa kalorimu **${tracking.remainingCalories} kkal**. Pilih yang ringan tapi mengenyangkan:\n'
-          '- Sup ayam + sayur (±250 kkal)\n'
-          '- Telur rebus + buah (±150 kkal)\n'
-          '- Yogurt plain + pisang (±150 kkal)';
+    if (RegExp(r'\b(berat|timbang|progres|stagnan)\b').hasMatch(lower)) {
+      return OfflineReply(
+        'Berat terakhirmu **${currentWeight.toStringAsFixed(1)} kg** dengan target **${profile.targetWeightKg.toStringAsFixed(1)} kg**. '
+        'Fluktuasi harian itu normal, fokus pada tren 2–4 minggu. Buka halaman Berat Badan untuk melihat grafik dan prediksinya.',
+      );
     }
 
-    if (lower.contains('olahraga') ||
-        lower.contains('latihan') ||
-        lower.contains('gym') ||
-        lower.contains('jalan')) {
-      return 'Untuk mulai, coba **20–30 menit jalan cepat** atau latihan kekuatan ringan 2–3 kali seminggu. '
-          'Pilih aktivitas yang kamu nikmati supaya konsisten. Jangan lupa pemanasan dan minum air.';
+    if (RegExp(r'\b(air|minum)\b').hasMatch(lower) && !lower.contains('kalori')) {
+      return OfflineReply(
+        'Hari ini kamu sudah minum **${tracking.waterMl} ml**. Targetkan sekitar 2–2,5 liter, dibagi sepanjang hari. '
+        'Saat olahraga atau cuaca panas, kebutuhan bisa lebih tinggi.',
+      );
     }
 
-    if (lower.contains('berat') ||
-        lower.contains('timbang') ||
-        lower.contains('progres') ||
-        lower.contains('stagnan')) {
-      return 'Berat terakhirmu **${currentWeight.toStringAsFixed(1)} kg** dengan target **${profile.targetWeightKg.toStringAsFixed(1)} kg**. '
-          'Fluktuasi harian itu normal, fokus pada tren 2–4 minggu. Buka halaman Berat Badan untuk melihat grafik dan prediksinya.';
+    // Pertanyaan mirip FAQ: tawarkan 2–3 pertanyaan terdekat.
+    final suggestions = faq == null
+        ? const <FaqMatch>[]
+        : faq.rank(text, limit: 3).where((m) => m.score >= suggestThreshold).toList();
+    if (suggestions.isNotEmpty) {
+      return OfflineReply(
+        'Aku belum yakin maksud pertanyaanmu. Mungkin salah satu ini?',
+        actionsTitle: 'Mungkin maksudmu:',
+        actions: [
+          for (final m in suggestions) CoachAction(m.entry.questions.first),
+        ],
+      );
     }
 
-    if (lower.contains('air') || lower.contains('minum')) {
-      return 'Hari ini kamu sudah minum **${tracking.waterMl} ml**. Targetkan sekitar 2–2,5 liter, dibagi sepanjang hari. '
-          'Saat olahraga atau cuaca panas, kebutuhan bisa lebih tinggi.';
-    }
-
-    if (lower.contains('gagal') ||
-        lower.contains('sedih') ||
-        lower.contains('capek') ||
-        lower.contains('malas')) {
-      return 'Terima kasih sudah jujur. Progres tidak harus sempurna. Pilih satu langkah kecil hari ini, misalnya minum segelas air atau jalan 10 menit. '
-          'Konsistensi yang lembut biasanya lebih bertahan.';
-    }
-
-    return 'Aku bisa membantu soal menu, sisa kalori, olahraga, air minum, dan progres berat badan. '
-        'Coba tanyakan, misalnya: "Sisa kalori hari ini?" atau "Ide menu tinggi protein".';
+    // Tidak dipahami: ringkasan hari ini + jalan pintas.
+    final who = profile.name.trim().split(RegExp(r'\s+')).first;
+    final greeting = '${CoachPhrases.timeGreeting(time)}${who.isEmpty ? '' : ', $who'}!';
+    final balance = tracking.calorieBalance;
+    final kcal = balance >= 0 ? 'sisa **$balance kkal**' : 'lebih **${-balance} kkal**';
+    return OfflineReply(
+      '$greeting Maaf, aku belum paham pertanyaan itu. Ini ringkasanmu hari ini:\n'
+      '- Kalori: $kcal dari target ${tracking.targetCalories} kkal\n'
+      '- Air minum: ${tracking.waterMl} ml\n'
+      '- Olahraga minggu ini: $weekWorkoutMinutes menit\n\n'
+      'Pilih salah satu di bawah, atau tanya dengan kata lain.',
+      actionsTitle: 'Coba tanya:',
+      actions: shortcuts,
+      unanswered: true,
+    );
   }
 }

@@ -187,3 +187,106 @@ String formatDayLabel(DateTime day, {required DateTime today}) {
   if (isSameDay(day, addDays(dayOf(today), -1))) return 'Kemarin';
   return formatDate(day, today: today);
 }
+
+/// Status kalori satu hari terhadap target (bahasa netral, tanpa menghakimi).
+enum DayStatus {
+  /// Belum ada catatan.
+  empty,
+
+  /// Dalam ±10% target.
+  onTarget,
+
+  /// Lebih dari 10% di atas target.
+  over,
+
+  /// Lebih dari 10% di bawah target.
+  under,
+}
+
+/// Toleransi "sesuai target".
+const targetTolerance = 0.10;
+
+DayStatus dayStatus(int calories, int entryCount, int target) {
+  if (entryCount == 0) return DayStatus.empty;
+  if (target <= 0) return DayStatus.onTarget;
+  final ratio = calories / target;
+  if (ratio > 1 + targetTolerance) return DayStatus.over;
+  if (ratio < 1 - targetTolerance) return DayStatus.under;
+  return DayStatus.onTarget;
+}
+
+/// Satu baris tabel ringkas riwayat.
+class DaySummaryRow {
+  final DateTime day;
+  final int calories;
+  final int entryCount;
+  final DayStatus status;
+
+  /// Selisih dari target (positif = lewat).
+  final int difference;
+
+  const DaySummaryRow({
+    required this.day,
+    required this.calories,
+    required this.entryCount,
+    required this.status,
+    required this.difference,
+  });
+
+  /// "Sesuai target", "Lewat 340 kkal", "Kurang 200 kkal", "Tidak dicatat".
+  String get statusLabel => switch (status) {
+        DayStatus.empty => 'Tidak dicatat',
+        DayStatus.onTarget => 'Sesuai target',
+        DayStatus.over => 'Lewat ${_thousands(difference)} kkal',
+        DayStatus.under => 'Kurang ${_thousands(-difference)} kkal',
+      };
+}
+
+String _thousands(int value) {
+  final digits = value.abs().toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write('.');
+    buffer.write(digits[i]);
+  }
+  return buffer.toString();
+}
+
+/// Baris ringkas untuk [days] hari mundur mulai [from] (inklusif), terbaru dulu.
+/// Hari tanpa catatan tetap muncul sebagai "Tidak dicatat".
+List<DaySummaryRow> daySummaryRows(
+  Iterable<FoodEntry> entries, {
+  required DateTime from,
+  required int days,
+  required int targetCalories,
+}) {
+  final grouped = {for (final d in groupByDay(entries)) d.day: d};
+  return [
+    for (var i = 0; i < days; i++)
+      () {
+        final day = addDays(dayOf(from), -i);
+        final history = grouped[day];
+        final calories = history?.calories ?? 0;
+        final count = history?.entries.length ?? 0;
+        return DaySummaryRow(
+          day: day,
+          calories: calories,
+          entryCount: count,
+          status: dayStatus(calories, count, targetCalories),
+          difference: calories - targetCalories,
+        );
+      }(),
+  ];
+}
+
+/// Catatan yang ditampilkan per waktu makan (maksimal [limit]) dan sisanya.
+({List<FoodEntry> shown, int hidden}) visibleEntries(List<FoodEntry> entries, {int limit = 3}) {
+  if (entries.length <= limit) return (shown: entries, hidden: 0);
+  return (shown: entries.take(limit).toList(), hidden: entries.length - limit);
+}
+
+/// "Sab, 5 Des" untuk tabel ringkas (tahun ditambahkan jika bukan tahun ini).
+String shortDayLabel(DateTime day, {required DateTime today}) {
+  final year = day.year == today.year ? '' : ' ${day.year}';
+  return '${weekdayShort(day)}, ${day.day} ${_months[day.month - 1]}$year';
+}

@@ -4689,6 +4689,275 @@
     ],
     "price_rp": 15000
    }
+  },
+  {
+   "id": "bubur_kacang_hijau",
+   "name": "Bubur kacang hijau",
+   "category": "Hidangan",
+   "aliases": [
+    "burjo",
+    "bubur kacang ijo"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 200.0,
+   "unit": "g",
+   "calories_per_100": 110.0,
+   "protein_per_100": 4.5,
+   "carbs_per_100": 19.0,
+   "fat_per_100": 2.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [],
+    "price_rp": 6000
+   }
+  },
+  {
+   "id": "nasi_tim_ayam",
+   "name": "Nasi tim ayam",
+   "category": "Hidangan",
+   "aliases": [
+    "nasi tim"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 250.0,
+   "unit": "g",
+   "calories_per_100": 110.0,
+   "protein_per_100": 6.0,
+   "carbs_per_100": 15.0,
+   "fat_per_100": 3.0,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "sarapan",
+     "makan_siang"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [],
+    "price_rp": 12000
+   }
+  },
+  {
+   "id": "oatmeal_pisang",
+   "name": "Oatmeal pisang",
+   "category": "Hidangan",
+   "aliases": [
+    "oatmeal",
+    "overnight oat"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 250.0,
+   "unit": "g",
+   "calories_per_100": 95.0,
+   "protein_per_100": 3.0,
+   "carbs_per_100": 17.0,
+   "fat_per_100": 1.8,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "sarapan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [
+     "gluten"
+    ],
+    "price_rp": 7000
+   }
+  },
+  {
+   "id": "roti_gandum_telur",
+   "name": "Roti gandum isi telur",
+   "category": "Hidangan",
+   "aliases": [
+    "sandwich telur",
+    "roti isi telur"
+   ],
+   "serving_label": "1 tangkup",
+   "serving_size": 120.0,
+   "unit": "g",
+   "calories_per_100": 220.0,
+   "protein_per_100": 11.0,
+   "carbs_per_100": 24.0,
+   "fat_per_100": 8.0,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "sarapan"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian"
+    ],
+    "allergens": [
+     "gluten",
+     "telur"
+    ],
+    "price_rp": 9000
+   }
+  },
+  {
+   "id": "pepes_tahu",
+   "name": "Pepes tahu",
+   "category": "Lauk Nabati",
+   "aliases": [
+    "pepes"
+   ],
+   "serving_label": "1 bungkus",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 95.0,
+   "protein_per_100": 8.0,
+   "carbs_per_100": 3.0,
+   "fat_per_100": 5.5,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian"
+    ],
+    "allergens": [
+     "kedelai",
+     "telur"
+    ],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "jagung_bakar",
+   "name": "Jagung bakar",
+   "category": "Jajanan & Gorengan",
+   "aliases": [],
+   "serving_label": "1 buah",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 120.0,
+   "protein_per_100": 3.5,
+   "carbs_per_100": 25.0,
+   "fat_per_100": 1.5,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 8000
+   }
+  },
+  {
+   "id": "getuk",
+   "name": "Getuk singkong",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "gethuk"
+   ],
+   "serving_label": "2 potong",
+   "serving_size": 70.0,
+   "unit": "g",
+   "calories_per_100": 210.0,
+   "protein_per_100": 1.0,
+   "carbs_per_100": 45.0,
+   "fat_per_100": 3.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "puding_susu",
+   "name": "Puding susu",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "puding"
+   ],
+   "serving_label": "1 cup",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 110.0,
+   "protein_per_100": 3.0,
+   "carbs_per_100": 18.0,
+   "fat_per_100": 3.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [
+     "susu"
+    ],
+    "price_rp": 5000
+   }
+  },
+  {
+   "id": "rujak_buah",
+   "name": "Rujak buah",
+   "category": "Buah",
+   "aliases": [
+    "rujak"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 200.0,
+   "unit": "g",
+   "calories_per_100": 90.0,
+   "protein_per_100": 1.0,
+   "carbs_per_100": 20.0,
+   "fat_per_100": 1.5,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "pedas",
+     "manis"
+    ],
+    "allergens": [
+     "kacang"
+    ],
+    "price_rp": 8000
+   }
   }
  ]
 }

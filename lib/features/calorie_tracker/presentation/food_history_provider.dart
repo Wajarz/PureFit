@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/calorie_tracker/data/food_log_repository.dart';
 import 'package:purefit/features/calorie_tracker/domain/food_history.dart';
+import 'package:purefit/features/calorie_tracker/domain/food_merge.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 
 /// Riwayat makanan hari-hari sebelumnya. Catatan hari ini tidak disimpan di
@@ -189,25 +190,44 @@ class FoodHistoryNotifier extends StateNotifier<FoodHistoryState> {
 
   void clearSearch() => search('');
 
-  /// Catat ulang makanan lama ke hari ini.
-  void relogToday(FoodEntry entry, {required String mealType}) {
-    _tracking().addFoodLog(
-      name: entry.name,
-      calories: entry.calories,
-      protein: entry.protein,
-      carbs: entry.carbs,
-      fat: entry.fat,
+  /// Muat satu hari tertentu (misalnya dari pemilih tanggal) jika belum dimuat.
+  Future<void> loadDay(DateTime day) async {
+    final repository = _repository;
+    final loadedFrom = state.loadedFrom;
+    if (repository == null || _isToday(day)) return;
+    if (loadedFrom != null && !dayOf(day).isBefore(loadedFrom)) return;
+    try {
+      final rows = await repository.fetchRange(dayOf(day), addDays(dayOf(day), 1));
+      if (!mounted) return;
+      final known = state.past.map((e) => e.id).toSet();
+      state = state.copyWith(past: [...state.past, ...rows.where((e) => !known.contains(e.id))]);
+    } catch (error) {
+      debugPrint('Gagal memuat hari $day: $error');
+      if (mounted) state = state.copyWith(error: 'Catatan tanggal itu belum bisa dimuat.');
+    }
+  }
+
+  /// Catat ulang makanan lama (satu porsi) ke hari ini.
+  FoodAddResult relogToday(FoodEntry entry, {required String mealType}) {
+    final one = entry.servings > 1 ? entry.withServings(1) : entry;
+    return _tracking().addFoodLog(
+      name: one.name,
+      calories: one.calories,
+      protein: one.protein,
+      carbs: one.carbs,
+      fat: one.fat,
       mealType: mealType,
-      foodItemId: entry.foodItemId,
-      amount: entry.amount,
-      unit: entry.unit,
+      foodItemId: one.foodItemId,
+      amount: one.amount,
+      unit: one.unit,
       source: 'quick_add',
     );
   }
 
   /// Tambah makanan ke [day]. Hari ini lewat [trackingProvider]; hari
-  /// sebelumnya langsung disimpan ke server. Mengembalikan false jika gagal.
-  Future<bool> addToDay(
+  /// sebelumnya langsung disimpan ke server (digabung jika sama persis).
+  /// Mengembalikan null jika gagal.
+  Future<FoodAddResult?> addToDay(
     DateTime day, {
     required String name,
     required int calories,
@@ -221,7 +241,7 @@ class FoodHistoryNotifier extends StateNotifier<FoodHistoryState> {
     String source = 'manual',
   }) async {
     if (_isToday(day)) {
-      _tracking().addFoodLog(
+      return _tracking().addFoodLog(
         name: name,
         calories: calories,
         mealType: mealType,
@@ -233,10 +253,9 @@ class FoodHistoryNotifier extends StateNotifier<FoodHistoryState> {
         unit: unit,
         source: source,
       );
-      return true;
     }
     final repository = _repository;
-    if (repository == null || dayOf(day).isAfter(_today)) return false;
+    if (repository == null || dayOf(day).isAfter(_today)) return null;
     final entry = FoodEntry(
       id: 'local-history',
       name: name.trim().isEmpty ? 'Makanan' : name.trim(),
@@ -251,9 +270,22 @@ class FoodHistoryNotifier extends StateNotifier<FoodHistoryState> {
       unit: unit,
       source: source,
     );
+    final target = findMergeTarget(entry, state.past);
+    if (target != null) {
+      final merged = mergeInto(target, entry);
+      try {
+        final saved = await repository.update(merged);
+        if (mounted) _replacePast(saved);
+        return FoodAddResult(saved, previous: target);
+      } catch (error) {
+        debugPrint('Gagal menggabung catatan lama: $error');
+        if (mounted) state = state.copyWith(error: '"${entry.name}" belum tersimpan. Cek koneksi internetmu.');
+        return null;
+      }
+    }
     try {
       final saved = await repository.insert(entry);
-      if (!mounted) return true;
+      if (!mounted) return FoodAddResult(saved);
       final loadedFrom = state.loadedFrom;
       // Hari di luar rentang yang dimuat akan muncul saat digulir ke sana.
       final visible = loadedFrom == null || !dayOf(day).isBefore(loadedFrom);
@@ -264,7 +296,7 @@ class FoodHistoryNotifier extends StateNotifier<FoodHistoryState> {
             : state.searchResults,
         clearError: true,
       );
-      return true;
+      return FoodAddResult(saved);
     } catch (error) {
       debugPrint('Gagal menambah catatan ke riwayat: $error');
       if (mounted) {
@@ -272,7 +304,116 @@ class FoodHistoryNotifier extends StateNotifier<FoodHistoryState> {
           error: '"${entry.name}" belum tersimpan. Cek koneksi internetmu.',
         );
       }
-      return false;
+      return null;
+    }
+  }
+
+  void _replacePast(FoodEntry entry) {
+    state = state.copyWith(
+      past: [for (final e in state.past) e.id == entry.id ? entry : e],
+      searchResults: [for (final e in state.searchResults) e.id == entry.id ? entry : e],
+    );
+  }
+
+  /// Batalkan penggabungan. Hari ini lewat [trackingProvider].
+  Future<void> undoMerge(FoodAddResult result) async {
+    final previous = result.previous;
+    if (previous == null) return;
+    if (_isToday(previous.time)) {
+      _tracking().undoMerge(result);
+      return;
+    }
+    await setServings(result.entry, previous.servings, exact: previous);
+  }
+
+  /// Ubah porsi catatan. Hari ini lewat [trackingProvider].
+  Future<void> setServings(FoodEntry entry, int servings, {FoodEntry? exact}) async {
+    if (_isToday(entry.time)) {
+      _tracking().setServings(entry.id, servings);
+      return;
+    }
+    final repository = _repository;
+    if (repository == null || servings < 1) return;
+    final updated = exact ?? entry.withServings(servings);
+    final before = entry;
+    _replacePast(updated);
+    try {
+      await repository.update(updated);
+    } catch (error) {
+      debugPrint('Gagal mengubah porsi: $error');
+      if (mounted) {
+        _replacePast(before);
+        state = state.copyWith(error: 'Perubahan porsi belum tersimpan. Cek koneksi internetmu.');
+      }
+    }
+  }
+
+  /// Pecah catatan ×N jadi N catatan. Hari ini lewat [trackingProvider].
+  Future<void> split(FoodEntry entry) async {
+    if (_isToday(entry.time)) {
+      _tracking().splitFoodLog(entry.id);
+      return;
+    }
+    final repository = _repository;
+    if (repository == null || entry.servings <= 1) return;
+    final parts = splitEntry(entry, idFor: (i) => 'local-split-$i');
+    try {
+      final first = await repository.update(parts.first);
+      final rest = [for (final part in parts.skip(1)) await repository.insert(part)];
+      if (!mounted) return;
+      state = state.copyWith(
+        past: [
+          for (final e in state.past) ...(e.id == entry.id ? [first, ...rest] : [e]),
+        ],
+      );
+    } catch (error) {
+      debugPrint('Gagal memisahkan catatan: $error');
+      if (mounted) {
+        state = state.copyWith(error: 'Catatan belum bisa dipisahkan. Muat ulang lalu coba lagi.');
+        load();
+      }
+    }
+  }
+
+  /// Sembunyikan dulu (untuk tombol "Batalkan"). Hari ini lewat [trackingProvider].
+  FoodEntry? hide(FoodEntry entry) {
+    if (_isToday(entry.time)) return _tracking().hideFoodLog(entry.id);
+    state = state.copyWith(
+      past: state.past.where((e) => e.id != entry.id).toList(),
+      searchResults: state.searchResults.where((e) => e.id != entry.id).toList(),
+    );
+    return entry;
+  }
+
+  void restore(FoodEntry entry) {
+    if (_isToday(entry.time)) {
+      _tracking().restoreFoodLog(entry);
+      return;
+    }
+    if (state.past.any((e) => e.id == entry.id)) return;
+    state = state.copyWith(
+      past: [...state.past, entry],
+      searchResults: state.inSearch && matchesQuery(entry, state.query)
+          ? [...state.searchResults, entry]
+          : state.searchResults,
+    );
+  }
+
+  Future<void> commitDelete(FoodEntry entry) async {
+    if (_isToday(entry.time)) {
+      await _tracking().commitDelete(entry);
+      return;
+    }
+    final repository = _repository;
+    if (repository == null) return;
+    try {
+      await repository.delete(entry.id);
+    } catch (error) {
+      debugPrint('Gagal menghapus catatan lama: $error');
+      if (mounted) {
+        restore(entry);
+        state = state.copyWith(error: '"${entry.name}" belum terhapus. Cek koneksi internetmu.');
+      }
     }
   }
 

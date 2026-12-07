@@ -7,7 +7,10 @@ import 'package:purefit/features/auth/domain/app_user.dart';
 import 'package:purefit/features/auth/domain/auth_validators.dart';
 import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
+import 'package:purefit/features/gamification/presentation/badge_screen.dart';
+import 'package:purefit/features/gamification/presentation/check_in_sheet.dart';
 import 'package:purefit/features/gamification/presentation/gamification_provider.dart';
+import 'package:purefit/features/gamification/presentation/reminder_settings_card.dart';
 import 'package:purefit/features/onboarding/domain/onboarding_options.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_provider.dart';
@@ -42,19 +45,11 @@ class ProfileScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           _GamificationCard(
             state: gamification,
-            onCheckIn: () {
-              final success = ref.read(gamificationProvider.notifier).checkIn();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    success
-                        ? 'Check-in berhasil! Streak kamu sekarang ${ref.read(gamificationProvider).dailyStreak} hari.'
-                        : 'Kamu sudah check-in hari ini. Sampai jumpa besok!',
-                  ),
-                ),
-              );
-            },
+            onCheckIn: () => showCheckInSheet(context),
+            onBadges: () => BadgeScreen.open(context),
           ),
+          const SizedBox(height: 16),
+          const ReminderSettingsCard(),
           const SizedBox(height: 16),
           const _AppearanceCard(),
           const SizedBox(height: 16),
@@ -67,7 +62,7 @@ class ProfileScreen extends ConsumerWidget {
             onAbout: () => showAboutDialog(
               context: context,
               applicationName: 'PureFit',
-              applicationVersion: '1.0.0',
+              applicationVersion: '1.1.0',
               applicationIcon: Icon(Icons.eco_rounded, color: scheme.primary),
               children: const [
                 Text(
@@ -474,8 +469,9 @@ class _TargetRow extends StatelessWidget {
 class _GamificationCard extends StatelessWidget {
   final GamificationState state;
   final VoidCallback onCheckIn;
+  final VoidCallback onBadges;
 
-  const _GamificationCard({required this.state, required this.onCheckIn});
+  const _GamificationCard({required this.state, required this.onCheckIn, required this.onBadges});
 
   @override
   Widget build(BuildContext context) {
@@ -532,6 +528,11 @@ class _GamificationCard extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 10),
+            Text(
+              'Level ${state.level.level} · ${state.level.name} · ${state.level.xp} XP',
+              style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+            ),
             const SizedBox(height: 12),
             if (state.badges.isEmpty)
               Text(
@@ -545,7 +546,7 @@ class _GamificationCard extends StatelessWidget {
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
-                children: state.badges
+                children: state.badgeNames
                     .map(
                       (badge) => Chip(
                         avatar: const Icon(Icons.workspace_premium_outlined,
@@ -569,6 +570,15 @@ class _GamificationCard extends StatelessWidget {
                       ? 'Sudah Check-in Hari Ini'
                       : 'Check-in Hari Ini',
                 ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton.icon(
+                onPressed: onBadges,
+                icon: const Icon(Icons.workspace_premium_outlined),
+                label: const Text('Lihat semua badge'),
               ),
             ),
           ],

@@ -159,7 +159,7 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                     itemBuilder: (context, index) {
                       if (index == 0) return const _DisclaimerCard();
                       final message = chat.messages[index - 1];
-                      return _ChatBubble(message: message);
+                      return _ChatBubble(message: message, onAction: _send);
                     },
                   ),
           ),
@@ -288,8 +288,9 @@ class _DisclaimerCard extends StatelessWidget {
 
 class _ChatBubble extends StatelessWidget {
   final ChatMessage message;
+  final ValueChanged<String> onAction;
 
-  const _ChatBubble({required this.message});
+  const _ChatBubble({required this.message, required this.onAction});
 
   @override
   Widget build(BuildContext context) {
@@ -334,6 +335,29 @@ class _ChatBubble extends StatelessWidget {
           children: [
             content,
             if (message.card != null) CoachCardView(messageId: message.id, card: message.card!),
+            if (message.actions.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              if (message.actionsTitle != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    message.actionsTitle!,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: scheme.onSurfaceVariant),
+                  ),
+                ),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final action in message.actions)
+                    ActionChip(
+                      label: Text(action.label),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => onAction(action.prompt),
+                    ),
+                ],
+              ),
+            ],
             if (message.isRouted) ...[
               const SizedBox(height: 8),
               const _RoutedLabel(),

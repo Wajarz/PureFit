@@ -3,10 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/features/ai_coach/domain/coach_card.dart';
 import 'package:purefit/features/ai_coach/domain/coach_router.dart';
+import 'package:purefit/features/ai_coach/engine/exercise_advisor.dart';
 import 'package:purefit/features/ai_coach/engine/food_lookup.dart';
 import 'package:purefit/features/ai_coach/engine/meal_builder.dart';
+import 'package:purefit/features/ai_coach/presentation/chat_provider.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
+import 'package:purefit/features/workout_tracker/domain/workout_log.dart';
+import 'package:purefit/features/workout_tracker/presentation/workout_provider.dart';
 
 /// Item kartu yang sudah disimpan ke catatan makan ("idPesan:item"), supaya
 /// tombol tetap berstatus tersimpan walau gelembung chat di-scroll ulang.
@@ -25,6 +29,7 @@ class CoachCardView extends StatelessWidget {
       MenuCard c => _MenuCardView(messageId: messageId, card: c),
       NutritionCard c => _NutritionCardView(messageId: messageId, card: c),
       MealPlanCard c => _MealPlanCardView(messageId: messageId, card: c),
+      ExerciseCard c => _ExerciseCardView(messageId: messageId, card: c),
     };
   }
 }
@@ -66,7 +71,32 @@ class _MenuCardView extends StatelessWidget {
               ],
             ),
           ),
+        _AnotherMenuButton(card: card),
       ],
+    );
+  }
+}
+
+/// "Kasih pilihan lain": set menu baru dengan filter yang sama.
+class _AnotherMenuButton extends ConsumerWidget {
+  final MenuCard card;
+
+  const _AnotherMenuButton({required this.card});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sending = ref.watch(chatProvider.select((s) => s.isSending));
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          onPressed: sending ? null : () => ref.read(chatProvider.notifier).anotherMenu(card),
+          icon: const Icon(Icons.refresh_rounded, size: 18),
+          label: const Text('Kasih pilihan lain'),
+          style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+        ),
+      ),
     );
   }
 }
@@ -250,6 +280,144 @@ class _MealPlanCardView extends StatelessWidget {
   }
 }
 
+class _ExerciseCardView extends StatelessWidget {
+  final String messageId;
+  final ExerciseCard card;
+
+  const _ExerciseCardView({required this.messageId, required this.card});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final weekly = card.weekly;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (weekly == null)
+          _Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(card.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                const SizedBox(height: 6),
+                for (final session in card.sessions) _SessionRow(session: session),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    _Chip('${card.minutes} menit', scheme.primary),
+                    _Chip('±${card.calories} kkal', context.palette.burn),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                _SaveButton(
+                  itemKey: '$messageId:exercise',
+                  label: 'Sudah selesai? Catat ke Olahraga',
+                  savedLabel: 'Tercatat di Olahraga',
+                  onSave: (ref) {
+                    final notifier = ref.read(workoutProvider.notifier);
+                    final now = DateTime.now();
+                    for (final s in card.sessions) {
+                      notifier.add(WorkoutLog(
+                        id: '',
+                        activityId: s.activity.id,
+                        activityName: s.activity.name,
+                        minutes: s.minutes,
+                        calories: s.calories,
+                        loggedAt: now,
+                      ));
+                    }
+                  },
+                  savedMessage: 'Latihan ${card.minutes} menit dicatat di Olahraga.',
+                ),
+              ],
+            ),
+          )
+        else
+          _Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(card.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                const SizedBox(height: 6),
+                for (final day in weekly.days)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 58,
+                          child: Text(
+                            day.dayName,
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: scheme.primary),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            day.isRest
+                                ? 'Istirahat'
+                                : day.sessions.map((s) => '${s.activity.name} ${s.minutes} mnt').join(' + '),
+                            style: const TextStyle(fontSize: 13, height: 1.35),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    _Chip('${weekly.moderateMinutes} menit kardio', scheme.primary),
+                    _Chip('Kekuatan ${weekly.strengthDays}×', context.palette.protein),
+                  ],
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+        if (card.note != null && weekly != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(card.note!, style: TextStyle(fontSize: 12, height: 1.35, color: scheme.onSurfaceVariant)),
+          ),
+      ],
+    );
+  }
+}
+
+class _SessionRow extends StatelessWidget {
+  final ExerciseSession session;
+
+  const _SessionRow({required this.session});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final kind = switch (session.activity.kind) {
+      ActivityKind.kardio => 'Kardio',
+      ActivityKind.kekuatan => 'Kekuatan',
+      ActivityKind.kelenturan => 'Kelenturan',
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          Icon(Icons.fitness_center_rounded, size: 16, color: scheme.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '${session.activity.name} · ${session.minutes} menit',
+              style: const TextStyle(fontSize: 13, height: 1.35),
+            ),
+          ),
+          Text(kind, style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+}
+
 void _markSaved(WidgetRef ref, String itemKey) {
   final notifier = ref.read(savedCoachItemsProvider.notifier);
   notifier.state = {...notifier.state, itemKey};
@@ -260,18 +428,20 @@ class _SaveButton extends ConsumerWidget {
   final String label;
   final void Function(WidgetRef ref) onSave;
   final String savedMessage;
+  final String? savedLabel;
 
   const _SaveButton({
     required this.itemKey,
     required this.label,
     required this.onSave,
     required this.savedMessage,
+    this.savedLabel,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final saved = ref.watch(savedCoachItemsProvider).contains(itemKey);
-    if (saved) return const _SavedLabel();
+    if (saved) return _SavedLabel(text: savedLabel);
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: () {
@@ -309,7 +479,9 @@ class _ButtonLook extends StatelessWidget {
 }
 
 class _SavedLabel extends StatelessWidget {
-  const _SavedLabel();
+  final String? text;
+
+  const _SavedLabel({this.text});
 
   @override
   Widget build(BuildContext context) {
@@ -321,7 +493,7 @@ class _SavedLabel extends StatelessWidget {
         children: [
           Icon(Icons.check_circle_rounded, size: 17, color: color),
           const SizedBox(width: 6),
-          Text('Tersimpan di catatan makan', style: TextStyle(fontSize: 13, color: color)),
+          Text(text ?? 'Tersimpan di catatan makan', style: TextStyle(fontSize: 13, color: color)),
         ],
       ),
     );

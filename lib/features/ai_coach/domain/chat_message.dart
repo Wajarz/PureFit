@@ -2,6 +2,21 @@ import 'package:purefit/features/ai_coach/domain/coach_card.dart';
 
 enum ChatStatus { done, streaming, error }
 
+/// Tombol saran di bawah jawaban (misalnya "Mungkin maksudmu:" atau jalan
+/// pintas di mode offline). Mengetuknya mengirim [prompt] sebagai pesan.
+class CoachAction {
+  final String label;
+  final String prompt;
+
+  const CoachAction(this.label, [String? prompt]) : prompt = prompt ?? label;
+
+  @override
+  bool operator ==(Object other) => other is CoachAction && other.label == label && other.prompt == prompt;
+
+  @override
+  int get hashCode => Object.hash(label, prompt);
+}
+
 class ChatMessage {
   final String id;
   final String role; // 'user' | 'assistant'
@@ -29,6 +44,10 @@ class ChatMessage {
   /// Jempol dari pengguna: 1 naik, -1 turun, null belum dinilai.
   final int? rating;
 
+  /// Judul kecil di atas tombol saran, misalnya "Mungkin maksudmu:".
+  final String? actionsTitle;
+  final List<CoachAction> actions;
+
   const ChatMessage({
     required this.id,
     required this.role,
@@ -41,6 +60,8 @@ class ChatMessage {
     this.card,
     this.serverId,
     this.rating,
+    this.actionsTitle,
+    this.actions = const [],
   });
 
   bool get isUser => role == 'user';
@@ -60,6 +81,8 @@ class ChatMessage {
     String? serverId,
     int? rating,
     bool clearRating = false,
+    String? actionsTitle,
+    List<CoachAction>? actions,
   }) {
     return ChatMessage(
       id: id,
@@ -73,6 +96,8 @@ class ChatMessage {
       card: card ?? this.card,
       serverId: serverId ?? this.serverId,
       rating: clearRating ? null : (rating ?? this.rating),
+      actionsTitle: actionsTitle ?? this.actionsTitle,
+      actions: actions ?? this.actions,
     );
   }
 }

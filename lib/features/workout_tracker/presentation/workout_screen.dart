@@ -1,235 +1,106 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/core/widgets/app_widgets.dart';
+import 'package:purefit/core/widgets/confirm_delete.dart';
+import 'package:purefit/features/ai_coach/engine/exercise_advisor.dart';
+import 'package:purefit/features/profile/presentation/profile_provider.dart';
+import 'package:purefit/features/weight_prediction/presentation/weight_provider.dart';
+import 'package:purefit/features/workout_tracker/domain/workout_log.dart';
 import 'package:purefit/features/workout_tracker/presentation/workout_provider.dart';
 
-class WorkoutScreen extends ConsumerWidget {
+/// Berat yang dipakai menghitung kalori olahraga: catatan timbangan terakhir,
+/// atau berat di profil.
+final workoutWeightProvider = Provider<double>((ref) {
+  final latest = ref.watch(weightProvider.select((s) => s.currentWeight));
+  return latest ?? ref.watch(userProfileProvider.select((p) => p.currentWeightKg));
+});
+
+/// Layar Olahraga: buku catatan aktivitas. Saran olahraga ada di AI Coach.
+class WorkoutScreen extends ConsumerStatefulWidget {
   const WorkoutScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WorkoutScreen> createState() => _WorkoutScreenState();
+}
+
+class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
+  static const _pageDays = 7;
+  int _visibleDays = _pageDays;
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(workoutProvider);
+    final summary = state.weekSummary(DateTime.now());
+    final groups = groupWorkoutsByDay(state.logs);
+    final visible = groups.take(_visibleDays).toList();
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Olahraga')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          TileTheme.hero(context, _LiveWorkoutCard(
-            state: state,
-            onToggle: () {
-              final notifier = ref.read(workoutProvider.notifier);
-              if (state.isTracking) {
-                notifier.stopTracking();
-              } else {
-                notifier.startTracking(state.activityType);
-              }
-            },
-          )),
-          const SizedBox(height: 16),
-          _ActivityPicker(
-            state: state,
-            onSelect: (type) =>
-                ref.read(workoutProvider.notifier).setActivityType(type),
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: ListTile(
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              leading: CircleAvatar(
-                backgroundColor: scheme.primaryContainer,
-                child: Icon(Icons.add_task, color: scheme.primary),
-              ),
-              title: const Text(
-                'Tambah Aktivitas Manual',
-                style: TextStyle(fontWeight: FontWeight.w500),
-              ),
-              subtitle: const Text(
-                'Gym, yoga, renang, atau aktivitas non-GPS lainnya.',
-                style: TextStyle(fontSize: 11),
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _openManualSheet(context, ref),
-            ),
-          ),
-          const SizedBox(height: 16),
-          _HistoryCard(history: state.history),
-          const SizedBox(height: 14),
-          Text(
-            'Mode demo: jarak dan kalori diestimasi dari durasi serta jenis aktivitas. Integrasi GPS perangkat dapat ditambahkan pada fase berikutnya.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.4,
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _openManualSheet(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (sheetContext) {
-        return _ManualWorkoutSheet(
-          onSave: (type, minutes, distance, calories) {
-            ref.read(workoutProvider.notifier).addManualSession(
-                  type: type,
-                  minutes: minutes,
-                  distanceKm: distance,
-                  calories: calories,
-                );
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Aktivitas manual berhasil dicatat.')),
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-class _LiveWorkoutCard extends StatelessWidget {
-  final WorkoutState state;
-  final VoidCallback onToggle;
-
-  const _LiveWorkoutCard({required this.state, required this.onToggle});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final onSurface = scheme.onSurface;
-    final pace = _paceLabel(state);
-
-    return Card(
-      color: scheme.primaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: RefreshIndicator(
+        onRefresh: () => ref.read(workoutProvider.notifier).load(),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: scheme.surface,
-                  child: Icon(_typeIcon(state.activityType), color: onSurface),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        state.isTracking ? 'Sesi Aktif' : 'Siap Bergerak',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      Text(
-                        _typeLabel(state.activityType),
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          color: onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (state.isTracking)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: onSurface,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          'LIVE',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: onSurface,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Text(
-              _formatDuration(state.duration),
-              style: AppTheme.display.copyWith(
-                fontSize: 40,
-                height: 1,
-                color: onSurface,
-                // Lebar angka sama: timer tidak bergeser tiap detik.
-                fontFeatures: const [FontFeature.liningFigures(), FontFeature.tabularFigures()],
-              ),
-            ),
-            Text(
-              state.isTracking
-                  ? 'Sedang merekam aktivitas...'
-                  : 'Tekan mulai untuk memulai sesi.',
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: _LiveStat(
-                    label: 'Jarak',
-                    value: '${state.distance.toStringAsFixed(2)} km',
-                  ),
-                ),
-                Expanded(
-                  child: _LiveStat(
-                    label: 'Kalori',
-                    value: '${state.caloriesBurned.round()} kcal',
-                  ),
-                ),
-                Expanded(
-                  child: _LiveStat(
-                    label: state.activityType == 'cycling' ? 'Kecepatan' : 'Pace',
-                    value: pace,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
+            TileTheme.hero(context, _WeekCard(summary: summary)),
+            const SizedBox(height: 14),
             SizedBox(
-              width: double.infinity,
+              height: 52,
               child: FilledButton.icon(
-                onPressed: onToggle,
-                icon: Icon(
-                  state.isTracking ? Icons.stop_circle_outlined : Icons.play_arrow,
-                ),
-                label: Text(state.isTracking ? 'Stop Sesi' : 'Mulai Sesi'),
+                onPressed: () => openWorkoutSheet(context, ref),
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Catat Olahraga', style: TextStyle(fontSize: 16)),
               ),
+            ),
+            if (state.syncError != null) ...[
+              const SizedBox(height: 12),
+              Card(
+                color: scheme.errorContainer,
+                child: ListTile(
+                  leading: Icon(Icons.cloud_off_outlined, color: scheme.onErrorContainer),
+                  title: Text(
+                    state.syncError!,
+                    style: TextStyle(fontSize: 12, color: scheme.onErrorContainer),
+                  ),
+                  trailing: IconButton(
+                    tooltip: 'Tutup',
+                    icon: Icon(Icons.close, color: scheme.onErrorContainer),
+                    onPressed: ref.read(workoutProvider.notifier).dismissSyncError,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 20),
+            const SectionHeader(title: 'Riwayat Aktivitas'),
+            const SizedBox(height: 4),
+            if (state.isLoading && groups.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (groups.isEmpty)
+              const EmptyState(
+                icon: Icons.directions_walk_rounded,
+                title: 'Belum ada aktivitas',
+                message: 'Catat jalan kaki, sepeda, senam, atau olahraga lain yang sudah kamu lakukan.',
+              )
+            else ...[
+              for (final (day, logs) in visible) _DayGroup(day: day, logs: logs),
+              if (groups.length > visible.length)
+                Center(
+                  child: TextButton(
+                    onPressed: () => setState(() => _visibleDays += _pageDays),
+                    child: const Text('Tampilkan lebih banyak'),
+                  ),
+                ),
+            ],
+            const SizedBox(height: 12),
+            Text(
+              'Butuh ide latihan? Tanya "olahraga apa yang cocok 20 menit di rumah?" di AI Coach.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, height: 1.4, color: scheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -238,84 +109,193 @@ class _LiveWorkoutCard extends StatelessWidget {
   }
 }
 
-class _LiveStat extends StatelessWidget {
-  final String label;
-  final String value;
+/// Buka form catat olahraga (baru, atau [initial] untuk mengedit).
+void openWorkoutSheet(BuildContext context, WidgetRef ref, {WorkoutLog? initial}) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (sheetContext) => WorkoutLogSheet(
+      initial: initial,
+      weightKg: ref.read(workoutWeightProvider),
+      onSave: (log) async {
+        final notifier = ref.read(workoutProvider.notifier);
+        if (initial == null) {
+          await notifier.add(log);
+        } else {
+          final ok = await notifier.update(log);
+          if (!ok && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Perubahan belum tersimpan. Cek koneksi internetmu.')),
+            );
+            return;
+          }
+        }
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(initial == null
+                ? '${log.activityName} ${log.minutes} menit dicatat (${formatThousands(log.calories)} kkal).'
+                : 'Catatan olahraga diperbarui.'),
+          ),
+        );
+      },
+    ),
+  );
+}
 
-  const _LiveStat({required this.label, required this.value});
+Future<void> _confirmAndDelete(BuildContext context, WidgetRef ref, WorkoutLog log) async {
+  final ok = await confirmDelete(
+    context,
+    title: 'Hapus ${log.activityName} ${log.minutes} menit tanggal ${_shortDate(log.loggedAt)}?',
+  );
+  if (!ok || !context.mounted) return;
+  final notifier = ref.read(workoutProvider.notifier);
+  await deleteWithUndo<WorkoutLog>(
+    context,
+    hide: () => notifier.hide(log.id),
+    restore: notifier.restore,
+    commit: notifier.commitDelete,
+  );
+}
+
+class _WeekCard extends StatelessWidget {
+  final WorkoutWeekSummary summary;
+
+  const _WeekCard({required this.summary});
 
   @override
   Widget build(BuildContext context) {
-    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final scheme = Theme.of(context).colorScheme;
+    final done = summary.remaining == 0;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Minggu ini', style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(child: _Stat(value: '${summary.minutes}', unit: 'menit')),
+                Expanded(child: _Stat(value: formatThousands(summary.calories), unit: 'kkal')),
+                Expanded(child: _Stat(value: '${summary.sessions}', unit: 'sesi')),
+              ],
+            ),
+            const SizedBox(height: 14),
+            SoftProgressBar(value: summary.progress, color: scheme.primary),
+            const SizedBox(height: 8),
+            Text(
+              done
+                  ? 'Target WHO ${WorkoutWeekSummary.target} menit aktivitas sedang tercapai. Keren!'
+                  : '${summary.moderateMinutes} dari ${WorkoutWeekSummary.target} menit aktivitas sedang '
+                      '(saran WHO). Kurang ${summary.remaining} menit lagi.',
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  final String value;
+  final String unit;
+
+  const _Stat({required this.value, required this.unit});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
           value,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: onSurface,
-          ),
+          style: AppTheme.display.copyWith(fontSize: 26, height: 1.1, color: scheme.primary),
         ),
+        Text(unit, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
       ],
     );
   }
 }
 
-class _ActivityPicker extends StatelessWidget {
-  final WorkoutState state;
-  final ValueChanged<String> onSelect;
+class _DayGroup extends ConsumerWidget {
+  final DateTime day;
+  final List<WorkoutLog> logs;
 
-  const _ActivityPicker({required this.state, required this.onSelect});
-
-  static const _types = ['running', 'walking', 'cycling', 'gym'];
+  const _DayGroup({required this.day, required this.logs});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    final minutes = logs.fold(0, (s, l) => s + l.minutes);
+    final calories = logs.fold(0, (s, l) => s + l.calories);
     return Card(
+      margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Jenis Aktivitas',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _dayLabel(day),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Text(
+                    '$minutes menit · ${formatThousands(calories)} kkal',
+                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: _types.map((type) {
-                return ChoiceChip(
-                  avatar: Icon(_typeIcon(type), size: 16),
-                  label: Text(_typeLabel(type)),
-                  selected: state.activityType == type,
-                  showCheckmark: false,
-                  onSelected: state.isTracking ? null : (_) => onSelect(type),
-                );
-              }).toList(),
-            ),
-            if (state.isTracking) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Hentikan sesi untuk mengganti jenis aktivitas.',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: scheme.onSurfaceVariant,
+            for (final log in logs)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                onTap: () => openWorkoutSheet(context, ref, initial: log),
+                leading: CircleAvatar(
+                  radius: 17,
+                  backgroundColor: scheme.primaryContainer,
+                  child: Icon(activityIcon(log.activity), size: 17, color: scheme.onPrimaryContainer),
+                ),
+                title: Text(log.activityName, style: const TextStyle(fontWeight: FontWeight.w500)),
+                subtitle: Text(
+                  [
+                    _time(log.loggedAt),
+                    '${log.minutes} menit',
+                    if (log.distanceKm != null) '${_km(log.distanceKm!)} km',
+                    if (log.note != null && log.note!.isNotEmpty) log.note!,
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${formatThousands(log.calories)} kkal',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: scheme.primary),
+                    ),
+                    IconButton(
+                      tooltip: 'Hapus',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.delete_outline, size: 20),
+                      onPressed: () => _confirmAndDelete(context, ref, log),
+                    ),
+                  ],
                 ),
               ),
-            ],
           ],
         ),
       ),
@@ -323,209 +303,290 @@ class _ActivityPicker extends StatelessWidget {
   }
 }
 
-class _HistoryCard extends StatelessWidget {
-  final List<WorkoutSession> history;
+/// Form catat/edit olahraga. Kalori dihitung otomatis (MET × berat × durasi)
+/// dan boleh diganti.
+class WorkoutLogSheet extends StatefulWidget {
+  final WorkoutLog? initial;
+  final double weightKg;
+  final Future<void> Function(WorkoutLog log) onSave;
 
-  const _HistoryCard({required this.history});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final sessions = history.reversed.take(8).toList();
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Riwayat Aktivitas',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
-            ),
-            const SizedBox(height: 6),
-            if (sessions.isEmpty)
-              Text(
-                'Belum ada aktivitas. Mulai sesi pertamamu hari ini.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: scheme.onSurfaceVariant,
-                ),
-              )
-            else
-              ...sessions.map((session) {
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  leading: CircleAvatar(
-                    radius: 17,
-                    backgroundColor: scheme.primaryContainer,
-                    child: Icon(
-                      _typeIcon(session.type),
-                      size: 17,
-                      color: scheme.primary,
-                    ),
-                  ),
-                  title: Text(
-                    _typeLabel(session.type),
-                    style: const TextStyle(fontWeight: FontWeight.w500),
-                  ),
-                  subtitle: Text(
-                    '${_formatDate(session.date)} · ${session.durationMinutes.round()} menit · ${session.distanceKm.toStringAsFixed(2)} km',
-                    style: const TextStyle(fontSize: 11),
-                  ),
-                  trailing: Text(
-                    '${session.calories.round()} kcal',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: scheme.primary,
-                    ),
-                  ),
-                );
-              }),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ManualWorkoutSheet extends StatefulWidget {
-  final void Function(
-    String type,
-    double minutes,
-    double distance,
-    double calories,
-  ) onSave;
-
-  const _ManualWorkoutSheet({required this.onSave});
+  const WorkoutLogSheet({
+    super.key,
+    this.initial,
+    required this.weightKg,
+    required this.onSave,
+  });
 
   @override
-  State<_ManualWorkoutSheet> createState() => _ManualWorkoutSheetState();
+  State<WorkoutLogSheet> createState() => _WorkoutLogSheetState();
 }
 
-class _ManualWorkoutSheetState extends State<_ManualWorkoutSheet> {
-  static const _types = ['running', 'walking', 'cycling', 'gym'];
-
-  late String _type;
-  late final TextEditingController _minutesController;
-  late final TextEditingController _distanceController;
-  late final TextEditingController _caloriesController;
+class _WorkoutLogSheetState extends State<WorkoutLogSheet> {
+  late ExerciseActivity _activity;
+  late DateTime _when;
+  late final TextEditingController _minutes;
+  late final TextEditingController _distance;
+  late final TextEditingController _calories;
+  late final TextEditingController _otherName;
+  late final TextEditingController _note;
+  bool _caloriesEdited = false;
+  bool _saving = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _type = 'gym';
-    _minutesController = TextEditingController();
-    _distanceController = TextEditingController();
-    _caloriesController = TextEditingController();
+    final initial = widget.initial;
+    _activity = initial?.activity ?? findActivity('jalan_cepat') ?? workoutActivityChoices.first;
+    _when = initial?.loggedAt ?? DateTime.now();
+    _minutes = TextEditingController(text: initial == null ? '' : '${initial.minutes}');
+    _distance = TextEditingController(
+        text: initial?.distanceKm == null ? '' : _km(initial!.distanceKm!));
+    _calories = TextEditingController(text: initial == null ? '' : '${initial.calories}');
+    _otherName = TextEditingController(
+        text: initial != null && initial.activityId == otherActivity.id ? initial.activityName : '');
+    _note = TextEditingController(text: initial?.note ?? '');
+    // Saat mengedit, kalori lama dianggap pilihan pengguna.
+    _caloriesEdited = initial != null &&
+        initial.calories != burnedCalories(initial.activity, weightKg: widget.weightKg, minutes: initial.minutes);
   }
 
   @override
   void dispose() {
-    _minutesController.dispose();
-    _distanceController.dispose();
-    _caloriesController.dispose();
+    _minutes.dispose();
+    _distance.dispose();
+    _calories.dispose();
+    _otherName.dispose();
+    _note.dispose();
     super.dispose();
   }
 
-  void _submit() {
-    final minutes =
-        double.tryParse(_minutesController.text.replaceAll(',', '.'));
-    if (minutes == null || minutes <= 0) {
-      setState(() => _error = 'Durasi harus lebih dari 0 menit.');
+  int? get _minutesValue => int.tryParse(_minutes.text.trim());
+
+  int get _autoCalories =>
+      burnedCalories(_activity, weightKg: widget.weightKg, minutes: _minutesValue ?? 0);
+
+  void _refreshCalories() {
+    if (_caloriesEdited) return;
+    final minutes = _minutesValue;
+    _calories.text = minutes == null || minutes <= 0 ? '' : '$_autoCalories';
+  }
+
+  double? get _distanceValue {
+    final text = _distance.text.trim().replaceAll(',', '.');
+    return text.isEmpty ? null : double.tryParse(text);
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _when.isAfter(now) ? now : _when,
+      firstDate: now.subtract(const Duration(days: 365)),
+      lastDate: now,
+      helpText: 'Tanggal olahraga',
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _when = DateTime(picked.year, picked.month, picked.day, _when.hour, _when.minute));
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_when));
+    if (picked == null || !mounted) return;
+    setState(() => _when = DateTime(_when.year, _when.month, _when.day, picked.hour, picked.minute));
+  }
+
+  Future<void> _submit() async {
+    if (_saving) return;
+    final minutes = _minutesValue;
+    final distanceText = _distance.text.trim();
+    final distance = _distanceValue;
+    if (distanceText.isNotEmpty && distance == null) {
+      setState(() => _error = 'Jarak harus berupa angka.');
       return;
     }
-    final distance =
-        double.tryParse(_distanceController.text.replaceAll(',', '.')) ?? 0;
-    final calories =
-        double.tryParse(_caloriesController.text.replaceAll(',', '.')) ?? 0;
-    widget.onSave(_type, minutes, distance, calories);
-    Navigator.of(context).pop();
+    final caloriesText = _calories.text.trim();
+    final calories = caloriesText.isEmpty ? _autoCalories : int.tryParse(caloriesText);
+    if (calories == null) {
+      setState(() => _error = 'Kalori harus berupa angka bulat.');
+      return;
+    }
+    final check = checkWorkoutInput(
+      minutes: minutes,
+      distanceKm: distance,
+      calories: calories,
+      loggedAt: _when,
+    );
+    if (!check.ok) {
+      setState(() => _error = check.error);
+      return;
+    }
+    final isOther = _activity.id == otherActivity.id;
+    final otherName = _otherName.text.trim();
+    if (isOther && otherName.isEmpty) {
+      setState(() => _error = 'Tulis nama aktivitasnya, misalnya "Badminton".');
+      return;
+    }
+    final note = _note.text.trim();
+    final log = WorkoutLog(
+      id: widget.initial?.id ?? 'new',
+      activityId: _activity.id,
+      activityName: isOther ? otherName : _activity.name,
+      minutes: minutes!,
+      distanceKm: distance,
+      calories: calories,
+      loggedAt: _when,
+      note: note.isEmpty ? null : note,
+    );
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final navigator = Navigator.of(context);
+    await widget.onSave(log);
+    if (mounted) navigator.pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final minutes = _minutesValue;
+    final warning = minutes != null && minutes > WorkoutLimits.warnMinutes && minutes <= WorkoutLimits.maxMinutes
+        ? checkWorkoutInput(minutes: minutes, loggedAt: _when).warning
+        : null;
+    final isToday = DateUtils.isSameDay(_when, DateTime.now());
+
     return Padding(
       padding: EdgeInsets.only(
         left: 20,
         right: 20,
         top: 4,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+        bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
       ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Aktivitas Manual', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              children: _types.map((type) {
-                return ChoiceChip(
-                  avatar: Icon(_typeIcon(type), size: 16),
-                  label: Text(_typeLabel(type)),
-                  selected: _type == type,
-                  onSelected: (_) => setState(() => _type = type),
-                );
-              }).toList(),
+            Text(
+              widget.initial == null ? 'Catat Olahraga' : 'Ubah Catatan Olahraga',
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _minutesController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Durasi (menit)',
-                hintText: '30',
+            const SizedBox(height: 14),
+            DropdownButtonFormField<String>(
+              initialValue: _activity.id,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Jenis aktivitas'),
+              items: [
+                for (final a in workoutActivityChoices)
+                  DropdownMenuItem(
+                    value: a.id,
+                    child: Row(
+                      children: [
+                        Icon(activityIcon(a), size: 18),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(a.name, overflow: TextOverflow.ellipsis)),
+                      ],
+                    ),
+                  ),
+              ],
+              onChanged: (id) {
+                if (id == null) return;
+                setState(() {
+                  _activity = activityById(id);
+                  _refreshCalories();
+                });
+              },
+            ),
+            if (_activity.id == otherActivity.id) ...[
+              const SizedBox(height: 10),
+              TextField(
+                controller: _otherName,
+                maxLength: 80,
+                decoration: const InputDecoration(
+                  labelText: 'Nama aktivitas',
+                  hintText: 'Misal: Badminton',
+                  counterText: '',
+                ),
               ),
+            ],
+            const SizedBox(height: 10),
+            TextField(
+              controller: _minutes,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+              decoration: const InputDecoration(labelText: 'Durasi (menit)', hintText: '30'),
+              onChanged: (_) => setState(_refreshCalories),
+            ),
+            if (warning != null) ...[
+              const SizedBox(height: 6),
+              Text(warning, style: TextStyle(fontSize: 12, color: scheme.tertiary)),
+            ],
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: ActionChip(
+                    avatar: const Icon(Icons.calendar_today_outlined, size: 16),
+                    label: Text(isToday ? 'Hari ini' : _shortDate(_when)),
+                    onPressed: _pickDate,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ActionChip(
+                    avatar: const Icon(Icons.schedule, size: 16),
+                    label: Text(_time(_when)),
+                    onPressed: _pickTime,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 10),
             Row(
               children: [
                 Expanded(
                   child: TextField(
-                    controller: _distanceController,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: 'Jarak (km)',
-                      hintText: '0',
-                    ),
+                    controller: _distance,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'Jarak (km)', hintText: 'Opsional'),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
-                    controller: _caloriesController,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: 'Kalori (opsional)',
-                      hintText: 'Otomatis',
-                    ),
+                    controller: _calories,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+                    decoration: const InputDecoration(labelText: 'Kalori (kkal)'),
+                    onChanged: (text) => setState(() => _caloriesEdited = text.trim().isNotEmpty),
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 6),
+            Text(
+              _caloriesEdited
+                  ? 'Kalori diisi manual. Kosongkan untuk hitung otomatis.'
+                  : 'Kalori otomatis: MET ${_activity.met.toStringAsFixed(1).replaceAll('.', ',')} × '
+                      'berat ${widget.weightKg.toStringAsFixed(1).replaceAll('.', ',')} kg × durasi.',
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _note,
+              maxLength: WorkoutLimits.maxNoteLength,
+              decoration: const InputDecoration(labelText: 'Catatan', hintText: 'Opsional'),
+            ),
             if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                _error!,
-                style: TextStyle(fontSize: 12, color: scheme.error),
-              ),
+              const SizedBox(height: 4),
+              Text(_error!, style: TextStyle(fontSize: 12, color: scheme.error)),
             ],
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: _submit,
-                icon: const Icon(Icons.save_outlined),
-                label: const Text('Simpan Aktivitas'),
-              ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: _saving ? null : _submit,
+              icon: const Icon(Icons.save_outlined),
+              label: const Text('Simpan'),
             ),
           ],
         ),
@@ -534,75 +595,33 @@ class _ManualWorkoutSheetState extends State<_ManualWorkoutSheet> {
   }
 }
 
-String _typeLabel(String type) {
-  switch (type) {
-    case 'running':
-      return 'Lari';
-    case 'walking':
-      return 'Jalan';
-    case 'cycling':
-      return 'Sepeda';
-    case 'gym':
-    default:
-      return 'Gym';
-  }
+IconData activityIcon(ExerciseActivity activity) => switch (activity.id) {
+      'jalan_santai' || 'jalan_cepat' => Icons.directions_walk,
+      'jogging' => Icons.directions_run,
+      'bersepeda_santai' || 'bersepeda' => Icons.directions_bike,
+      'renang' => Icons.pool,
+      'yoga' => Icons.self_improvement,
+      'angkat_beban' || 'latihan_beban_tubuh' => Icons.fitness_center,
+      'senam_aerobik' => Icons.sports_gymnastics,
+      'lompat_tali' => Icons.sports_handball,
+      _ => Icons.sports,
+    };
+
+String _km(double km) {
+  if (km == km.roundToDouble()) return km.round().toString();
+  return km.toStringAsFixed(2).replaceAll(RegExp(r'0$'), '').replaceAll('.', ',');
 }
 
-IconData _typeIcon(String type) {
-  switch (type) {
-    case 'running':
-      return Icons.directions_run;
-    case 'walking':
-      return Icons.directions_walk;
-    case 'cycling':
-      return Icons.directions_bike;
-    case 'gym':
-    default:
-      return Icons.fitness_center;
-  }
+String _time(DateTime t) => '${t.hour.toString().padLeft(2, '0')}.${t.minute.toString().padLeft(2, '0')}';
+
+String _shortDate(DateTime date) {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  return '${date.day} ${months[date.month - 1]}';
 }
 
-String _formatDuration(double minutes) {
-  final totalSeconds = (minutes * 60).round();
-  final hours = totalSeconds ~/ 3600;
-  final mins = (totalSeconds % 3600) ~/ 60;
-  final secs = totalSeconds % 60;
-  final mm = mins.toString().padLeft(2, '0');
-  final ss = secs.toString().padLeft(2, '0');
-  if (hours > 0) {
-    return '${hours.toString().padLeft(2, '0')}:$mm:$ss';
-  }
-  return '$mm:$ss';
-}
-
-String _paceLabel(WorkoutState state) {
-  if (state.duration <= 0 || state.distance <= 0) {
-    return state.activityType == 'cycling' ? '0.0 km/j' : '--:--';
-  }
-  if (state.activityType == 'cycling') {
-    final speed = state.distance / (state.duration / 60);
-    return '${speed.toStringAsFixed(1)} km/j';
-  }
-  final pace = state.duration / state.distance;
-  final mins = pace.floor();
-  final secs = ((pace - mins) * 60).round();
-  return "$mins'${secs.toString().padLeft(2, '0')}\"/km";
-}
-
-String _formatDate(DateTime date) {
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-  return '${date.day} ${months[date.month - 1]} ${date.year}';
+String _dayLabel(DateTime day) {
+  final today = DateUtils.dateOnly(DateTime.now());
+  if (day == today) return 'Hari ini';
+  if (day == today.subtract(const Duration(days: 1))) return 'Kemarin';
+  return formatLongDate(day);
 }

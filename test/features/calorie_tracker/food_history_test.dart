@@ -167,14 +167,15 @@ void main() {
       final notifier = create();
       await notifier.load();
 
-      final ok = await notifier.addToDay(
+      final result = await notifier.addToDay(
         DateTime(2026, 12, 1),
         name: 'Pecel lele',
         calories: 450,
         mealType: 'makan_malam',
       );
 
-      expect(ok, isTrue);
+      expect(result, isNotNull);
+      expect(result!.merged, isFalse);
       expect(repository.entries.single.time, DateTime(2026, 12, 1, 19));
       expect(notifier.state.past.single.name, 'Pecel lele');
       expect(tracking.state.foodLogs, isEmpty);
@@ -185,12 +186,12 @@ void main() {
 
       expect(
         await notifier.addToDay(_now, name: 'Pisang', calories: 90, mealType: 'camilan'),
-        isTrue,
+        isNotNull,
       );
       expect(tracking.state.foodLogs.single.name, 'Pisang');
       expect(
         await notifier.addToDay(DateTime(2026, 12, 5), name: 'Besok', calories: 1, mealType: 'camilan'),
-        isFalse,
+        isNull,
       );
     });
 
@@ -251,7 +252,7 @@ void main() {
       expect(notifier.state.hasMore, isFalse);
       expect(
         await notifier.addToDay(DateTime(2026, 12, 1), name: 'X', calories: 1, mealType: 'camilan'),
-        isFalse,
+        isNull,
       );
     });
   });

@@ -70,7 +70,7 @@ void main() {
         profile: testProfile,
         tracking: tracking,
         currentWeight: 62,
-      );
+      ).text;
       expect(reply, contains('1200 kkal'));
     });
 
@@ -80,7 +80,7 @@ void main() {
         profile: testProfile,
         tracking: tracking,
         currentWeight: 62,
-      );
+      ).text;
       expect(reply, contains('psikolog'));
       expect(reply, isNot(contains('kkal')));
     });

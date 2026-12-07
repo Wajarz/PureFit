@@ -1,180 +1,147 @@
-import 'dart:async';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-class WorkoutSession {
-  final String id;
-  final String type;
-  final double durationMinutes;
-  final double distanceKm;
-  final double calories;
-  final DateTime date;
-
-  const WorkoutSession({
-    required this.id,
-    required this.type,
-    required this.durationMinutes,
-    required this.distanceKm,
-    required this.calories,
-    required this.date,
-  });
-}
+import 'package:purefit/core/supabase/supabase_provider.dart';
+import 'package:purefit/features/auth/presentation/auth_providers.dart';
+import 'package:purefit/features/workout_tracker/data/workout_repository.dart';
+import 'package:purefit/features/workout_tracker/domain/workout_log.dart';
 
 class WorkoutState {
-  final String activityType;
-  final bool isTracking;
-  final double duration;
-  final double distance;
-  final double caloriesBurned;
-  final DateTime startTime;
-  final List<WorkoutSession> history;
+  /// Catatan, terlama dulu.
+  final List<WorkoutLog> logs;
+  final bool isLoading;
+  final String? syncError;
 
-  const WorkoutState({
-    this.activityType = 'running',
-    this.isTracking = false,
-    this.duration = 0,
-    this.distance = 0,
-    this.caloriesBurned = 0,
-    required this.startTime,
-    this.history = const [],
-  });
+  const WorkoutState({this.logs = const [], this.isLoading = false, this.syncError});
+
+  WorkoutWeekSummary weekSummary(DateTime now) => WorkoutWeekSummary.of(logs, now);
+  int caloriesOn(DateTime day) => caloriesOnDay(logs, day);
 
   WorkoutState copyWith({
-    String? activityType,
-    bool? isTracking,
-    double? duration,
-    double? distance,
-    double? caloriesBurned,
-    DateTime? startTime,
-    List<WorkoutSession>? history,
-  }) {
-    return WorkoutState(
-      activityType: activityType ?? this.activityType,
-      isTracking: isTracking ?? this.isTracking,
-      duration: duration ?? this.duration,
-      distance: distance ?? this.distance,
-      caloriesBurned: caloriesBurned ?? this.caloriesBurned,
-      startTime: startTime ?? this.startTime,
-      history: history ?? this.history,
-    );
-  }
+    List<WorkoutLog>? logs,
+    bool? isLoading,
+    String? syncError,
+    bool clearSyncError = false,
+  }) =>
+      WorkoutState(
+        logs: logs ?? this.logs,
+        isLoading: isLoading ?? this.isLoading,
+        syncError: clearSyncError ? null : (syncError ?? this.syncError),
+      );
 }
 
-final workoutProvider =
-    StateNotifierProvider<WorkoutNotifier, WorkoutState>((ref) {
-  return WorkoutNotifier();
+final workoutRepositoryProvider = Provider<WorkoutRepository?>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  final userId = ref.watch(currentUserIdProvider);
+  if (client == null || userId == null) return null;
+  return SupabaseWorkoutRepository(client, userId);
+});
+
+final workoutProvider = StateNotifierProvider<WorkoutNotifier, WorkoutState>((ref) {
+  // Reset saat ganti user, termasuk saat repository tetap null (Mode Demo).
+  ref.watch(currentUserIdProvider);
+  final notifier = WorkoutNotifier(repository: ref.watch(workoutRepositoryProvider));
+  notifier.load();
+  return notifier;
 });
 
 class WorkoutNotifier extends StateNotifier<WorkoutState> {
-  WorkoutNotifier() : super(WorkoutState(startTime: DateTime.now()));
+  final WorkoutRepository? _repository;
+  final DateTime Function() _now;
+  int _localCount = 0;
 
-  Timer? _timer;
+  WorkoutNotifier({this._repository, DateTime Function()? now})
+      : _now = now ?? DateTime.now,
+        super(const WorkoutState());
 
-  void setActivityType(String type) {
-    if (state.isTracking) return;
-    state = state.copyWith(activityType: type);
+  /// Riwayat yang dimuat: 12 minggu terakhir.
+  static const historyDays = 84;
+
+  void _set(List<WorkoutLog> logs) {
+    state = state.copyWith(logs: [...logs]..sort((a, b) => a.loggedAt.compareTo(b.loggedAt)));
   }
 
-  void startTracking(String type) {
-    _timer?.cancel();
-    final now = DateTime.now();
-    state = state.copyWith(
-      activityType: type,
-      isTracking: true,
-      startTime: now,
-      duration: 0,
-      distance: 0,
-      caloriesBurned: 0,
-    );
-
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      final minutes =
-          DateTime.now().difference(state.startTime).inSeconds / 60;
-      state = state.copyWith(
-        duration: minutes,
-        distance: _estimateDistance(minutes, state.activityType),
-        caloriesBurned: _calculateCalories(minutes, state.activityType),
-      );
-    });
+  Future<void> load() async {
+    final repository = _repository;
+    if (repository == null) return;
+    state = state.copyWith(isLoading: true);
+    try {
+      final today = _now();
+      final since = DateTime(today.year, today.month, today.day).subtract(const Duration(days: historyDays));
+      final logs = await repository.fetchSince(since);
+      if (!mounted) return;
+      final pending = state.logs.where((l) => l.isPending);
+      _set([...logs, ...pending]);
+      state = state.copyWith(isLoading: false, clearSyncError: true);
+    } catch (error) {
+      debugPrint('Gagal memuat catatan olahraga: $error');
+      if (mounted) {
+        state = state.copyWith(isLoading: false, syncError: 'Catatan olahraga belum bisa dimuat dari server.');
+      }
+    }
   }
 
-  void stopTracking() {
-    _timer?.cancel();
-    _timer = null;
-    final minutes = DateTime.now().difference(state.startTime).inSeconds / 60;
-    final distance = _estimateDistance(minutes, state.activityType);
-    final calories = _calculateCalories(minutes, state.activityType);
-    final session = WorkoutSession(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      type: state.activityType,
-      durationMinutes: minutes,
-      distanceKm: distance,
-      calories: calories,
-      date: DateTime.now(),
-    );
-
-    state = state.copyWith(
-      isTracking: false,
-      duration: minutes,
-      distance: distance,
-      caloriesBurned: calories,
-      history: [...state.history, session],
-    );
+  Future<WorkoutLog> add(WorkoutLog log) async {
+    final local = log.copyWith(id: 'local-${_now().microsecondsSinceEpoch}-${_localCount++}');
+    _set([...state.logs, local]);
+    final repository = _repository;
+    if (repository == null) return local;
+    try {
+      final saved = await repository.insert(local);
+      if (!mounted) return saved;
+      _set([for (final l in state.logs) l.id == local.id ? saved : l]);
+      state = state.copyWith(clearSyncError: true);
+      return saved;
+    } catch (error) {
+      debugPrint('Gagal menyimpan olahraga: $error');
+      if (mounted) {
+        state = state.copyWith(syncError: '"${log.activityName}" belum tersimpan ke server. Cek koneksi internetmu.');
+      }
+      return local;
+    }
   }
 
-  void addManualSession({
-    required String type,
-    required double minutes,
-    required double distanceKm,
-    required double calories,
-  }) {
-    final session = WorkoutSession(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      type: type,
-      durationMinutes: minutes,
-      distanceKm: distanceKm,
-      calories: calories > 0 ? calories : _calculateCalories(minutes, type),
-      date: DateTime.now(),
-    );
-    state = state.copyWith(history: [...state.history, session]);
+  Future<bool> update(WorkoutLog log) async {
+    final before = state.logs.where((l) => l.id == log.id).firstOrNull;
+    if (before == null) return false;
+    _set([for (final l in state.logs) l.id == log.id ? log : l]);
+    final repository = _repository;
+    if (repository == null || log.isPending) return true;
+    try {
+      final saved = await repository.update(log);
+      if (mounted) _set([for (final l in state.logs) l.id == log.id ? saved : l]);
+      return true;
+    } catch (error) {
+      debugPrint('Gagal mengubah olahraga: $error');
+      if (mounted) _set([for (final l in state.logs) l.id == log.id ? before : l]);
+      return false;
+    }
   }
 
-  void resetSummary() {
-    _timer?.cancel();
-    _timer = null;
-    state = WorkoutState(
-      activityType: state.activityType,
-      startTime: DateTime.now(),
-      history: state.history,
-    );
+  /// Sembunyikan dulu (untuk tombol "Batalkan"); hapus di server lewat [commitDelete].
+  WorkoutLog? hide(String id) {
+    final log = state.logs.where((l) => l.id == id).firstOrNull;
+    if (log != null) _set(state.logs.where((l) => l.id != id).toList());
+    return log;
   }
 
-  double _estimateDistance(double minutes, String type) {
-    final speeds = {
-      'running': 8.0,
-      'walking': 4.5,
-      'cycling': 16.0,
-      'gym': 0.0,
-    };
-    final speed = speeds[type] ?? 4.5;
-    return speed * minutes / 60;
+  void restore(WorkoutLog log) {
+    if (state.logs.any((l) => l.id == log.id)) return;
+    _set([...state.logs, log]);
   }
 
-  double _calculateCalories(double minutes, String type) {
-    final metValues = {
-      'running': 8.0,
-      'walking': 3.5,
-      'cycling': 6.0,
-      'gym': 5.0,
-    };
-    final met = metValues[type] ?? 3.5;
-    // kcal = MET * berat_kg * 0.0175 * menit
-    return met * 70 * 0.0175 * minutes;
+  Future<void> commitDelete(WorkoutLog log) async {
+    final repository = _repository;
+    if (repository == null || log.isPending) return;
+    try {
+      await repository.delete(log.id);
+    } catch (error) {
+      debugPrint('Gagal menghapus olahraga: $error');
+      if (mounted) {
+        restore(log);
+        state = state.copyWith(syncError: 'Catatan olahraga belum terhapus. Cek koneksi internetmu.');
+      }
+    }
   }
 
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
+  void dismissSyncError() => state = state.copyWith(clearSyncError: true);
 }

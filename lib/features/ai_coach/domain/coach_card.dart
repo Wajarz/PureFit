@@ -1,3 +1,4 @@
+import 'package:purefit/features/ai_coach/engine/exercise_advisor.dart';
 import 'package:purefit/features/ai_coach/engine/food_lookup.dart';
 import 'package:purefit/features/ai_coach/engine/meal_builder.dart';
 import 'package:purefit/features/ai_coach/engine/meal_plan_generator.dart';
@@ -15,7 +16,30 @@ class MenuCard extends CoachCard {
   final int calorieLimit;
   final List<MealOption> options;
 
-  const MenuCard({required this.mealTime, required this.calorieLimit, required this.options});
+  /// Filter dari pesan, dipakai lagi oleh tombol "Kasih pilihan lain".
+  final bool highProtein;
+  final bool cheap;
+
+  const MenuCard({
+    required this.mealTime,
+    required this.calorieLimit,
+    required this.options,
+    this.highProtein = false,
+    this.cheap = false,
+  });
+}
+
+/// Saran olahraga dari ExerciseAdvisor: rencana hari ini atau seminggu.
+class ExerciseCard extends CoachCard {
+  final String title;
+  final List<ExerciseSession> sessions;
+  final WeeklyExercisePlan? weekly;
+  final String? note;
+
+  const ExerciseCard({required this.title, this.sessions = const [], this.weekly, this.note});
+
+  int get minutes => sessions.fold(0, (s, x) => s + x.minutes);
+  int get calories => sessions.fold(0, (s, x) => s + x.calories);
 }
 
 /// Gizi satu atau beberapa makanan (dua jika pengguna membandingkan).

@@ -60,6 +60,9 @@ class FaqMatch {
 abstract class FaqRetriever {
   /// Kecocokan terbaik di atas ambang, atau null (pertanyaan diteruskan ke LLM).
   Future<FaqMatch?> search(String query);
+
+  /// Kandidat terdekat tanpa ambang (untuk saran "Mungkin maksudmu:").
+  List<FaqMatch> rank(String query, {int limit = 3});
 }
 
 /// Pencarian leksikal: kata dinormalkan (bahasa gaul, imbuhan -nya), lalu
@@ -102,6 +105,7 @@ class LexicalFaqRetriever implements FaqRetriever {
   }
 
   /// Entri terurut dari yang paling mirip (untuk debug dan uji).
+  @override
   List<FaqMatch> rank(String query, {int limit = 3}) {
     final features = faqFeatures(query);
     if (features.isEmpty) return const [];
