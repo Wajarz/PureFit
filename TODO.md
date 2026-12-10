@@ -570,7 +570,7 @@ How to run these items:
      - Finish with: `flutter analyze` printing "No issues found", `flutter test` passing, a short DECISIONS.md entry (next free number), this box ticked, and one local commit. Do not push.
    - **Result (2026-12-11):** Dart tests, `node --test` for `risk_test.ts` and `context_test.ts`, and the Demo emulator check pass. DECISIONS #53.
 
-- [ ] 33. **Scanner labels overlap on the photo.** Covers F5. Tag: Both.
+- [x] 33. **Scanner labels overlap on the photo.** Covers F5. Tag: Both.
    - **Verdict:** confirmed. `food_scan_screen.dart:429-433` places each label at the top-left of its box with no overlap check. Screenshot 36: "Lalapan" covers "Nasi goreng · 438 kkal". This is on the demo's main photo.
    - **Files:** `lib/features/food_scanner/presentation/food_scan_screen.dart`; new `test/features/food_scanner/scan_label_layout_test.dart`.
    - **Change:**
@@ -590,6 +590,7 @@ How to run these items:
      - Use only PureFit_Expo: serial `emulator-5554`, adb at `/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe` (Git Bash). Install the debug build with `flutter build apk --debug`, then `adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-debug.apk`. Never use `Medium_Phone`. Never sign in or register.
      - No `supabase` commands and no new dependencies.
      - Finish with: `flutter analyze` printing "No issues found", `flutter test` passing, a short DECISIONS.md entry (next free number), this box ticked, and one local commit. Do not push.
+   - **Result (2026-12-11), PureFit_Expo, debug build, Demo:** scanning the nasi goreng gallery photo now shows 'Lalapan - 18 kkal' above 'Nasi goreng - 438 kkal', with 'Telur ceplok' apart; no label covers another. Screenshot `fix-screens/33-scan-labels.png` (local).
 
 - [ ] 34. **Open Food Facts results: prefer Indonesian or English names, and replace the odd "Per (100 g)" label.** Covers F3. Tag: Both.
    - **Verdict:** confirmed.

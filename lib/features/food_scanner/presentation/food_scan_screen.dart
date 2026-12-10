@@ -424,13 +424,28 @@ class ScanOverlayImage extends StatelessWidget {
                 children: [
                   Image.memory(image, fit: BoxFit.fill, gaplessPlayback: true),
                   CustomPaint(painter: _MaskPainter(items)),
-                  for (var i = 0; i < items.length; i++)
-                    if (items[i].detection case final d?)
-                      Positioned(
-                        left: (d.x0 * size.width).clamp(4.0, size.width - 120),
-                        top: (d.y0 * size.height).clamp(4.0, size.height - 28),
-                        child: _Label(item: items[i], color: scanColors[i % scanColors.length]),
-                      ),
+                  ...() {
+                    final idx = [
+                      for (var i = 0; i < items.length; i++)
+                        if (items[i].detection != null) i,
+                    ];
+                    final maxTop = size.height - 28;
+                    final tops = spreadLabelTops([
+                      for (final i in idx)
+                        (items[i].detection!.y0 * size.height).clamp(4.0, maxTop),
+                    ], maxTop);
+                    return [
+                      for (var k = 0; k < idx.length; k++)
+                        Positioned(
+                          left: (items[idx[k]].detection!.x0 * size.width)
+                              .clamp(4.0, size.width - 120),
+                          top: tops[k],
+                          child: _Label(
+                              item: items[idx[k]],
+                              color: scanColors[idx[k] % scanColors.length]),
+                        ),
+                    ];
+                  }(),
                 ],
               ),
             );
@@ -1055,4 +1070,28 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
       ),
     );
   }
+}
+
+/// Pushes overlapping label tops apart (at least [gap] between neighbours),
+/// keeping them within [4, maxTop]. Returns one top per input, in input order.
+List<double> spreadLabelTops(List<double> wanted, double maxTop, {double gap = 24}) {
+  final order = List<int>.generate(wanted.length, (i) => i)
+    ..sort((a, b) {
+      final c = wanted[a].compareTo(wanted[b]);
+      return c != 0 ? c : a.compareTo(b);
+    });
+  final tops = List<double>.of(wanted);
+  for (var k = 1; k < order.length; k++) {
+    final prev = tops[order[k - 1]];
+    if (tops[order[k]] < prev + gap) tops[order[k]] = prev + gap;
+  }
+  for (var k = order.length - 1; k >= 0; k--) {
+    var t = tops[order[k]] > maxTop ? maxTop : tops[order[k]];
+    if (k + 1 < order.length) {
+      final limit = tops[order[k + 1]] - gap;
+      if (t > limit) t = limit;
+    }
+    tops[order[k]] = t < 4 ? 4 : t;
+  }
+  return tops;
 }
