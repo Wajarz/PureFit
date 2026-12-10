@@ -147,4 +147,60 @@ void main() {
     expect(find.text("5'33\""), findsOneWidget);
     expect(find.text("5'00\"/km"), findsOneWidget);
   });
+  testWidgets('Setelah Simpan kartu kembali kosong; kkal, bukan kcal', (
+    tester,
+  ) async {
+    final container = await pumpScreen(tester);
+    final n = container.read(workoutProvider.notifier);
+    n.setActivityType('gym');
+    await n.startTracking('gym');
+    n.state = n.state.copyWith(
+      startTime: DateTime.now().subtract(const Duration(minutes: 5)),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Stop Sesi'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('kkal'), findsWidgets);
+    expect(find.textContaining('kcal'), findsNothing);
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tekan mulai untuk memulai sesi.'), findsOneWidget);
+    expect(find.text('0 kkal'), findsOneWidget);
+    // Baris riwayat Gym tidak memuat jarak.
+    final tile = find.widgetWithText(ListTile, 'Gym');
+    await tester.dragUntilVisible(
+      tile,
+      find.byType(ListView).first,
+      const Offset(0, -200),
+    );
+    expect(
+      find.descendant(of: tile, matching: find.textContaining('km')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('Detail sesi manual selebar layar', (tester) async {
+    final container = await pumpScreen(tester);
+    await container
+        .read(workoutProvider.notifier)
+        .addManualSession(
+          type: 'yoga',
+          minutes: 30,
+          distanceKm: 0,
+          calories: 80,
+        );
+    await tester.pumpAndSettle();
+    final tile = find.widgetWithText(ListTile, 'Yoga');
+    await tester.dragUntilVisible(
+      tile,
+      find.byType(ListView).first,
+      const Offset(0, -200),
+    );
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(find.byType(BottomSheet)).width,
+      tester.view.physicalSize.width / tester.view.devicePixelRatio,
+    );
+  });
 }

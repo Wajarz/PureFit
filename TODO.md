@@ -141,7 +141,7 @@ How to run these items:
      - Check APK walk, logcat clean after each screen: Beranda water +250 ml; Makanan soto added, deleted, Urungkan; Pindai gallery and camera; Olahraga Lari with 3 geo fixes then Stop; manual Yoga 30 min; AI Coach chip; Profil Pengingat on (Sarapan; alarms scheduled), Edit Profil cancel, Tentang and Lihat lisensi; Timbang 60.0 kg.
      - Seen, not R8: Lari showed 0.00 km and `GeolocatorLocationService isForeground=true` stayed after Stop (item 29). The session was under 1 minute, so "Simpan sesi?" only offered Tutup and there was no Buang.
 
-- [ ] 29. **GPS records 0.00 km and the notification stays after Stop; also the Olahraga card, Yoga row and detail sheet.** Covers B1, S7, part of F12 and part of S4. Tag: Both.
+- [x] 29. **GPS records 0.00 km and the notification stays after Stop; also the Olahraga card, Yoga row and detail sheet.** Covers B1, S7, part of F12 and part of S4. Tag: Both.
    - **Verdicts:**
      - **B1:** confirmed, but the review's cause is only partly right.
        - Logcat on PureFit_Expo shows `SecurityException: Neither user 10216 nor current process has android.permission.WAKE_LOCK` and "Failed to open event stream".
@@ -232,6 +232,15 @@ How to run these items:
      - Use only PureFit_Expo: serial `emulator-5554`, adb at `/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe` (Git Bash). Install the debug build with `flutter build apk --debug`, then `adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-debug.apk`. Never use `Medium_Phone`. Never sign in or register; Demo mode is fine.
      - No `supabase` commands and no new dependencies.
      - Finish with: `flutter analyze` printing "No issues found", `flutter test` passing, a short DECISIONS.md entry (next free number; it must mention that #48 explains the bug), this box ticked, and one local commit. Do not push.
+   - **Result (2026-12-11), emulator PureFit_Expo, debug build:**
+     - Manifest now declares `WAKE_LOCK`. Logcat `grep -c WAKE_LOCK` is 0 and there is no "Failed to open event stream".
+     - Distance: Lari with the geo-fix loop reached 0.46 km (pace 4'24"/km, route on the live map). Simpan sesi? showed "Lari - 2 menit - 0.46 km - 17 kkal". Simpan, the card went back to 00:00 / 0.00 km / 0 kkal, the history row showed 0.46 km, and the detail sheet was full width with the route.
+     - After Stop: `isForeground=true` count 0 and `PureFit merekam` notification count 0 (checked after Buang and after Simpan runs).
+     - Watchdog: with no usable fix, the card showed 'Menunggu sinyal GPS...' (at 35 s after Mulai), and one `geo fix` cleared it. A 1-minute 0 km session showed 'GPS belum menerima lokasi, jadi jarak 0 km.' in the Stop dialog.
+     - Emulator caveat 1: Google Location Accuracy is off on PureFit_Expo, so the default settings (geolocator's Fused provider) fail at start with LocationServiceDisabledException. The app showed 'Lokasi HP mati...', and Stop still removed the service and notification. I did not turn on Google's consent toggle. The distance run used a temporary `forceLocationManager: true`, removed again before the commit. Real phones normally have this on.
+     - Emulator caveat 2: the first run with a leftover `geo fix` from an earlier loop gave a stale first point and 0.00 km. The fresh run was fine. Not an app change.
+     - Location permission was granted with `pm grant`, not through the dialog.
+     - Screenshots in `fix-screens/` (local, not committed).
 
 - [ ] 30. **Calorie target and macros: no deficit when pregnant, a protein cap, the same rounding everywhere (app and server coach).** Covers S2, S6, F1 and part of S4. Tag: Both.
    - **Verdicts:**

@@ -122,12 +122,14 @@ class WorkoutScreen extends ConsumerWidget {
           children: [
             Text(
               error ??
-                  '${typeLabel(draft.type)} · ${draft.durationMinutes.round()} menit · ${draft.distanceKm.toStringAsFixed(2)} km · ${draft.calories.round()} kcal',
+                  '${typeLabel(draft.type)} · ${draft.durationMinutes.round()} menit · ${draft.distanceKm.toStringAsFixed(2)} km · ${draft.calories.round()} kkal',
             ),
             if (error == null) ...[
               const SizedBox(height: 8),
               Text(
-                draft.source == 'gps'
+                draft.source == 'gps' && draft.distanceKm == 0
+                    ? 'GPS belum menerima lokasi, jadi jarak 0 km.'
+                    : draft.source == 'gps'
                     ? 'Jarak dari GPS. Kalori diperkirakan dari durasi dan berat badanmu.'
                     : 'Mode demo: jarak dan kalori diperkirakan dari durasi.',
                 style: TextStyle(fontSize: 11),
@@ -156,6 +158,7 @@ class WorkoutScreen extends ConsumerWidget {
     );
     if (save == true) {
       final ok = await notifier.saveSession(draft);
+      notifier.resetSummary();
       if (context.mounted) _showSaved(context, ok);
     } else {
       notifier.resetSummary();
@@ -328,14 +331,23 @@ class _LiveWorkoutCard extends StatelessWidget {
                 ],
               ),
             ),
-            Text(
-              state.isTracking
-                  ? 'Sedang merekam aktivitas...'
-                  : 'Tekan mulai untuk memulai sesi.',
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+            Builder(
+              builder: (context) {
+                final scheme = Theme.of(context).colorScheme;
+                final gpsMessage = state.isTracking ? state.gpsMessage : null;
+                return Text(
+                  gpsMessage ??
+                      (state.isTracking
+                          ? 'Sedang merekam aktivitas...'
+                          : 'Tekan mulai untuk memulai sesi.'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: gpsMessage != null
+                        ? scheme.error
+                        : scheme.onSurfaceVariant,
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 18),
             Row(
@@ -349,7 +361,7 @@ class _LiveWorkoutCard extends StatelessWidget {
                 Expanded(
                   child: _LiveStat(
                     label: 'Kalori',
-                    value: '${state.caloriesBurned.round()} kcal',
+                    value: '${state.caloriesBurned.round()} kkal',
                   ),
                 ),
                 Expanded(
@@ -592,14 +604,14 @@ class _HistoryCard extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w500),
                   ),
                   subtitle: Text(
-                    '${formatDate(session.date)} · ${session.durationMinutes.round()} menit · ${session.distanceKm.toStringAsFixed(2)} km',
+                    '${formatDate(session.date)} · ${session.durationMinutes.round()} menit${session.distanceKm > 0 ? ' · ${session.distanceKm.toStringAsFixed(2)} km' : ''}',
                     style: const TextStyle(fontSize: 11),
                   ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '${session.calories.round()} kcal',
+                        '${session.calories.round()} kkal',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,

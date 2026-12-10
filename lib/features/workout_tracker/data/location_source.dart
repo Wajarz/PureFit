@@ -11,6 +11,17 @@ abstract class LocationSource {
   Stream<TrackPoint> positions();
 }
 
+/// Pesan untuk user saat aliran GPS gagal.
+String gpsErrorMessage(Object error) {
+  if (error is LocationServiceDisabledException) {
+    return 'Lokasi HP mati. Nyalakan lokasi supaya jarak terekam.';
+  }
+  if (error is PermissionDeniedException) {
+    return 'Izin lokasi dicabut. Jarak tidak terekam.';
+  }
+  return 'GPS bermasalah, jarak belum terekam. Coba Stop lalu Mulai lagi.';
+}
+
 class GeolocatorLocationSource implements LocationSource {
   @override
   Future<String?> ensurePermission() async {

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:purefit/features/workout_tracker/data/location_source.dart';
 import 'package:purefit/features/workout_tracker/data/workout_repository.dart';
 import 'package:purefit/features/workout_tracker/domain/gps_track.dart';
@@ -176,6 +177,44 @@ void main() {
       src.controller.add(pt(60));
       await pump();
       expect(n.state.distance, closeTo(1.2, 0.01));
+    });
+
+    group('pesan GPS', () {
+      Future<(WorkoutNotifier, FakeLocationSource)> started(String type) async {
+        final src = FakeLocationSource();
+        final n = WorkoutNotifier(locationSource: src);
+        addTearDown(n.dispose);
+        await n.startTracking(type);
+        return (n, src);
+      }
+
+      test('pengawas sinyal: menunggu, hilang saat ada titik, muncul lagi', () async {
+        final (n, src) = await started('running');
+        n.checkGpsSignal(DateTime.now().add(const Duration(seconds: 21)));
+        expect(n.state.gpsMessage, contains('Menunggu sinyal GPS'));
+
+        src.controller.add(pt(0));
+        await pump();
+        expect(n.state.gpsMessage, isNull);
+
+        n.checkGpsSignal(DateTime.now().add(const Duration(seconds: 31)));
+        expect(n.state.gpsMessage, contains('Menunggu sinyal GPS'));
+        n.stopTracking();
+        expect(n.state.gpsMessage, isNull);
+      });
+
+      test('error aliran GPS menjadi pesan', () async {
+        final (n, src) = await started('running');
+        src.controller.addError(const LocationServiceDisabledException());
+        await pump();
+        expect(n.state.gpsMessage, contains('Lokasi HP mati'));
+      });
+
+      test('jenis non-GPS tidak pernah dapat pesan', () async {
+        final (n, _) = await started('gym');
+        n.checkGpsSignal(DateTime.now().add(const Duration(minutes: 5)));
+        expect(n.state.gpsMessage, isNull);
+      });
     });
 
     test('jenis non-GPS tetap demo', () async {

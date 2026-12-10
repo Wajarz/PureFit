@@ -200,7 +200,10 @@ void showWorkoutDetail(BuildContext context, WorkoutSession s) {
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) => _WorkoutDetail(session: s),
+    builder: (_) => SizedBox(
+      width: double.infinity,
+      child: _WorkoutDetail(session: s),
+    ),
   );
 }
 
@@ -217,7 +220,7 @@ class _WorkoutDetail extends StatelessWidget {
     final stats = <(String, String)>[
       ('Durasi', formatDuration(s.durationMinutes)),
       if (s.distanceKm > 0) ('Jarak', '${s.distanceKm.toStringAsFixed(2)} km'),
-      ('Kalori', '${s.calories.round()} kcal'),
+      ('Kalori', '${s.calories.round()} kkal'),
       if (s.distanceKm > 0 &&
           (s.type == 'running' || s.type == 'walking' || s.type == 'cycling'))
         (

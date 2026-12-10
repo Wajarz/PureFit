@@ -45,6 +45,8 @@ class WorkoutState {
   final double elevationGainM;
   final DateTime startTime;
   final List<WorkoutSession> history;
+  // Masalah GPS yang perlu dilihat user saat merekam; null bila normal.
+  final String? gpsMessage;
 
   const WorkoutState({
     this.activityType = 'running',
@@ -55,6 +57,7 @@ class WorkoutState {
     this.elevationGainM = 0,
     required this.startTime,
     this.history = const [],
+    this.gpsMessage,
   });
 
   WorkoutState copyWith({
@@ -66,6 +69,8 @@ class WorkoutState {
     double? elevationGainM,
     DateTime? startTime,
     List<WorkoutSession>? history,
+    String? gpsMessage,
+    bool clearGpsMessage = false,
   }) {
     return WorkoutState(
       activityType: activityType ?? this.activityType,
@@ -76,6 +81,7 @@ class WorkoutState {
       elevationGainM: elevationGainM ?? this.elevationGainM,
       startTime: startTime ?? this.startTime,
       history: history ?? this.history,
+      gpsMessage: clearGpsMessage ? null : (gpsMessage ?? this.gpsMessage),
     );
   }
 }
@@ -148,6 +154,7 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
   Timer? _timer;
   StreamSubscription<TrackPoint>? _sub;
   GpsTrack? _track;
+  DateTime? _lastFixAt;
 
   static const _gpsTypes = {'running', 'walking', 'cycling'};
 
@@ -185,6 +192,7 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
     final oldSub = _sub;
     _sub = null;
     _track = null;
+    _lastFixAt = null;
     await oldSub?.cancel();
     final source = _locationSource;
     final useGps = source != null && _gpsTypes.contains(type);
@@ -203,20 +211,27 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
       distance: 0,
       caloriesBurned: 0,
       elevationGainM: 0,
+      clearGpsMessage: true,
     );
 
     if (useGps) {
       final track = _track = GpsTrack(type);
       _sub = source.positions().listen((p) {
         track.add(p);
+        _lastFixAt = DateTime.now();
         state = state.copyWith(
           distance: track.distanceMeters / 1000,
           elevationGainM: track.elevationGainMeters,
+          clearGpsMessage: true,
         );
-      }, onError: (Object e) => debugPrint('Error GPS: $e'));
+      }, onError: (Object e) {
+        debugPrint('Error GPS: $e');
+        state = state.copyWith(gpsMessage: gpsErrorMessage(e));
+      });
     }
 
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (useGps) checkGpsSignal(DateTime.now());
       final minutes = DateTime.now().difference(state.startTime).inSeconds / 60;
       state = state.copyWith(
         duration: minutes,
@@ -228,6 +243,23 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
     return null;
   }
 
+  /// Pengawas sinyal GPS: bila belum ada titik 20 dtk setelah mulai, atau
+  /// titik terakhir sudah 30 dtk lalu, user diberi tahu (kecuali sudah ada pesan).
+  @visibleForTesting
+  void checkGpsSignal(DateTime now) {
+    if (_track == null || !state.isTracking || state.gpsMessage != null) return;
+    final last = _lastFixAt;
+    final stale = last == null
+        ? now.difference(state.startTime) >= const Duration(seconds: 20)
+        : now.difference(last) >= const Duration(seconds: 30);
+    if (stale) {
+      state = state.copyWith(
+        gpsMessage:
+            'Menunggu sinyal GPS... Pastikan lokasi HP aktif dan coba di luar ruangan.',
+      );
+    }
+  }
+
   /// Menghentikan timer dan mengembalikan draf; belum masuk riwayat sampai user menyimpan.
   WorkoutSession stopTracking() {
     _timer?.cancel();
@@ -236,6 +268,7 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
     _sub = null;
     final track = _track;
     _track = null;
+    _lastFixAt = null;
     final minutes = DateTime.now().difference(state.startTime).inSeconds / 60;
     final distance = track != null
         ? track.distanceMeters / 1000
@@ -246,6 +279,7 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
       duration: minutes,
       distance: distance,
       caloriesBurned: calories,
+      clearGpsMessage: true,
     );
     return WorkoutSession(
       id: '',
@@ -336,6 +370,7 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
     _sub?.cancel();
     _sub = null;
     _track = null;
+    _lastFixAt = null;
     state = WorkoutState(
       activityType: state.activityType,
       startTime: DateTime.now(),
