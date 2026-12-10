@@ -185,3 +185,8 @@ Choices made without asking, newest last. Each says what, why, and how to undo.
    - `android_manifest_test.dart` fails if `enableWakeLock: true` is used without the manifest permission.
    - Also: Simpan now resets the top card; the history row hides '0.00 km'; the detail sheet is full width; "kcal" became "kkal" in the Olahraga screens.
    - Checked on the emulator (see TODO 29). Not checked: a real phone, background location with the screen off, and Google Location Accuracy turned on.
+51. **Calorie target and macros (Expo TODO 30).** `calculateDailyTarget` now uses `round()` (was `toInt()`), so TDEE 1,844.6 gives 1,345 for weight loss. `calculateMacros(target, {weightKg})`: protein 30% of kcal capped at 2.0 g/kg, fat 30%, carbs get the remaining kcal (min 0), all `round()`. Examples: 3,312 kkal at 60 kg gives 120/461/110 g (protein/carbs/fat), 1,344 kkal at 62 kg gives 101/134/45 g, 3,312 kkal with no weight gives 248/333/110 g.
+   - Pregnant or breastfeeding ('Hamil/menyusui') with `weight_loss`: target is TDEE, no deficit; the 1200/1500 floor stays. Profil shows a note, and the "N minggu" note disappears (`estimatedWeeksToTarget` is null).
+   - `TrackingState` carries `weightKg`, so Beranda and the profile show the same macros. The server coach (`context.ts`) has the same rules (`dailyTarget`, new `macroTargets`), tested by `supabase/functions/ai-coach/context_test.ts` (`node --test`). Not deployed.
+   - S4: Profil shows 'kkal/hari' with thousands separators, Timbang shows 'kkal'.
+   - Not checked: the emulator walk-through (Profil with Hamil/menyusui, onboarding a 60 kg man). Only unit tests cover these numbers.

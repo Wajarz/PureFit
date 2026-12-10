@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/core/theme/theme_mode_provider.dart';
 import 'package:purefit/core/demo/demo_mode.dart';
 import 'package:purefit/features/auth/domain/app_user.dart';
@@ -157,7 +158,7 @@ class ProfileScreen extends ConsumerWidget {
                 Text('Tinggi: ${profile.heightCm.toStringAsFixed(0)} cm'),
                 Text('Berat terakhir: ${latestWeight.toStringAsFixed(1)} kg'),
                 Text('BMI: ${profile.bmi.toStringAsFixed(1)}'),
-                Text('Target kalori: ${profile.dailyCalorieTarget} kkal'),
+                Text('Target kalori: ${formatThousands(profile.dailyCalorieTarget)} kkal'),
                 Text('Kalori tercatat hari ini: ${tracking.consumedCalories} kkal'),
                 Text('Air minum hari ini: ${tracking.waterMl} ml'),
                 if (profile.dietPreferences.isNotEmpty)
@@ -301,20 +302,20 @@ class _StatsGrid extends StatelessWidget {
       children: [
         _StatBox(
           label: 'BMR',
-          value: '${profile.bmr.round()}',
-          unit: 'kcal/hari',
+          value: formatThousands(profile.bmr.round()),
+          unit: 'kkal/hari',
           icon: Icons.bolt_outlined,
         ),
         _StatBox(
           label: 'TDEE',
-          value: '${profile.tdee.round()}',
-          unit: 'kcal/hari',
+          value: formatThousands(profile.tdee.round()),
+          unit: 'kkal/hari',
           icon: Icons.local_fire_department_outlined,
         ),
         _StatBox(
           label: 'Target Kalori',
-          value: '${profile.dailyCalorieTarget}',
-          unit: 'kcal/hari',
+          value: formatThousands(profile.dailyCalorieTarget),
+          unit: 'kkal/hari',
           icon: Icons.flag_outlined,
         ),
         _StatBox(
@@ -409,6 +410,17 @@ class _TargetCard extends StatelessWidget {
               label: 'Target waktu',
               value: '${profile.targetWeeks} minggu',
             ),
+            if (profile.goalType == 'weight_loss' && profile.pregnantOrBreastfeeding)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  'Saat hamil atau menyusui, PureFit tidak memakai defisit kalori: targetmu sama dengan kebutuhan harian (TDEE). Kebutuhanmu bisa lebih tinggi, jadi diskusikan targetnya dengan dokter atau bidan.',
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ),
             if (profile.targetWeeksTooShort)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),

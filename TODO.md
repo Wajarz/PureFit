@@ -242,7 +242,7 @@ How to run these items:
      - Location permission was granted with `pm grant`, not through the dialog.
      - Screenshots in `fix-screens/` (local, not committed).
 
-- [ ] 30. **Calorie target and macros: no deficit when pregnant, a protein cap, the same rounding everywhere (app and server coach).** Covers S2, S6, F1 and part of S4. Tag: Both.
+- [x] 30. **Calorie target and macros: no deficit when pregnant, a protein cap, the same rounding everywhere (app and server coach).** Covers S2, S6, F1 and part of S4. Tag: Both.
    - **Verdicts:**
      - **S2:** confirmed. `user_profile.dart:94-97` never reads `healthConditions`. Onboarding (`onboarding_screen.dart:500`) only shows a hint.
      - **S6:** confirmed. `calorie_calculator.dart:42-48` uses a fixed 30/40/30 split. For 3,312 kkal that is 248 g of protein, 4.1 g/kg at 60 kg.
@@ -633,6 +633,7 @@ How to run these items:
 ### After the expo
 
 Verdicts with one line of evidence each. These are not planned for the expo.
+- **GPS without Google Location Accuracy (found in item 29):** with that setting off, geolocator's fused provider fails with `LocationServiceDisabledException` and the session records nothing. Fall back to Android's LocationManager (`forceLocationManager: true`) when that error comes while location services are on.
 - **B2 (Demo mode):** confirmed.
   - Evidence: `calorie_providers.dart:291` gives a `local-` id, `_persist` returns early without a repository (`:310-312`), so `isPending` is true forever; `food_log_screen.dart:37` blocks the edit and `:326` draws the cloud icon. Signed in, entries get a server id after saving, so it does not apply.
   - Fix: use a 'demo-' id when there is no repository, plus a test.
@@ -696,6 +697,7 @@ Verdicts with one line of evidence each. These are not planned for the expo.
      - Expect: a distance above 0, a route and splits, the "PureFit merekam aktivitas" notification gone after Stop, and "Aktivitas berhasil dicatat" (not "belum tersimpan ke server").
      - Restart the app: the session is still in Riwayat. That proves the migration.
      - Indoors there is probably no GPS fix, so record one outdoor session before the expo; the history then has a real route to show.
+     - First check Settings, Location, Location services, **Google Location Accuracy is on**. With it off, recording fails at once with "Lokasi HP mati" (seen on the emulator in item 29; the app uses Google's fused location provider).
    - **AI Coach (after deploying):**
      - The answers are not labelled "Jawaban offline".
      - Ask "Berapa kalori nasi goreng?".

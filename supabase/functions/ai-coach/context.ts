@@ -80,10 +80,21 @@ export function dailyTarget(profile: ProfileRow): number | null {
   const bmr = 10 * w + 6.25 * h - 5 * age + (gender === "male" ? 5 : -161);
   const tdee = bmr * (ACTIVITY[profile.activity_level ?? ""]?.factor ?? 1.2);
   let target = tdee;
-  if (profile.goal_type === "weight_loss") target -= 500;
+  const pregnant = (profile.health_conditions ?? []).includes("Hamil/menyusui");
+  if (profile.goal_type === "weight_loss" && !pregnant) target -= 500;
   if (profile.goal_type === "weight_gain") target += 500;
   const minimum = gender === "male" ? 1500 : 1200;
   return Math.round(Math.max(target, minimum));
+}
+
+/** Makro dengan rumus yang sama seperti CalorieCalculator.calculateMacros di aplikasi. */
+export function macroTargets(target: number, weightKg: number | null): { protein: number; carbs: number; fat: number } {
+  let protein = (target * 0.3) / 4;
+  if (weightKg && weightKg > 0 && protein > 2 * weightKg) protein = 2 * weightKg;
+  protein = Math.round(protein);
+  const fat = Math.round((target * 0.3) / 9);
+  const carbsKcal = target - protein * 4 - fat * 9;
+  return { protein, carbs: carbsKcal <= 0 ? 0 : Math.round(carbsKcal / 4), fat };
 }
 
 function localDayKey(date: Date, offsetMinutes: number): string {
@@ -153,8 +164,9 @@ export async function buildUserContext(
       lines.push(`Aktivitas: ${ACTIVITY[profile.activity_level]?.label ?? "-"}`);
     }
     if (target) {
+      const m = macroTargets(target, profile.weight_kg);
       lines.push(
-        `Target harian: ${target} kkal (protein ${Math.round((target * 0.3) / 4)} g, karbohidrat ${Math.round((target * 0.4) / 4)} g, lemak ${Math.round((target * 0.3) / 9)} g)`,
+        `Target harian: ${target} kkal (protein ${m.protein} g, karbohidrat ${m.carbs} g, lemak ${m.fat} g)`,
       );
     }
     lines.push(`Preferensi makanan: ${cleanList(profile.diet_preferences)}`);

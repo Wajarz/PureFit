@@ -10,6 +10,7 @@ UserProfile _p({
   String goal = 'weight_loss',
   double target = 70,
   int weeks = 32,
+  List<String> conditions = const [],
 }) =>
     UserProfile(
       name: 'Uji',
@@ -21,6 +22,7 @@ UserProfile _p({
       goalType: goal,
       targetWeightKg: target,
       targetWeeks: weeks,
+      healthConditions: conditions,
     );
 
 int _weeks(UserProfile p) =>
@@ -31,7 +33,7 @@ int _weeks(UserProfile p) =>
 void main() {
   test('turun 96 -> 70 kg: perkiraan 58 minggu, 32 minggu terlalu singkat', () {
     final p = _p();
-    expect(p.tdee - p.dailyCalorieTarget, closeTo(500, 1)); // toInt() membulatkan ke bawah
+    expect(p.tdee - p.dailyCalorieTarget, closeTo(500, 1)); // target dibulatkan (round), selisih < 1 kkal
     expect(p.estimatedWeeksToTarget, 58);
     expect(p.estimatedWeeksToTarget, _weeks(p));
     expect(p.targetWeeksTooShort, isTrue);
@@ -66,5 +68,26 @@ void main() {
     expect(deficit, lessThan(500));
     expect(deficit, greaterThan(0));
     expect(p.estimatedWeeksToTarget, (5 / (deficit * 7 / 7700)).ceil());
+  });
+
+  test('hamil/menyusui: tanpa defisit, target = TDEE', () {
+    final p = _p(gender: 'female', conditions: ['Hamil/menyusui']);
+    expect(p.dailyCalorieTarget, p.tdee.round());
+    expect(p.estimatedWeeksToTarget, isNull);
+    expect(_p(gender: 'female').dailyCalorieTarget, p.tdee.round() - 500);
+    final gain = _p(gender: 'female', goal: 'weight_gain', target: 100, conditions: ['Hamil/menyusui']);
+    expect(gain.dailyCalorieTarget, gain.tdee.round() + 500);
+  });
+
+  test('hamil/menyusui, tubuh kecil: tetap minimal 1200', () {
+    final p = _p(
+        gender: 'female', height: 140, age: 60, weight: 40,
+        activity: 'sedentary', target: 38, conditions: ['Hamil/menyusui']);
+    expect(p.dailyCalorieTarget, 1200);
+  });
+
+  test('pria 60 kg ekstra aktif naik berat: protein maks 120 g', () {
+    final p = _p(weight: 60, activity: 'extra_active', goal: 'weight_gain', target: 65);
+    expect(p.macroTargets['protein'], lessThanOrEqualTo(120));
   });
 }

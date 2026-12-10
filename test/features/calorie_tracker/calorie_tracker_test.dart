@@ -164,6 +164,10 @@ void main() {
       expect(notifier.state.syncError, contains('"Nasi" belum tersimpan'));
     });
   });
+  test('macroTargets memakai batas protein 2 g/kg', () {
+    final s = TrackingState(date: DateTime.now(), targetCalories: 3312, weightKg: 60);
+    expect(s.macroTargets['protein'], 120);
+  });
 }
 
 class _FlakyRepository extends InMemoryFoodLogRepository {

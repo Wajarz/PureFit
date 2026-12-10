@@ -23,5 +23,18 @@ void main() {
       final target = CalorieCalculator.calculateDailyTarget(tdee, 'weight_loss');
       expect(target, 2000);
     });
+
+    test('makro: protein dibatasi 2 g/kg, sisa kalori ke karbo', () {
+      expect(CalorieCalculator.calculateMacros(3312, weightKg: 60),
+          {'protein': 120, 'fat': 110, 'carbs': 461});
+      expect(CalorieCalculator.calculateMacros(1344, weightKg: 62),
+          {'protein': 101, 'fat': 45, 'carbs': 134});
+      expect(CalorieCalculator.calculateMacros(3312),
+          {'protein': 248, 'fat': 110, 'carbs': 333});
+    });
+
+    test('target harian dibulatkan, bukan dipotong', () {
+      expect(CalorieCalculator.calculateDailyTarget(1844.6, 'weight_loss'), 1345);
+    });
   });
 }

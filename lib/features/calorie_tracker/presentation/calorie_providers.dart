@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/supabase/supabase_provider.dart';
+import 'package:purefit/core/utils/calorie_calculator.dart';
 import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/calorie_tracker/data/food_log_repository.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
@@ -72,6 +73,9 @@ class FoodEntry {
 class TrackingState {
   final List<FoodEntry> foodLogs;
   final int targetCalories;
+
+  /// Berat badan untuk batas protein; null = tanpa batas.
+  final double? weightKg;
   final int burnedCalories;
   final int waterMl;
   final DateTime date;
@@ -83,6 +87,7 @@ class TrackingState {
   const TrackingState({
     this.foodLogs = const [],
     this.targetCalories = 2000,
+    this.weightKg,
     this.burnedCalories = 0,
     this.waterMl = 0,
     required this.date,
@@ -115,13 +120,8 @@ class TrackingState {
     return {'protein': protein, 'carbs': carbs, 'fat': fat};
   }
 
-  Map<String, int> get macroTargets {
-    return {
-      'protein': (targetCalories * 0.30 / 4).round(),
-      'carbs': (targetCalories * 0.40 / 4).round(),
-      'fat': (targetCalories * 0.30 / 9).round(),
-    };
-  }
+  Map<String, int> get macroTargets =>
+      CalorieCalculator.calculateMacros(targetCalories, weightKg: weightKg);
 
   double get rawCalorieProgress {
     if (targetCalories <= 0) return 0;
@@ -150,6 +150,7 @@ class TrackingState {
   TrackingState copyWith({
     List<FoodEntry>? foodLogs,
     int? targetCalories,
+    double? weightKg,
     int? burnedCalories,
     int? waterMl,
     DateTime? date,
@@ -160,6 +161,7 @@ class TrackingState {
     return TrackingState(
       foodLogs: foodLogs ?? this.foodLogs,
       targetCalories: targetCalories ?? this.targetCalories,
+      weightKg: weightKg ?? this.weightKg,
       burnedCalories: burnedCalories ?? this.burnedCalories,
       waterMl: waterMl ?? this.waterMl,
       date: date ?? this.date,
@@ -185,12 +187,13 @@ final trackingProvider =
   final notifier = TrackingNotifier(
     TrackingState(
       targetCalories: profile.dailyCalorieTarget,
+      weightKg: profile.currentWeightKg,
       date: DateTime.now(),
     ),
     repository: repository,
   );
   ref.listen<UserProfile>(userProfileProvider, (_, next) {
-    notifier.setTargetCalories(next.dailyCalorieTarget);
+    notifier.setTargetCalories(next.dailyCalorieTarget, weightKg: next.currentWeightKg);
   });
   // select history: timer sesi berjalan tidak memicu; hanya sesi tersimpan yang dihitung.
   ref.listen<List<WorkoutSession>>(
@@ -387,8 +390,8 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
     state = state.copyWith(burnedCalories: kcal < 0 ? 0 : kcal);
   }
 
-  void setTargetCalories(int target) {
-    state = state.copyWith(targetCalories: target);
+  void setTargetCalories(int target, {double? weightKg}) {
+    state = state.copyWith(targetCalories: target, weightKg: weightKg);
   }
 
   void dismissSyncError() {
@@ -396,6 +399,10 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
   }
 
   void resetDay() {
-    state = TrackingState(targetCalories: state.targetCalories, date: DateTime.now());
+    state = TrackingState(
+      targetCalories: state.targetCalories,
+      weightKg: state.weightKg,
+      date: DateTime.now(),
+    );
   }
 }

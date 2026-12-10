@@ -29,21 +29,26 @@ class CalorieCalculator {
   static int calculateDailyTarget(double tdee, String goalType) {
     switch (goalType) {
       case 'weight_loss':
-        return (tdee - 500).toInt(); // Defisit standar 500 kcal
+        return (tdee - 500).round(); // Defisit standar 500 kcal
       case 'weight_gain':
-        return (tdee + 500).toInt(); // Surplus standar 500 kcal
+        return (tdee + 500).round(); // Surplus standar 500 kcal
       case 'maintain':
       default:
-        return tdee.toInt();
+        return tdee.round();
     }
   }
 
-  /// Menghitung distribusi makronutrisi (Protein 30%, Karbo 40%, Lemak 30%)
-  static Map<String, int> calculateMacros(int targetCalories) {
-    return {
-      'protein': (targetCalories * 0.3 / 4).toInt(), // 4 kcal per gram
-      'carbs': (targetCalories * 0.4 / 4).toInt(),
-      'fat': (targetCalories * 0.3 / 9).toInt(),     // 9 kcal per gram
-    };
+  /// Menghitung makro: protein 30% kalori (maks 2,0 g/kg jika [weightKg] diketahui),
+  /// lemak 30%, sisa kalori ke karbohidrat. Semua dibulatkan dengan `round()`.
+  static Map<String, int> calculateMacros(int targetCalories, {double? weightKg}) {
+    var protein = targetCalories * 0.30 / 4; // 4 kcal per gram
+    if (weightKg != null && weightKg > 0 && protein > 2.0 * weightKg) {
+      protein = 2.0 * weightKg;
+    }
+    final proteinG = protein.round();
+    final fatG = (targetCalories * 0.30 / 9).round(); // 9 kcal per gram
+    final carbsKcal = targetCalories - proteinG * 4 - fatG * 9;
+    final carbsG = carbsKcal <= 0 ? 0 : (carbsKcal / 4).round();
+    return {'protein': proteinG, 'carbs': carbsG, 'fat': fatG};
   }
 }

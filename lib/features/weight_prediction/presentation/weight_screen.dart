@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/core/widgets/food_photo.dart';
 import 'package:purefit/core/utils/weight_prediction.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
@@ -477,13 +478,13 @@ class _PredictionCard extends StatelessWidget {
             _InfoRow(
               icon: Icons.local_fire_department_outlined,
               label: prediction.hasAdaptiveData ? 'TDEE adaptif' : 'TDEE (rumus)',
-              value: '${prediction.adaptiveTdee.round()} kcal',
+              value: '${formatThousands(prediction.adaptiveTdee.round())} kkal',
             ),
             const SizedBox(height: 8),
             _InfoRow(
               icon: Icons.restaurant_outlined,
               label: prediction.intakeFromLogs ? 'Rata-rata asupan 14 hari' : 'Asupan acuan (target)',
-              value: '${prediction.dailyIntake.round()} kcal',
+              value: '${formatThousands(prediction.dailyIntake.round())} kkal',
             ),
             const SizedBox(height: 8),
             _InfoRow(

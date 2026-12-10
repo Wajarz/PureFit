@@ -91,13 +91,17 @@ class UserProfile {
 
   int get minimumCalories => gender == 'male' ? 1500 : 1200;
 
+  bool get pregnantOrBreastfeeding => healthConditions.contains('Hamil/menyusui');
+
   int get dailyCalorieTarget {
-    final target = CalorieCalculator.calculateDailyTarget(tdee, goalType);
+    // Hamil/menyusui: tidak ada defisit, targetnya sama dengan TDEE.
+    final goal = goalType == 'weight_loss' && pregnantOrBreastfeeding ? 'maintain' : goalType;
+    final target = CalorieCalculator.calculateDailyTarget(tdee, goal);
     return target < minimumCalories ? minimumCalories : target;
   }
 
   Map<String, int> get macroTargets =>
-      CalorieCalculator.calculateMacros(dailyCalorieTarget);
+      CalorieCalculator.calculateMacros(dailyCalorieTarget, weightKg: currentWeightKg);
 
   /// Perubahan berat yang diminta per minggu (kg, nilai absolut).
   double get requestedWeeklyChange {
