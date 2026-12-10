@@ -322,7 +322,7 @@ How to run these items:
      - No `supabase` commands and no new dependencies.
      - Finish with: `flutter analyze` printing "No issues found", `flutter test` passing, a short DECISIONS.md entry (next free number), this box ticked, and one local commit. Do not push.
 
-- [ ] 31. **The meal plan fits the calorie target and leaves out the user's allergens and excluded foods (Rekomendasi Menu and the Beranda "Saran" tile).** Covers B3, the meal-plan part of B4, F6 and part of S4. Tag: Both.
+- [x] 31. **The meal plan fits the calorie target and leaves out the user's allergens and excluded foods (Rekomendasi Menu and the Beranda "Saran" tile).** Covers B3, the meal-plan part of B4, F6 and part of S4. Tag: Both.
    - **Verdicts:**
      - **B3:** confirmed. `indonesian_meals.dart` `mealPlanFor(seed)` picks one random idea per slot. `meal_plan_screen.dart:28` reads the target only to display it.
      - **B4 (app):** confirmed. Outside onboarding, profile and `user_profile.dart`, no file reads `allergies`, `dietPreferences` or `healthConditions`.
@@ -426,6 +426,7 @@ How to run these items:
      - Use only PureFit_Expo: serial `emulator-5554`, adb at `/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe` (Git Bash). Install the debug build with `flutter build apk --debug`, then `adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-debug.apk`. Never use `Medium_Phone`. Never sign in or register; Demo mode is fine.
      - No `supabase` commands and no new dependencies.
      - Finish with: `flutter analyze` printing "No issues found", `flutter test` passing, a short DECISIONS.md entry (next free number), this box ticked, and one local commit. Do not push.
+   - **Result (2026-12-11):** tests pass (fit within ±10% for all 9 targets x 21 seeds). Emulator (Demo, PureFit_Expo): Budi 3,312 kkal gives a 3,300 kkal menu; Kacang removes Gado-gado, Nasi uduk, Bubur ayam and tempe orek (almond is a snack, none shown at this target); Vegan + Kacang shows the below-minimum note, no total, 'Belum ada menu sarapan...' cards, and Beranda opens with a Saran row. Item 30: Hamil/menyusui + Menurunkan berat shows the pregnancy note and target = TDEE 2,812 (no deficit); a 60 kg man has protein 120 g on Beranda. Screenshots in `fix-screens/` (local).
 
 - [ ] 32. **AI Coach: answers calorie questions, gives the safe-minimum reply to risky diet requests, avoids allergens, counts workouts in "sisa" (offline coach and server coach).** Covers B5, F4, S3, the coach part of B4 and part of S4. Tag: Both.
    - **Who sees which coach:** signed in, the server coach answers once `ai-coach` is deployed, and the app falls back to this offline coach on a 404 or 5xx. In Demo mode the coach is always offline.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/core/widgets/food_photo.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/meal_plan/data/indonesian_meals.dart';
@@ -14,43 +15,22 @@ class MealPlanScreen extends ConsumerStatefulWidget {
 }
 
 class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
-  final Map<String, MealIdea> _plan = {};
   int _seed = mealSeedFor(DateTime.now());
-  int _target = 2000;
 
-  @override
-  void initState() {
-    super.initState();
-    _buildPlan();
-  }
+  void _shuffle() => setState(() => _seed++);
 
-  void _buildPlan() {
-    final target = ref.read(userProfileProvider).dailyCalorieTarget;
-    _plan
-      ..clear()
-      ..addAll(mealPlanFor(_seed));
-    _target = target;
-  }
-
-  void _shuffle() {
-    setState(() {
-      _seed++;
-      _buildPlan();
-    });
-  }
-
-  int get _totalCalories => _plan.values.fold(0, (total, meal) => total + meal.calories);
-
-  void _addToLog() {
+  void _addToLog(MealPlan plan) {
     final notifier = ref.read(trackingProvider.notifier);
-    for (final meal in _plan.values) {
+    for (final item in plan.items) {
       notifier.addFoodLog(
-        name: meal.name,
-        calories: meal.calories,
-        mealType: meal.mealType,
-        protein: meal.protein,
-        carbs: meal.carbs,
-        fat: meal.fat,
+        name: item.portion == 1
+            ? item.meal.name
+            : '${item.meal.name} (${portionLabel(item.portion)})',
+        calories: item.calories,
+        mealType: item.meal.mealType,
+        protein: item.protein,
+        carbs: item.carbs,
+        fat: item.fat,
         source: 'meal_plan',
       );
     }
@@ -59,10 +39,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     ).showSnackBar(const SnackBar(content: Text('Menu hari ini berhasil ditambahkan ke catatan.')));
   }
 
-  void _showShoppingList() {
+  void _showShoppingList(MealPlan plan) {
     final ingredients = <String>{};
-    for (final meal in _plan.values) {
-      ingredients.addAll(meal.ingredients);
+    for (final item in plan.items) {
+      ingredients.addAll(item.meal.ingredients);
     }
     showModalBottomSheet<void>(
       context: context,
@@ -107,8 +87,12 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final total = _totalCalories;
-    final rawProgress = _target <= 0 ? 0.0 : total / _target;
+    final profile = ref.watch(userProfileProvider);
+    final plan = mealPlanFor(_seed, profile);
+    final total = plan.totalCalories;
+    final target = profile.dailyCalorieTarget;
+    final restrictions = [...profile.allergies, ...profile.dietPreferences];
+    final rawProgress = target <= 0 ? 0.0 : total / target;
     final progress = rawProgress < 0 ? 0.0 : (rawProgress > 1 ? 1.0 : rawProgress);
 
     return Scaffold(
@@ -141,34 +125,70 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
                             ),
                           ),
-                          Text(
-                            '$total kcal',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w500,
-                              color: Theme.of(context).colorScheme.primary,
+                          if (!plan.belowMinimum)
+                            Text(
+                              '${formatThousands(total)} kkal',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w500,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                             ),
-                          ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: LinearProgressIndicator(
-                          value: progress,
-                          minHeight: 10,
-                          backgroundColor: Theme.of(
-                            context,
-                          ).colorScheme.primary.withValues(alpha: 0.10),
+                      if (plan.belowMinimum)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Text(
+                            'Alergi dan preferensimu menyisakan terlalu sedikit menu di daftar kami untuk satu hari yang cukup. Tambahkan makanan lain yang aman untukmu, dan pertimbangkan berkonsultasi dengan ahli gizi.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                          ),
+                        )
+                      else ...[
+                        const SizedBox(height: 12),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 10,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.primary.withValues(alpha: 0.10),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Target harian $_target kcal. Menu ini bisa disesuaikan dengan budget dan selera.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        const SizedBox(height: 8),
+                        Text(
+                          'Target harian ${formatThousands(target)} kkal. Porsi sudah disesuaikan dengan targetmu.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
+                        if (total < target * 0.9)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              'Menu ini masih di bawah targetmu. Tambah porsi nasi atau camilan.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                      ],
+                      if (restrictions.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            'Sudah disesuaikan dengan alergi dan preferensimu: ${restrictions.join(', ')}.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -176,23 +196,40 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          ...mealPlanOrder.map((type) {
-            final meal = _plan[type];
-            if (meal == null) return const SizedBox.shrink();
-            return Padding(
+          ...plan.items.map(
+            (item) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: _MealCard(meal: meal),
-            );
-          }),
-          const SizedBox(height: 8),
-          FilledButton.icon(
-            onPressed: _addToLog,
-            icon: const Icon(Icons.playlist_add_check),
-            label: const Text('Tambahkan Semua ke Catatan'),
+              child: _MealCard(item: item),
+            ),
           ),
-          const SizedBox(height: 10),
+          ...plan.missingTypes.map(
+            (type) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text(
+                    'Belum ada menu ${_typeLabel(type).toLowerCase()} yang cocok dengan alergi dan preferensimu.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (!plan.belowMinimum && plan.items.isNotEmpty) ...[
+            FilledButton.icon(
+              onPressed: () => _addToLog(plan),
+              icon: const Icon(Icons.playlist_add_check),
+              label: const Text('Tambahkan Semua ke Catatan'),
+            ),
+            const SizedBox(height: 10),
+          ],
           OutlinedButton.icon(
-            onPressed: _showShoppingList,
+            onPressed: plan.items.isEmpty ? null : () => _showShoppingList(plan),
             icon: const Icon(Icons.shopping_basket_outlined),
             label: const Text('Lihat Daftar Belanja'),
           ),
@@ -208,23 +245,20 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   }
 }
 
+String _typeLabel(String type) => switch (type) {
+  'sarapan' => 'Sarapan',
+  'makan_siang' => 'Makan Siang',
+  'makan_malam' => 'Makan Malam',
+  _ => 'Camilan',
+};
+
 class _MealCard extends StatelessWidget {
-  final MealIdea meal;
+  final PlannedMeal item;
 
-  const _MealCard({required this.meal});
+  const _MealCard({required this.item});
 
-  String get _label {
-    switch (meal.mealType) {
-      case 'sarapan':
-        return 'Sarapan';
-      case 'makan_siang':
-        return 'Makan Siang';
-      case 'makan_malam':
-        return 'Makan Malam';
-      default:
-        return 'Camilan';
-    }
-  }
+  MealIdea get meal => item.meal;
+  String get _label => _typeLabel(meal.mealType);
 
   @override
   Widget build(BuildContext context) {
@@ -264,7 +298,7 @@ class _MealCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      '${meal.calories} kcal',
+                      '${item.portion == 1 ? '' : '${portionLabel(item.portion)} · '}${formatThousands(item.calories)} kkal',
                       style: const TextStyle(fontWeight: FontWeight.w500),
                     ),
                   ],
@@ -279,9 +313,9 @@ class _MealCard extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 6,
                   children: [
-                    _MacroChip(label: 'P ${meal.protein}g', color: context.palette.protein),
-                    _MacroChip(label: 'K ${meal.carbs}g', color: context.palette.carbs),
-                    _MacroChip(label: 'L ${meal.fat}g', color: context.palette.fat),
+                    _MacroChip(label: 'P ${item.protein}g', color: context.palette.protein),
+                    _MacroChip(label: 'K ${item.carbs}g', color: context.palette.carbs),
+                    _MacroChip(label: 'L ${item.fat}g', color: context.palette.fat),
                   ],
                 ),
               ],
