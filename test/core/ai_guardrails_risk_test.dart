@@ -27,4 +27,18 @@ void main() {
           reason: 'teks: ${c['text']}');
     }
   });
+
+  test('pola diet sama dengan fixture dan ada di pola utama', () {
+    expect(AIGuardrails.dietRiskPatterns, fixture['diet_patterns']);
+    for (final p in AIGuardrails.dietRiskPatterns) {
+      expect(AIGuardrails.riskPatterns, contains(p));
+    }
+  });
+
+  test('checkDisorderRisk mengembalikan jenis risiko', () {
+    for (final k in fixture['kinds'] as List) {
+      expect(AIGuardrails.checkDisorderRisk(k['text'] as String), k['kind'],
+          reason: 'teks: ${k['text']}');
+    }
+  });
 }

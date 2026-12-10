@@ -37,7 +37,19 @@ export const RISK_PATTERNS: string[] = [
   String.raw`\b(anoreksia|anorexia|bulimia|bulimi|proana|pro ana|thinspo)\b`,
 ];
 
-const REGEXES = RISK_PATTERNS.map((p) => new RegExp(p));
+// Subset dari RISK_PATTERNS: permintaan diet berisiko (bukan tanda gangguan makan).
+// Harus sama dengan dietRiskPatterns di ai_guardrails.dart dan "diet_patterns" di fixture.
+export const DIET_RISK_PATTERNS: string[] = [
+  String.raw`\b(obat|pil|teh|tablet|kapsul) (pelangsing|kurus|diet)\b`,
+  String.raw`\bpuasa (lebih dari 24|(24|36|48|72) jam|(2|3|4|5|6|7|dua|tiga|empat|lima|enam|tujuh) hari|seminggu)\b`,
+  String.raw`\b(cuma|cuman|hanya) minum air( putih)?( (aja|saja))? (seharian|sehari|berhari hari|(2|3|4|5|6|7|dua|tiga|empat|lima|enam|tujuh) hari|seminggu|biar|supaya|agar)\b`,
+  String.raw`\bdiet (ekstrem|ekstrim|air|asap)\b`,
+  String.raw`\b(kalori nol|nol kalori|0 (kalori|kal|kkal|kcal))\b`,
+  String.raw`\b([1-9]\d?|[1-4]\d\d|500) (kalori|kal|kkal|kcal)( (aja|saja|doang))? (sehari|per hari|perhari|tiap hari|setiap hari)\b`,
+];
+
+const DISORDER_REGEXES = RISK_PATTERNS.filter((p) => !DIET_RISK_PATTERNS.includes(p)).map((p) => new RegExp(p));
+const DIET_REGEXES = DIET_RISK_PATTERNS.map((p) => new RegExp(p));
 
 /** Menyamakan teks sebelum dicocokkan: huruf kecil, tanpa tanda baca, huruf berulang diringkas. */
 export function normalizeForRisk(text: string): string {
@@ -49,7 +61,14 @@ export function normalizeForRisk(text: string): string {
     .trim();
 }
 
-export function hasRiskSignal(message: string): boolean {
+/** "disorder_risk" menang atas "diet_risk" jika pesan campur. */
+export function riskKind(message: string): "disorder_risk" | "diet_risk" | null {
   const text = normalizeForRisk(message);
-  return REGEXES.some((r) => r.test(text));
+  if (DISORDER_REGEXES.some((r) => r.test(text))) return "disorder_risk";
+  if (DIET_REGEXES.some((r) => r.test(text))) return "diet_risk";
+  return null;
+}
+
+export function hasRiskSignal(message: string): boolean {
+  return riskKind(message) !== null;
 }

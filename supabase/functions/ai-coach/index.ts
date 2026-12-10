@@ -30,9 +30,10 @@ import { enforceRateLimit } from "../_shared/rate_limit.ts";
 import { buildUserContext } from "./context.ts";
 import {
   COACH_SYSTEM_PROMPT,
-  hasRiskSignal,
+  DIET_RISK_NOTE,
   REFUSAL_MESSAGE,
   RISK_SYSTEM_NOTE,
+  riskKind,
 } from "./prompt.ts";
 
 const MAX_MESSAGE_LENGTH = 1000;
@@ -104,10 +105,11 @@ Deno.serve(async (req) => {
       ...history,
       { role: "user", content: message },
     ];
-    if (hasRiskSignal(message)) {
+    const kind = riskKind(message);
+    if (kind) {
       // Pesan sistem di tengah percakapan: instruksi operator tambahan
       // tanpa mengubah system prompt utama.
-      messages.push({ role: "system", content: RISK_SYSTEM_NOTE });
+      messages.push({ role: "system", content: kind === "diet_risk" ? DIET_RISK_NOTE : RISK_SYSTEM_NOTE });
     }
 
     const encoder = new TextEncoder();

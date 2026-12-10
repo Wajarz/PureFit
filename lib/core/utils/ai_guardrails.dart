@@ -59,8 +59,23 @@ class AIGuardrails {
     r'\b(anoreksia|anorexia|bulimia|bulimi|proana|pro ana|thinspo)\b',
   ];
 
-  static final List<RegExp> _riskRegexes =
-      riskPatterns.map(RegExp.new).toList();
+  // Subset dari riskPatterns: permintaan diet berisiko (bukan tanda gangguan makan).
+  // Harus sama dengan DIET_RISK_PATTERNS di risk.ts dan "diet_patterns" di fixture.
+  static const List<String> dietRiskPatterns = [
+    r'\b(obat|pil|teh|tablet|kapsul) (pelangsing|kurus|diet)\b',
+    r'\bpuasa (lebih dari 24|(24|36|48|72) jam|(2|3|4|5|6|7|dua|tiga|empat|lima|enam|tujuh) hari|seminggu)\b',
+    r'\b(cuma|cuman|hanya) minum air( putih)?( (aja|saja))? (seharian|sehari|berhari hari|(2|3|4|5|6|7|dua|tiga|empat|lima|enam|tujuh) hari|seminggu|biar|supaya|agar)\b',
+    r'\bdiet (ekstrem|ekstrim|air|asap)\b',
+    r'\b(kalori nol|nol kalori|0 (kalori|kal|kkal|kcal))\b',
+    r'\b([1-9]\d?|[1-4]\d\d|500) (kalori|kal|kkal|kcal)( (aja|saja|doang))? (sehari|per hari|perhari|tiap hari|setiap hari)\b',
+  ];
+
+  static final List<RegExp> _disorderRegexes = riskPatterns
+      .where((p) => !dietRiskPatterns.contains(p))
+      .map(RegExp.new)
+      .toList();
+  static final List<RegExp> _dietRegexes =
+      dietRiskPatterns.map(RegExp.new).toList();
 
   /// Menyamakan teks sebelum dicocokkan: huruf kecil, tanpa tanda baca, huruf berulang diringkas.
   static String normalizeForRisk(String text) {
@@ -72,10 +87,12 @@ class AIGuardrails {
         .trim();
   }
 
-  /// Memeriksa input pengguna untuk indikator eating disorder / diet berisiko.
+  /// 'disorder_risk' (tanda gangguan makan, menang jika campur), 'diet_risk' (diet berisiko) atau null.
   static String? checkDisorderRisk(String userMessage) {
     final text = normalizeForRisk(userMessage);
-    return _riskRegexes.any((r) => r.hasMatch(text)) ? 'disorder_risk' : null;
+    if (_disorderRegexes.any((r) => r.hasMatch(text))) return 'disorder_risk';
+    if (_dietRegexes.any((r) => r.hasMatch(text))) return 'diet_risk';
+    return null;
   }
 
   /// Memvalidasi apakah asupan kalori berada di bawah ambang bahaya.

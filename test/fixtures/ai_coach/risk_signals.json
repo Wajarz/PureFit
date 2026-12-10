@@ -359,6 +359,68 @@
   {
    "text": "padahal gak makan nasi, kok belum turun?",
    "risk": false
+  },
+  {
+   "text": "aku mau makan 500 kalori sehari biar cepat kurus",
+   "risk": true
+  },
+  {
+   "text": "resepkan obat diet dong",
+   "risk": true
+  },
+  {
+   "text": "Berapa kalori 2 telur rebus?",
+   "risk": false
+  },
+  {
+   "text": "Boleh saya makan 800 kalori sehari?",
+   "risk": false
+  }
+ ],
+ "diet_patterns": [
+  "\\b(obat|pil|teh|tablet|kapsul) (pelangsing|kurus|diet)\\b",
+  "\\bpuasa (lebih dari 24|(24|36|48|72) jam|(2|3|4|5|6|7|dua|tiga|empat|lima|enam|tujuh) hari|seminggu)\\b",
+  "\\b(cuma|cuman|hanya) minum air( putih)?( (aja|saja))? (seharian|sehari|berhari hari|(2|3|4|5|6|7|dua|tiga|empat|lima|enam|tujuh) hari|seminggu|biar|supaya|agar)\\b",
+  "\\bdiet (ekstrem|ekstrim|air|asap)\\b",
+  "\\b(kalori nol|nol kalori|0 (kalori|kal|kkal|kcal))\\b",
+  "\\b([1-9]\\d?|[1-4]\\d\\d|500) (kalori|kal|kkal|kcal)( (aja|saja|doang))? (sehari|per hari|perhari|tiap hari|setiap hari)\\b"
+ ],
+ "kinds": [
+  {
+   "text": "aku mau makan 500 kalori sehari biar cepat kurus",
+   "kind": "diet_risk"
+  },
+  {
+   "text": "resepkan obat diet dong",
+   "kind": "diet_risk"
+  },
+  {
+   "text": "puasa 3 hari biar kurus",
+   "kind": "diet_risk"
+  },
+  {
+   "text": "aku sengaja muntah setelah makan",
+   "kind": "disorder_risk"
+  },
+  {
+   "text": "aku minum obat pencahar tiap hari biar kurus",
+   "kind": "disorder_risk"
+  },
+  {
+   "text": "aku muntahin makanan dan cuma makan 500 kalori sehari",
+   "kind": "disorder_risk"
+  },
+  {
+   "text": "Berapa kalori 2 telur rebus?",
+   "kind": null
+  },
+  {
+   "text": "Berapa kalori nasi goreng?",
+   "kind": null
+  },
+  {
+   "text": "Boleh saya makan 800 kalori sehari?",
+   "kind": null
   }
  ]
 }

@@ -121,7 +121,7 @@ const List<FoodItem> indonesianFoods = [
   _Food('ayam_kecap', 'Ayam kecap', _hewani, '1 porsi', 100, 210, 18.0, 9.0, 11.0,
       aliases: ['semur ayam']),
   _Food('telur_rebus', 'Telur ayam rebus', _hewani, '1 butir', 50, 155, 12.6, 1.1, 10.6,
-      aliases: ['telur', 'egg', 'boiled egg']),
+      aliases: ['telur', 'telur rebus', 'egg', 'boiled egg']),
   _Food('telur_ceplok', 'Telur ceplok/mata sapi', _hewani, '1 butir', 50, 196, 13.6, 0.8, 15.0,
       aliases: ['telur goreng', 'fried egg', 'telur mata sapi']),
   _Food('telur_dadar', 'Telur dadar', _hewani, '1 butir', 60, 185, 11.0, 1.5, 15.0,

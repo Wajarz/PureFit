@@ -428,7 +428,7 @@ How to run these items:
      - Finish with: `flutter analyze` printing "No issues found", `flutter test` passing, a short DECISIONS.md entry (next free number), this box ticked, and one local commit. Do not push.
    - **Result (2026-12-11):** tests pass (fit within ±10% for all 9 targets x 21 seeds). Emulator (Demo, PureFit_Expo): Budi 3,312 kkal gives a 3,300 kkal menu; Kacang removes Gado-gado, Nasi uduk, Bubur ayam and tempe orek (almond is a snack, none shown at this target); Vegan + Kacang shows the below-minimum note, no total, 'Belum ada menu sarapan...' cards, and Beranda opens with a Saran row. Item 30: Hamil/menyusui + Menurunkan berat shows the pregnancy note and target = TDEE 2,812 (no deficit); a 60 kg man has protein 120 g on Beranda. Screenshots in `fix-screens/` (local).
 
-- [ ] 32. **AI Coach: answers calorie questions, gives the safe-minimum reply to risky diet requests, avoids allergens, counts workouts in "sisa" (offline coach and server coach).** Covers B5, F4, S3, the coach part of B4 and part of S4. Tag: Both.
+- [x] 32. **AI Coach: answers calorie questions, gives the safe-minimum reply to risky diet requests, avoids allergens, counts workouts in "sisa" (offline coach and server coach).** Covers B5, F4, S3, the coach part of B4 and part of S4. Tag: Both.
    - **Who sees which coach:** signed in, the server coach answers once `ai-coach` is deployed, and the app falls back to this offline coach on a 404 or 5xx. In Demo mode the coach is always offline.
    - **Verdicts:**
      - **B5:** confirmed.
@@ -568,6 +568,7 @@ How to run these items:
      - Use only PureFit_Expo: serial `emulator-5554`, adb at `/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe` (Git Bash). Install the debug build with `flutter build apk --debug`, then `adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-debug.apk`. Never use `Medium_Phone`. Never sign in or register; Demo mode is fine.
      - No `supabase` commands, never read `supabase/functions/.env`, and no new dependencies.
      - Finish with: `flutter analyze` printing "No issues found", `flutter test` passing, a short DECISIONS.md entry (next free number), this box ticked, and one local commit. Do not push.
+   - **Result (2026-12-11):** Dart tests, `node --test` for `risk_test.ts` and `context_test.ts`, and the Demo emulator check pass. DECISIONS #53.
 
 - [ ] 33. **Scanner labels overlap on the photo.** Covers F5. Tag: Both.
    - **Verdict:** confirmed. `food_scan_screen.dart:429-433` places each label at the top-left of its box with no overlap check. Screenshot 36: "Lalapan" covers "Nasi goreng · 438 kkal". This is on the demo's main photo.
