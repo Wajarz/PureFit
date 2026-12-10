@@ -613,7 +613,7 @@ How to run these items:
      - Finish with: `flutter analyze` printing "No issues found", `flutter test` passing, a short DECISIONS.md entry (next free number), this box ticked, and one local commit. Do not push.
    - **Result (2026-12-11), PureFit_Expo, debug build, Demo:** searching "indomie goreng" then "Cari produk kemasan" lists Indonesian or English names (e.g. 'Instant Noodles Mi Goreng', 'Indomie Mi Goreng Original'); no French names in the first 20 rows. Screenshots `fix-screens/34-h.png`, `34-i.png` (local). The first two tries hit a temporary Open Food Facts 503 and showed the normal 'tidak bisa dihubungi' message.
 
-- [ ] 35. **Final check and the owner's APK (after items 28-34, on the checking day).** Tag: Both.
+- [x] 35. **Final check and the owner's APK (after items 28-34, on the checking day).** Tag: Both.
    - **Before you start:** open this file (`TODO.md`) and read item 28 (Steps), item 29 (Emulator check) and item 32 (Test). Run the exact commands written there. adb is at `/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe` (Git Bash); the emulator is `emulator-5554`, and `"$ADB" -s emulator-5554 emu avd name` must print PureFit_Expo.
    - **Steps:**
      1. Run `flutter analyze` ("No issues found") and `flutter test`. Run `node --test supabase/functions/_shared/risk_test.ts supabase/functions/ai-coach/context_test.ts`.
@@ -633,6 +633,13 @@ How to run these items:
      - Use only PureFit_Expo: serial `emulator-5554`, adb at `/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe` (Git Bash). Install the debug build with `flutter build apk --debug`, then `adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-debug.apk`. Never use `Medium_Phone`. Never sign in or register.
      - No `supabase` commands.
      - Commit only if a file changed, and do not push.
+   - **Result (2026-12-11), no keep rule needed, no code change:**
+     - Checks: `flutter analyze` No issues found; `flutter test` 241 passed; `node --test` risk_test.ts + context_test.ts 7 passed.
+     - Owner's APK: `build/expo/purefit-phone-release.apk`, 184,616,882 bytes (176.1 MB), SHA-256 `140ff0408fc61025696603e8c55e5a07275afdfd0540771f95a50b003e1f9ef0`. Check APK `build/expo/purefit-check-demo-release.apk`, 184,616,930 bytes. Cold start 2.6 s (phone APK) and 2.3 s (check APK).
+     - Phone APK on PureFit_Expo: login screen, no "Coba Mode Demo"; nothing typed.
+     - Check APK walk (R8 on), logcat FATAL/ClassNotFound/NoSuchMethod/NoSuchField/MissingPlugin grep empty after each screen: Beranda water +250 ml; Makanan soto added, deleted, Urungkan; Pindai nasi goreng gallery photo (labels Lalapan 18 / Nasi goreng 438 / Telur ceplok 98 apart, 536 kkal) and camera opened; Olahraga Lari and manual Yoga 30 min (row has no km); Budi 3,312 kkal meal plan 3,300 kkal; coach replies as item 32 (155 kkal for 2 eggs, 438 for nasi goreng, 1.500 minimum for a man at 800 and 500 kkal, no 112, "dokter", sisa 3.166 = 3.312 + 79 - 225); Profil Pengingat on (alarms scheduled), Edit Profil cancelled, Tentang and Lihat lisensi; Timbang saved.
+     - GPS: the 0.5 km check was not possible on this AVD. Google Location Accuracy is off, so the fused provider fails and Mulai shows "Lokasi HP mati. Nyalakan lokasi supaya jarak terekam." (distance stayed 0.00 km after 3 geo fixes). After Stop: `isForeground=true` count 0, "PureFit merekam" notification count 0, WAKE_LOCK / SecurityException count 0.
+     - Screenshots `fix-screens/35-*.png` (local).
 
 ### After the expo
 
