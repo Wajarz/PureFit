@@ -177,3 +177,6 @@ Choices made without asking, newest last. Each says what, why, and how to undo.
      - show "Menunggu sinyal GPS..." when no position arrives;
      - check on the emulator with `adb emu geo fix`, including that the notification goes away after Stop.
    - **#45 still holds:** its double-start guard is correct; it just could never be seen on a device.
+49. **Release build smoke test (Expo TODO 28): R8 needs no new keep rule.** Built `flutter build apk --release` (phone APK, no demo button) and the same with `--dart-define=PUREFIT_DEMO=true` (check APK) and walked every tab of the check APK on PureFit_Expo. Logcat had no FATAL, ClassNotFoundException, NoSuchMethodError, NoSuchFieldError, MissingPluginException or "Missing type parameter" after any screen, and the ONNX scan, notifications, image picker, geolocator and license page all worked, so `android/app/proguard-rules.pro` stays as it is (only `ai.onnxruntime.**`). R8 stays on.
+   - Size: both APKs are 184.5 MB (all ABIs in one file). Cold start 2.0 to 2.8 s, first scan about 3.4 s.
+   - Not checked: sign-in and Google deep link (the brief forbids signing in, so `supabase_flutter`/`app_links` and `flutter_secure_storage` were only exercised at startup); real GPS distance (item 29); a real ARM phone, because the emulator is x86_64; notification actually firing at its time.

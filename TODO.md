@@ -93,7 +93,7 @@ How to run these items:
 
 ### Expo list
 
-- [ ] 28. **Release build smoke test, early.** Tag: Both. Verdict: needed. No release build has ever been run. `android/app/proguard-rules.pro` only keeps `ai.onnxruntime.**`.
+- [x] 28. **Release build smoke test, early.** Tag: Both. Verdict: needed. No release build has ever been run. `android/app/proguard-rules.pro` only keeps `ai.onnxruntime.**`.
    - **Why:** the owner will install a release APK on their phone. Release builds run R8 (code shrinking and resource shrinking). R8 can remove classes that plugins need: flutter_onnxruntime, geolocator, flutter_local_notifications, image_picker, share_plus, flutter_secure_storage, supabase_flutter/app_links. Find this out now, not on 15 December.
    - **Config facts (checked):**
      - `lib/core/config/app_config.dart` compiles in the production Supabase URL and publishable key as defaults. The owner's build needs no `--dart-define`.
@@ -133,6 +133,13 @@ How to run these items:
      - Use only PureFit_Expo: serial `emulator-5554`, adb at `/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe` (Git Bash). Install the debug build with `flutter build apk --debug`, then `adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-debug.apk`. Never use `Medium_Phone`. Never sign in or register; Demo mode is fine.
      - No `supabase` commands and no new dependencies.
      - Finish with: `flutter analyze` printing "No issues found", `flutter test` passing, a short DECISIONS.md entry (next free number), this box ticked, and one local commit. Do not push.
+   - **Result (2026-12-11), no keep rule needed:** both release builds (R8 on) ran the whole walk on PureFit_Expo with an empty logcat filter each time. `proguard-rules.pro` is unchanged.
+     - APK sizes: `purefit-phone-release.apk` 184,453,026 bytes (175.9 MB, 3 min build); `purefit-check-demo-release.apk` 184,453,074 bytes (175.9 MB). Both are fat APKs (all ABIs).
+     - Cold start (`am start -W`, TotalTime): phone APK 2.8 s (first start after install), check APK 2.0 s.
+     - First scan (nasi goreng from the gallery to the result sheet): about 3.4 s, measured with polling, so a little high. Result: 3 items, 536 kcal counted. The camera opened once.
+     - Phone APK: login screen, no "Coba Mode Demo" button; nothing typed.
+     - Check APK walk, logcat clean after each screen: Beranda water +250 ml; Makanan soto added, deleted, Urungkan; Pindai gallery and camera; Olahraga Lari with 3 geo fixes then Stop; manual Yoga 30 min; AI Coach chip; Profil Pengingat on (Sarapan; alarms scheduled), Edit Profil cancel, Tentang and Lihat lisensi; Timbang 60.0 kg.
+     - Seen, not R8: Lari showed 0.00 km and `GeolocatorLocationService isForeground=true` stayed after Stop (item 29). The session was under 1 minute, so "Simpan sesi?" only offered Tutup and there was no Buang.
 
 - [ ] 29. **GPS records 0.00 km and the notification stays after Stop; also the Olahraga card, Yoga row and detail sheet.** Covers B1, S7, part of F12 and part of S4. Tag: Both.
    - **Verdicts:**
