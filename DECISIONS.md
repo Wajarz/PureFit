@@ -163,3 +163,17 @@ Choices made without asking, newest last. Each says what, why, and how to undo.
    - `evaluate.py --exclude FILE...` skips the listed names (or glob patterns) in valid, test, negatives and non-food. Task 27 evaluates both models with the leak list, and again with the Jeruk source left out (`pengenalan-kualitas-buah-jeruk-v6-jeruk__*`), as the review asked, because easy hand-held oranges inflate the overall scores.
    - Not covered: twins sheared or rotated beyond ±26 degrees off a 90-degree step, and twins beyond 76 bits whose pixels differ (crops, heavy colour changes). The number of matches fell from 16 (57-64 bits) to 4 and then 2, so few should remain. A future `build_coco.py` run should drop these photos itself; for now the list is applied at evaluation time.
    - Third-party notices for the 6 new datasets are drafted in `ml/food_scanner/THIRD_PARTY_NOTICES-coco-b.txt` (section 8, including the MIT text for Dietary App Segment). They go into `assets/models` only when a coco-b model ships.
+48. **Correction to #40 and #45: GPS recording never worked on a real device (found 2026-12-11 in the expo review, B1; fix planned as TODO 29).** On Android, Lari, Jalan and Sepeda always recorded 0.00 km, and the "PureFit merekam aktivitas" notification stayed after Stop.
+   - **Cause:** the missing `WAKE_LOCK` permission broke the location stream.
+     - `location_source.dart` asks geolocator for `enableWakeLock: true`, but `android/app/src/main/AndroidManifest.xml` never declared `android.permission.WAKE_LOCK`.
+     - geolocator_android 5.1.1+1 starts the position updates and the foreground notification first, then takes the wake lock. The `SecurityException` aborts the stream's `listen`.
+     - Logcat on the emulator: "Neither user ... nor current process has android.permission.WAKE_LOCK", "Failed to open event stream".
+   - **Why the app showed no error:** Flutter's `EventChannel` catches the exception on the native side and drops its event sink. On the Dart side, the failed `listen` goes only to `FlutterError.reportError`, a log line. It never reaches the stream, so no position arrived and the `onError` handler in `workout_provider.dart` never ran.
+   - **Why the notification stayed:** on Stop, the native side found no active sink ("No active stream to cancel"). The plugin's `onCancel` and `stopForeground` never ran, so the foreground service lived until the process died.
+   - **Why the tests did not catch it:** every recording test uses `FakeLocationSource`, which skips the platform channel and the manifest. #40 already listed "recording on a device" as not checked, and no device run was done before the review.
+   - **The planned fix (TODO 29):**
+     - add the permission;
+     - add a test that the manifest declares `WAKE_LOCK` whenever the wake lock is requested;
+     - show "Menunggu sinyal GPS..." when no position arrives;
+     - check on the emulator with `adb emu geo fix`, including that the notification goes away after Stop.
+   - **#45 still holds:** its double-start guard is correct; it just could never be seen on a device.
