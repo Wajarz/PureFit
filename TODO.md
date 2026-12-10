@@ -592,7 +592,7 @@ How to run these items:
      - Finish with: `flutter analyze` printing "No issues found", `flutter test` passing, a short DECISIONS.md entry (next free number), this box ticked, and one local commit. Do not push.
    - **Result (2026-12-11), PureFit_Expo, debug build, Demo:** scanning the nasi goreng gallery photo now shows 'Lalapan - 18 kkal' above 'Nasi goreng - 438 kkal', with 'Telur ceplok' apart; no label covers another. Screenshot `fix-screens/33-scan-labels.png` (local).
 
-- [ ] 34. **Open Food Facts results: prefer Indonesian or English names, and replace the odd "Per (100 g)" label.** Covers F3. Tag: Both.
+- [x] 34. **Open Food Facts results: prefer Indonesian or English names, and replace the odd "Per (100 g)" label.** Covers F3. Tag: Both.
    - **Verdict:** confirmed.
      - `food_repository.dart:174` uses `product_name_id ?? product_name`. An empty `product_name_id` string does not fall back, and `product_name` is in the product's main language, French for "Nouilles Instantanées...".
      - `:205` sets `servingLabel: 'Per'`, which `FoodItem.servingDescription` shows as "Per (100 g)".
@@ -611,6 +611,7 @@ How to run these items:
      - Work only in `C:\Users\user\Documents\PureFit\PureFit\.claude\worktrees\porsi-hitung-butir`.
      - No `supabase` commands and no new dependencies.
      - Finish with: `flutter analyze` printing "No issues found", `flutter test` passing, a short DECISIONS.md entry (next free number), this box ticked, and one local commit. Do not push.
+   - **Result (2026-12-11), PureFit_Expo, debug build, Demo:** searching "indomie goreng" then "Cari produk kemasan" lists Indonesian or English names (e.g. 'Instant Noodles Mi Goreng', 'Indomie Mi Goreng Original'); no French names in the first 20 rows. Screenshots `fix-screens/34-h.png`, `34-i.png` (local). The first two tries hit a temporary Open Food Facts 503 and showed the normal 'tidak bisa dihubungi' message.
 
 - [ ] 35. **Final check and the owner's APK (after items 28-34, on the checking day).** Tag: Both.
    - **Before you start:** open this file (`TODO.md`) and read item 28 (Steps), item 29 (Emulator check) and item 32 (Test). Run the exact commands written there. adb is at `/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe` (Git Bash); the emulator is `emulator-5554`, and `"$ADB" -s emulator-5554 emu avd name` must print PureFit_Expo.

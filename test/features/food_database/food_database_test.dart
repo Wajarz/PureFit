@@ -161,6 +161,28 @@ void main() {
       expect(foods[1].servingSize, 100);
     });
 
+    test('nama: id, lalu en, lalu bahasa utama; tanpa sajian "1 takaran"', () {
+      Map<String, Object> p(String code, Map<String, Object> names) => {
+            'code': code,
+            ...names,
+            'nutriments': {
+              'energy-kcal_100g': 100,
+              'proteins_100g': 0,
+              'carbohydrates_100g': 25,
+              'fat_100g': 0,
+            },
+          };
+      final foods = FoodRepository.parseOpenFoodFacts({
+        'products': [
+          p('1', {'product_name_id': '', 'product_name_en': 'Beef flavour noodles', 'product_name': 'Nouilles'}),
+          p('2', {'product_name_id': 'Mi goreng rasa ayam', 'product_name_en': 'Chicken noodles', 'product_name': 'Nouilles'}),
+        ],
+      });
+      expect(foods[0].name, 'Beef flavour noodles');
+      expect(foods[1].name, 'Mi goreng rasa ayam');
+      expect(foods[0].servingDescription, '1 takaran (100 g)');
+    });
+
     test('produk dengan data tidak lengkap atau janggal dilewati', () {
       Map<String, Object> p(String name, num kcal, [Map<String, Object>? macros]) => {
             'code': name,

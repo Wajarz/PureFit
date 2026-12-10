@@ -143,7 +143,7 @@ class FoodRepository {
       'json': '1',
       'page_size': '24',
       'fields':
-          'code,product_name,product_name_id,brands,nutriments,serving_quantity',
+          'code,product_name,product_name_id,product_name_en,brands,nutriments,serving_quantity',
     });
     final response = await _http
         .get(uri, headers: {'User-Agent': 'PureFit/1.0 (Flutter app)'})
@@ -171,9 +171,9 @@ class FoodRepository {
     final results = <FoodItem>[];
     for (final raw in products) {
       if (raw is! Map) continue;
-      final name = (raw['product_name_id'] ?? raw['product_name'] ?? '')
-          .toString()
-          .trim();
+      final name = [raw['product_name_id'], raw['product_name_en'], raw['product_name']]
+          .map((v) => (v ?? '').toString().trim())
+          .firstWhere((v) => v.isNotEmpty, orElse: () => '');
       if (name.isEmpty) continue;
       final nutriments = raw['nutriments'];
       if (nutriments is! Map) continue;
@@ -202,7 +202,7 @@ class FoodRepository {
         id: 'off_${raw['code'] ?? name}',
         name: name.length > 100 ? name.substring(0, 100) : name,
         category: packagedCategory,
-        servingLabel: serving != null && serving > 0 ? '1 sajian' : 'Per',
+        servingLabel: serving != null && serving > 0 ? '1 sajian' : '1 takaran',
         servingSize: serving != null && serving > 0 && serving <= 2000 ? serving : 100,
         caloriesPer100: double.parse(kcal.toStringAsFixed(1)),
         proteinPer100: macro(protein),
