@@ -6,6 +6,9 @@ export { Anthropic };
 /** Model Claude yang dipakai untuk chat AI Coach (teks saja; foto makanan dikenali di perangkat). */
 export const CLAUDE_MODEL = "claude-opus-5-5";
 
+/** Model murah & cepat untuk perkiraan kalori (food-estimate); cukup untuk tugas ekstraksi singkat. */
+export const ESTIMATE_MODEL = "claude-haiku-5-5";
+
 /**
  * Beta server-side fallback: jika model menolak (refusal) karena klasifikasi
  * keamanan, API otomatis mencoba ulang di model fallback yang direkomendasikan.

@@ -5,7 +5,7 @@
 // Response: { "name", "portion_label", "grams", "calories", "protein", "carbs", "fat" }
 //   atau { "error": "..." } dengan status 4xx/5xx.
 
-import { CLAUDE_MODEL, createAnthropic, friendlyAnthropicError } from "../_shared/anthropic.ts";
+import { createAnthropic, ESTIMATE_MODEL, friendlyAnthropicError } from "../_shared/anthropic.ts";
 import { requireUser } from "../_shared/auth.ts";
 import {
   corsHeaders,
@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
     let response;
     try {
       response = await anthropic.messages.create({
-        model: CLAUDE_MODEL,
+        model: ESTIMATE_MODEL,
         max_tokens: 4000,
         output_config: {
           effort: "low",
