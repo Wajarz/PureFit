@@ -60,7 +60,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '500');
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
-    expect(find.text('Berat harus antara 30 dan 300 kg.'), findsOneWidget);
+    expect(find.text('Berat harus antara 30 dan 200 kg.'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '58,5');
     await tester.tap(find.text('Simpan'));

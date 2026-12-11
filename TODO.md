@@ -744,7 +744,7 @@ How to run these items:
        - one local commit whose message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
      - Do not push.
 
-- [ ] 37. **Edit Profil uses onboarding's rules for height, weight, goal and target.** Covers D1, D2 and the Timbang weight limit. Tag: Both. Signed in, Edit Profil changes the real profile on the server.
+- [x] 37. **Edit Profil uses onboarding's rules for height, weight, goal and target.** Covers D1, D2 and the Timbang weight limit. Tag: Both. Signed in, Edit Profil changes the real profile on the server.
    - **Verdicts:**
      - **D1:** confirmed.
        - `_EditProfileSheet._submit` (`profile_screen.dart:922-982`) checks only ranges: height 100-250, weight and target 30-300, weeks 2-52.
@@ -883,6 +883,7 @@ How to run these items:
        - this box ticked, with a short "Result" sub-bullet;
        - one local commit whose message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
      - Do not push.
+   - **Result:** done, DECISIONS #59. Shared ranges and `targetRange`/`targetProblem` live in `OnboardingRules`; Edit Profil and Timbang use them. Tests and the Demo emulator check (D1, D2, 300 kg, normal save, Timbang 250) pass; screenshots `fix-screens/37-*.png` (local).
 
 - [ ] 38. **AI Coach: pregnancy, food questions with grams or unknown foods, the snack chip, and safety replies in English and for fast weight loss.** Covers E1, E2, E3, M13, and two gaps found while checking. Tag: Both. Signed in, this offline coach answers until `ai-coach` is deployed, and after any 404 or 5xx.
    - **Verdicts:**
@@ -1194,7 +1195,7 @@ Verdicts with one line of evidence each. These are not planned for the expo.
   - "Selamat datang kembali" on the very first launch (`login_screen.dart:82`).
   - The step count jumps from "dari 9" to "dari 10" because the target step appears after the goal is picked (`onboarding_screen.dart:57-68`).
   - Both are invisible when the owner is already signed in.
-- **F13:** confirmed. `OnboardingRules.minTargetBmi = 17.5`, so 44 kg at 158 cm (BMI 17.6) passes, with only a soft note below 18.5. The profile edit has no target-BMI check. Raising the floor to 18.5 changes a rule; decide with the owner after the expo.
+- **F13:** confirmed. `OnboardingRules.minTargetBmi = 17.5`, so 44 kg at 158 cm (BMI 17.6) passes, with only a soft note below 18.5. Raising the floor to 18.5 changes a rule; decide with the owner after the expo.
 - **B3 (rest), spec D:** the menu still ignores macros, budget, "Tinggi protein / Rendah gula / Rendah garam / Hemat budget", health conditions such as diabetes, and the user's over/under history.
 - **B5 (rest):** the offline coach is still a rule-based fallback. The real answers need the deployed `ai-coach`.
 - **Release hardening:**

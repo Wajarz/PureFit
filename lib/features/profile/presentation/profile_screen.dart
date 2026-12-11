@@ -943,16 +943,31 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       setState(() => _error = 'Usia harus antara 13 dan 100 tahun.');
       return;
     }
-    if (height < 100 || height > 250) {
-      setState(() => _error = 'Tinggi harus antara 100 dan 250 cm.');
+    if (height < OnboardingRules.minHeightCm ||
+        height > OnboardingRules.maxHeightCm) {
+      setState(() => _error = 'Tinggi harus antara 120 dan 220 cm.');
       return;
     }
-    if (weight < 30 || weight > 300 || target < 30 || target > 300) {
-      setState(() => _error = 'Berat harus antara 30 dan 300 kg.');
+    final maintain = _goalType == 'maintain';
+    bool badKg(double v) =>
+        v < OnboardingRules.minWeightKg || v > OnboardingRules.maxWeightKg;
+    if (badKg(weight) || (!maintain && badKg(target))) {
+      setState(() => _error = 'Berat harus antara 30 dan 200 kg.');
       return;
     }
-    if (weeks < 2 || weeks > 52) {
-      setState(() => _error = 'Target waktu harus antara 2 dan 52 minggu.');
+    if (weeks < OnboardingRules.minWeeks || weeks > OnboardingRules.maxWeeks) {
+      setState(() => _error = 'Target waktu harus antara 4 dan 104 minggu.');
+      return;
+    }
+    final problem = OnboardingRules.targetProblem(
+      goalType: _goalType,
+      heightCm: height,
+      currentKg: weight,
+      targetKg: target,
+      weeks: weeks,
+    );
+    if (problem != null) {
+      setState(() => _error = problem);
       return;
     }
 
@@ -971,7 +986,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
         currentWeightKg: weight,
         activityLevel: _activityLevel,
         goalType: _goalType,
-        targetWeightKg: target,
+        targetWeightKg: maintain ? weight : target,
         targetWeeks: weeks,
         dietPreferences: _preferences.toList(),
         allergies: _allergies.toList(),

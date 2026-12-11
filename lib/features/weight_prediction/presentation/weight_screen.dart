@@ -8,6 +8,7 @@ import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/core/widgets/food_photo.dart';
 import 'package:purefit/core/utils/weight_prediction.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
+import 'package:purefit/features/onboarding/domain/onboarding_options.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_jump_dialog.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_provider.dart';
@@ -301,8 +302,9 @@ class _WeightInputCardState extends State<_WeightInputCard> {
       setState(() => _error = 'Masukkan angka yang valid.');
       return;
     }
-    if (value < 30 || value > 300) {
-      setState(() => _error = 'Berat harus antara 30 dan 300 kg.');
+    if (value < OnboardingRules.minWeightKg ||
+        value > OnboardingRules.maxWeightKg) {
+      setState(() => _error = 'Berat harus antara 30 dan 200 kg.');
       return;
     }
     if (!await confirmWeightJump(context, previous: widget.previous, newWeightKg: value)) return;

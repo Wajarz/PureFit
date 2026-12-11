@@ -86,9 +86,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         healthConditions: _conditions.toList(),
       );
 
-  double get _weeklyChange =>
-      (_weight - _targetWeight).abs() / (_targetWeeks <= 0 ? 1 : _targetWeeks);
-
   bool get _canContinue {
     switch (_step) {
       case _Step.welcome:
@@ -101,11 +98,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       case _Step.goal:
         return _goal != null;
       case _Step.target:
-        final aboveMinimum = _goal != 'weight_loss' ||
-            _targetWeight >= OnboardingRules.minTargetWeight(_height);
-        return aboveMinimum &&
-            _weeklyChange <= OnboardingRules.maxWeeklyChange &&
-            (_targetWeight - _weight).abs() >= 0.5;
+        return OnboardingRules.targetProblem(
+              goalType: _goal ?? 'maintain',
+              heightCm: _height,
+              currentKg: _weight,
+              targetKg: _targetWeight,
+              weeks: _targetWeeks,
+            ) ==
+            null;
       case _Step.activity:
         return _activity != null;
       case _Step.age:
@@ -143,18 +143,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   void _selectGoal(String goal) {
     setState(() {
       _goal = goal;
-      final minTarget = OnboardingRules.minTargetWeight(_height);
+      final range = OnboardingRules.targetRange(goal, _height, _weight);
       if (goal == 'weight_loss') {
-        final upper = _weight - 0.5;
-        _targetWeight =
-            minTarget >= upper ? upper : (_weight - 5).clamp(minTarget, upper);
+        _targetWeight = range == null
+            ? _weight - 0.5
+            : (_weight - 5).clamp(range.lower, range.upper).toDouble();
       } else if (goal == 'weight_gain') {
-        _targetWeight = _weight + 4 > 200 ? 200 : _weight + 4;
+        _targetWeight = range == null
+            ? _weight
+            : (_weight + 4).clamp(range.lower, range.upper).toDouble();
       } else {
         _targetWeight = _weight;
       }
       _targetWeeks = OnboardingRules.minimumWeeks(_weight, _targetWeight)
-          .clamp(8, 104);
+          .clamp(8, OnboardingRules.maxWeeks);
     });
   }
 
@@ -400,8 +402,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 icon: Icons.height_rounded,
                 value: _height,
                 unit: 'cm',
-                min: 120,
-                max: 220,
+                min: OnboardingRules.minHeightCm,
+                max: OnboardingRules.maxHeightCm,
                 step: 1,
                 onChanged: (value) => setState(() => _height = value),
               ),
@@ -411,8 +413,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 icon: Icons.monitor_weight_outlined,
                 value: _weight,
                 unit: 'kg',
-                min: 30,
-                max: 200,
+                min: OnboardingRules.minWeightKg,
+                max: OnboardingRules.maxWeightKg,
                 step: 0.5,
                 onChanged: (value) => setState(() => _weight = value),
               ),
@@ -946,17 +948,12 @@ class _TargetStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final minTarget = OnboardingRules.minTargetWeight(height);
-    final double upper = isLoss
-        ? currentWeight - 0.5
-        : (currentWeight + 30 > 200 ? 200.0 : currentWeight + 30);
-    final double lower = isLoss
-        ? (minTarget >= upper
-            ? upper
-            : (currentWeight - 40).clamp(minTarget, upper).toDouble())
-        : currentWeight + 0.5;
-    final canPick = upper > lower;
-    final target = targetWeight.clamp(lower, upper);
+    final range = OnboardingRules.targetRange(
+        isLoss ? 'weight_loss' : 'weight_gain', height, currentWeight);
+    final canPick = range != null;
+    final target = range == null
+        ? targetWeight
+        : targetWeight.clamp(range.lower, range.upper).toDouble();
     final diff = (currentWeight - target).abs();
     final pace = diff / weeks;
     final meter = height / 100;
@@ -985,8 +982,8 @@ class _TargetStep extends StatelessWidget {
               icon: Icons.flag_rounded,
               value: target,
               unit: 'kg',
-              min: lower,
-              max: upper,
+              min: range.lower,
+              max: range.upper,
               step: 0.5,
               onChanged: onTargetChanged,
             ),
@@ -996,8 +993,8 @@ class _TargetStep extends StatelessWidget {
               icon: Icons.calendar_month_rounded,
               value: weeks.toDouble(),
               unit: 'mgg',
-              min: 4,
-              max: 104,
+              min: OnboardingRules.minWeeks.toDouble(),
+              max: OnboardingRules.maxWeeks.toDouble(),
               step: 1,
               onChanged: (value) => onWeeksChanged(value.round()),
             ),
