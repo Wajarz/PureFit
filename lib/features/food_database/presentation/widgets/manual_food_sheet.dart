@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:purefit/features/food_database/data/indonesian_food_data.dart';
+import 'package:purefit/features/food_database/domain/food_estimate.dart';
 import 'package:purefit/features/food_database/domain/food_item.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
 
@@ -55,6 +56,7 @@ Future<ManualFoodInput?> showManualFoodSheet(
   FoodItem? initialFood,
   List<FoodItem> Function(String query)? suggest,
   ValueChanged<FoodItem>? onUseFood,
+  Future<FoodEstimate> Function(String name, double? grams)? estimate,
 }) {
   return showModalBottomSheet<ManualFoodInput>(
     context: context,
@@ -66,6 +68,7 @@ Future<ManualFoodInput?> showManualFoodSheet(
       initialFood: initialFood,
       suggest: suggest,
       onUseFood: onUseFood,
+      estimate: estimate,
     ),
   );
 }
@@ -83,6 +86,9 @@ class ManualFoodSheet extends StatefulWidget {
   /// Dipanggil saat user memilih saran; sheet lalu ditutup tanpa hasil.
   final ValueChanged<FoodItem>? onUseFood;
 
+  /// Perkiraan kalori dari AI (hanya saat masuk dengan akun).
+  final Future<FoodEstimate> Function(String name, double? grams)? estimate;
+
   const ManualFoodSheet({
     super.key,
     required this.initialMealType,
@@ -90,6 +96,7 @@ class ManualFoodSheet extends StatefulWidget {
     this.initialFood,
     this.suggest,
     this.onUseFood,
+    this.estimate,
   });
 
   @override
@@ -109,6 +116,8 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
   late String _mealType = widget.initialMealType;
   late bool _save = _food != null;
   String? _error;
+  bool _estimating = false;
+  String? _estimateNote;
 
   FoodItem? get _food => widget.initialFood;
   bool get _editing => _food != null;
@@ -143,6 +152,33 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
 
   void _clearError() {
     if (_error != null) setState(() => _error = null);
+  }
+
+  Future<void> _estimate() async {
+    final name = _nameController.text.trim();
+    final grams = double.tryParse(_gramsController.text.trim().replaceAll(',', '.'));
+    setState(() {
+      _estimating = true;
+      _error = null;
+      _estimateNote = null;
+    });
+    try {
+      final e = await widget.estimate!(name, grams != null && grams > 0 ? grams : null);
+      if (!mounted) return;
+      setState(() {
+        _caloriesController.text = '${e.calories}';
+        _gramsController.text = _macroText(e.grams);
+        _proteinController.text = _macroText(e.protein);
+        _carbsController.text = _macroText(e.carbs);
+        _fatController.text = _macroText(e.fat);
+        _estimateNote = 'Perkiraan AI untuk ${e.portionLabel} (${_macroText(e.grams)} g). '
+            'Ubah angkanya kalau porsimu berbeda.';
+      });
+    } on FoodEstimateException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _estimating = false);
+    }
   }
 
   void _submit() {
@@ -218,7 +254,10 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
             TextField(
               controller: _nameController,
               // Rebuild juga untuk memperbarui saran makanan.
-              onChanged: (_) => setState(() => _error = null),
+              onChanged: (_) => setState(() {
+                _error = null;
+                _estimateNote = null;
+              }),
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
                 labelText: 'Nama makanan',
@@ -242,7 +281,26 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
                   },
                 ),
               const SizedBox(height: 4),
-              Text('Tidak ada yang cocok? Isi kalorinya dari label kemasan:', style: theme.textTheme.bodySmall),
+              Text(
+                widget.estimate == null
+                    ? 'Tidak ada yang cocok? Isi kalorinya dari label kemasan:'
+                    : 'Tidak ada yang cocok? Hitung dengan AI, atau isi dari label kemasan:',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+            if (!_editing && widget.estimate != null && query.length >= 2) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: _estimating ? null : _estimate,
+                icon: _estimating
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.auto_awesome_rounded, size: 18),
+                label: Text(_estimating ? 'AI sedang menghitung…' : 'Hitung kalori dengan AI'),
+              ),
+              if (_estimateNote != null) ...[
+                const SizedBox(height: 6),
+                Text(_estimateNote!, style: theme.textTheme.bodySmall),
+              ],
             ],
             const SizedBox(height: 10),
             Row(

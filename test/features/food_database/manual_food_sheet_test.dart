@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:purefit/features/food_database/data/food_repository.dart';
+import 'package:purefit/features/food_database/domain/food_estimate.dart';
 import 'package:purefit/features/food_database/domain/food_item.dart';
 import 'package:purefit/features/food_database/presentation/widgets/manual_food_sheet.dart';
 
@@ -160,6 +162,110 @@ void main() {
     expect(used?.id, 'nasi_goreng');
     expect(result, isNull);
     expect(find.text('Input manual'), findsNothing);
+  });
+
+  Future<void> openWithEstimate(
+    WidgetTester tester,
+    Future<FoodEstimate> Function(String, double?) estimate,
+    void Function(ManualFoodInput?) onResult,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => onResult(await showManualFoodSheet(
+              context,
+              mealType: 'lunch',
+              suggest: (_) => const [],
+              onUseFood: (_) {},
+              estimate: estimate,
+            )),
+            child: const Text('buka'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('buka'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('AI mengisi kalori, berat dan makro; user tinggal simpan', (tester) async {
+    ManualFoodInput? result;
+    String? askedName;
+    double? askedGrams;
+    await openWithEstimate(tester, (name, grams) async {
+      askedName = name;
+      askedGrams = grams;
+      return const FoodEstimate(
+        name: 'Seblak',
+        portionLabel: '1 mangkuk',
+        grams: 300,
+        calories: 420,
+        protein: 12.5,
+        carbs: 55,
+        fat: 17,
+      );
+    }, (r) => result = r);
+
+    expect(find.text('Hitung kalori dengan AI'), findsNothing);
+    await fill(tester, 'Nama makanan', 'seblak');
+    await tester.pump();
+    await tester.tap(find.text('Hitung kalori dengan AI'));
+    await tester.pumpAndSettle();
+    expect(askedName, 'seblak');
+    expect(askedGrams, isNull);
+    expect(find.textContaining('Perkiraan AI untuk 1 mangkuk (300 g)'), findsOneWidget);
+
+    await save(tester);
+    expect(result?.name, 'seblak');
+    expect(result?.calories, 420);
+    expect(result?.grams, 300);
+    expect(result?.protein, 12.5);
+    expect(result?.fat, 17);
+  });
+
+  testWidgets('AI gagal: pesan tampil, kalori tetap kosong', (tester) async {
+    await openWithEstimate(
+      tester,
+      (_, _) async => throw const FoodEstimateException('Perkiraan AI belum aktif di server.'),
+      (_) {},
+    );
+    await fill(tester, 'Nama makanan', 'seblak');
+    await fill(tester, 'Berat porsi (g)', '250');
+    await tester.pump();
+    await tester.tap(find.text('Hitung kalori dengan AI'));
+    await tester.pumpAndSettle();
+    expect(find.text('Perkiraan AI belum aktif di server.'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Kalori (kkal)'), findsOneWidget);
+    await save(tester);
+    expect(find.text('Kalori harus antara 1 dan 5000 kkal.'), findsOneWidget);
+  });
+
+  test('FoodEstimate dari JSON server', () {
+    final e = FoodEstimate.fromJson({
+      'name': 'Seblak',
+      'portion_label': '1 mangkuk',
+      'grams': 300,
+      'calories': 420,
+      'protein': 12.3,
+      'carbs': 55,
+      'fat': 17,
+    });
+    expect(e.calories, 420);
+    expect(e.grams, 300.0);
+    expect(e.protein, 12.3);
+  });
+
+  test('tanpa akun: perkiraan AI tidak tersedia', () async {
+    final repo = FoodRepository();
+    expect(repo.canEstimateWithAi, isFalse);
+    expect(
+      () => repo.estimateWithAi('seblak'),
+      throwsA(isA<FoodEstimateException>()),
+    );
   });
 
   test('toCustomFood memakai desimal', () {

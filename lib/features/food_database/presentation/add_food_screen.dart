@@ -129,6 +129,9 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
       initialName: _query.trim(),
       suggest: (query) => repository.searchLocal(query, limit: 3),
       onUseFood: (food) => picked = food,
+      estimate: repository.canEstimateWithAi
+          ? (name, grams) => repository.estimateWithAi(name, grams: grams)
+          : null,
     );
     if (!mounted) return;
     if (picked != null) return _pickFood(picked!);

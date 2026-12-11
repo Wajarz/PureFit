@@ -1255,8 +1255,9 @@ Verdicts with one line of evidence each. These are not planned for the expo.
      - Applying both also fixes most of F9.
    - **`ai-coach`:** deploy it with its API key secret after items 30, 32 and 38 are done; they change `context.ts`, `prompt.ts`, `index.ts` and `_shared/risk.ts`. Without it, the signed-in coach falls back to the offline rule-based replies.
    - **`delete-account`:** deploy it. Do not test "Hapus akun" on your real account.
+   - **`food-estimate`:** deploy it (same `ANTHROPIC_API_KEY` secret as `ai-coach`). Without it, "Hitung kalori dengan AI" in Input manual says "Perkiraan AI belum aktif di server." It shares the 30-per-hour AI quota with the coach.
 6. **Real-phone check (signed in, ARM), after item 40:**
-   - **Install:** `adb install -r build/expo/purefit-phone-release.apk`, the APK rebuilt on 11 Dec after the Input manual change (DECISIONS #63), 184,748,018 bytes, SHA-256 `5131e1313bbdc22b941080367d14e9da55d0416fa1bc2c8b05079f366b511b12`. It replaces the item 40 APK (`1021c514...`) and the item 35 APK (`140ff040...`). If it fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, your current copy was signed with another key. Uninstall it first; you lose only on-device data (favourites, reminders, unsaved meals). Server data stays.
+   - **Install:** `adb install -r build/expo/purefit-phone-release.apk`, the APK rebuilt on 11 Dec after the AI estimate in Input manual (DECISIONS #63, #64), 184,780,786 bytes, SHA-256 `f487759f9392fca8ebe1205ebb8fca913a45ae626173e8217e02b3781a471871`. It replaces the earlier 11 Dec APK (`5131e131...`), the item 40 APK (`1021c514...`) and the item 35 APK (`140ff040...`). If it fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, your current copy was signed with another key. Uninstall it first; you lose only on-device data (favourites, reminders, unsaved meals). Server data stays.
    - **Sign in:** Beranda shows today's data, and its macro targets equal the ones on Profil.
      - Open Edit Profil, change nothing and tap Simpan Profil. It must say 'Profil berhasil diperbarui.' If it shows an error, change the field the error names: your saved profile breaks one of onboarding's rules.
    - **Scanner (TODO 19):**
@@ -1275,6 +1276,7 @@ Verdicts with one line of evidence each. These are not planned for the expo.
      - Ask "Berapa kalori nasi goreng?".
      - With allergy Kacang set, ask "Ide menu makan malam": no peanut dishes.
      - "aku mau makan 500 kalori sehari" gets the safe minimum, not the crisis line.
+   - **AI estimate (after deploying `food-estimate`):** Makanan, Tambah, Input manual, type "seblak", tap "Hitung kalori dengan AI". Kalori, berat and makro fill in with a "Perkiraan AI untuk ..." note; Simpan catatan logs it. Try a non-food word too: it must say AI cannot estimate it.
    - **Export data:** the JSON contains your workouts.
    - **Reminder:** turn one on and allow notifications. It may arrive late (F11).
 

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:purefit/features/food_database/data/indonesian_food_data.dart';
+import 'package:purefit/features/food_database/domain/food_estimate.dart';
 import 'package:purefit/features/food_database/domain/food_item.dart';
 import 'package:purefit/features/food_database/domain/food_search.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -61,6 +62,38 @@ class FoodRepository {
       .replaceAll(RegExp(r'[%_,()*\\:"]'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
+
+  /// Perkiraan AI butuh akun (Edge Function memeriksa token user).
+  bool get canEstimateWithAi => _client != null && _userId != null;
+
+  /// Perkiraan kalori & makro satu porsi lewat Edge Function `food-estimate`.
+  Future<FoodEstimate> estimateWithAi(String name, {double? grams}) async {
+    final client = _client;
+    if (client == null || _userId == null) {
+      throw const FoodEstimateException('Perkiraan AI perlu masuk dengan akun.');
+    }
+    final FunctionResponse response;
+    try {
+      response = await client.functions
+          .invoke('food-estimate', body: {'name': name, 'grams': ?grams})
+          .timeout(const Duration(seconds: 30));
+    } on FunctionException catch (e) {
+      final details = e.details;
+      final message = details is Map && details['error'] is String ? details['error'] as String : null;
+      throw FoodEstimateException(e.status == 404
+          ? 'Perkiraan AI belum aktif di server.'
+          : message ?? 'AI belum bisa memperkirakan. Coba lagi.');
+    } on TimeoutException {
+      throw const FoodEstimateException('AI terlalu lama menjawab. Coba lagi.');
+    } catch (_) {
+      throw const FoodEstimateException('Tidak bisa terhubung ke server AI. Cek koneksi internetmu.');
+    }
+    try {
+      return FoodEstimate.fromJson(response.data as Map<String, dynamic>);
+    } catch (_) {
+      throw const FoodEstimateException('AI belum bisa memperkirakan. Coba lagi.');
+    }
+  }
 
   Future<List<FoodItem>> searchRemote(String query) async {
     final client = _client;
