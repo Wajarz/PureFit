@@ -48,6 +48,8 @@ class GeolocatorLocationSource implements LocationSource {
       // Foreground service menjaga rekaman tetap jalan saat layar mati.
       settings = AndroidSettings(
         accuracy: LocationAccuracy.high,
+        // LocationManager: tidak bergantung pada "Akurasi Lokasi Google" (DECISIONS #57).
+        forceLocationManager: true,
         distanceFilter: 5,
         foregroundNotificationConfig: const ForegroundNotificationConfig(
           notificationTitle: 'PureFit merekam aktivitas',

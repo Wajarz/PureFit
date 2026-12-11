@@ -656,7 +656,7 @@ How to run these items:
 - Every brief below is self-contained. Each ends with the same "Always" rules.
 - Git Bash path to adb: `ADB=/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe`. The only emulator to use is `PureFit_Expo`, serial `emulator-5554`. Google Location Accuracy is off on it. Never turn it on: it is Google's consent toggle.
 
-- [ ] 36. **GPS always uses Android's LocationManager, and the app stays in portrait.** Covers B1 (the open part) and M6. Tag: Both.
+- [x] 36. **GPS always uses Android's LocationManager, and the app stays in portrait.** Covers B1 (the open part) and M6. Tag: Both.
    - **Verdicts:**
      - **B1:** the risk is confirmed.
        - `location_source.dart` builds `AndroidSettings` without `forceLocationManager`. So geolocator_android 5.1.1+1 uses `FusedLocationClient` (Google Play services) whenever Play services exist.
@@ -724,6 +724,13 @@ How to run these items:
      - The app stays in portrait.
      - The interim phone APK is built, and its SHA-256 is written down.
      - Item 40 repeats the GPS check with the release build.
+   - **Result (2026-12-11):**
+     - `forceLocationManager: true` in `location_source.dart`, portrait lock in `main.dart`, test 'Android memakai LocationManager (DECISIONS #57)'. `flutter analyze`: No issues found. `flutter test`: all passed (242).
+     - Debug build of the committed code on PureFit_Expo (Google Location Accuracy still off): no "Lokasi HP mati"; Lari reached 0.50 km in 2:10, pace and route shown, history row 0.50 km, detail sheet shows the route. Provider serving PureFit in `dumpsys location`: `fused` (the platform provider, listener `10216/com.example.purefit`; it is fed by `gps`).
+     - After Stop: `isForeground=true` count 0, "PureFit merekam" notification count 0, WAKE_LOCK / SecurityException / Failed to open event stream count 0.
+     - Rotation: `user_rotation 1` with auto-rotate off kept the app in portrait (ROTATION_0). Settings restored (`accelerometer_rotation 1`, `user_rotation 0`).
+     - Interim phone APK (built after the commit, release, R8 on): `build/expo/purefit-phone-release.apk`, 184,616,882 bytes (176.1 MB), SHA-256 `4e05e0499466b3c1d5e6f0be7f0e13a6f6626775f8086b6ef3655120d3ef5b53`. The owner's outdoor GPS check only counts on this APK or a later one; item 40 replaces it.
+     - Screenshots `fix-screens/36-*.png` (local).
    - **Always:**
      - Work only in `C:\Users\user\Documents\PureFit\PureFit\.claude\worktrees\porsi-hitung-butir`.
      - Use only PureFit_Expo: serial `emulator-5554`, adb at `/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe` (Git Bash). `"$ADB" -s emulator-5554 emu avd name` must print PureFit_Expo. Install the debug build with `flutter build apk --debug`, then `adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-debug.apk`. Never use `Medium_Phone`. Never sign in or register; Demo mode is fine.
@@ -1168,7 +1175,6 @@ How to run these items:
 ### After the expo
 
 Verdicts with one line of evidence each. These are not planned for the expo.
-- **GPS without Google Location Accuracy (found in item 29):** with that setting off, geolocator's fused provider fails with `LocationServiceDisabledException` and the session records nothing. Fall back to Android's LocationManager (`forceLocationManager: true`) when that error comes while location services are on.
 - **B2 (Demo mode):** confirmed.
   - Evidence: `calorie_providers.dart:291` gives a `local-` id, `_persist` returns early without a repository (`:310-312`), so `isPending` is true forever; `food_log_screen.dart:37` blocks the edit and `:326` draws the cloud icon. Signed in, entries get a server id after saving, so it does not apply.
   - Fix: use a 'demo-' id when there is no repository, plus a test.
@@ -1247,7 +1253,7 @@ Verdicts with one line of evidence each. These are not planned for the expo.
      - Expect: a distance above 0, a route and splits, the "PureFit merekam aktivitas" notification gone after Stop, and "Aktivitas berhasil dicatat" (not "belum tersimpan ke server").
      - Restart the app: the session is still in Riwayat. That proves the migration.
      - Indoors there is probably no GPS fix, so record one outdoor session before the expo; the history then has a real route to show.
-     - First check Settings, Location, Location services, **Google Location Accuracy is on**. With it off, recording fails at once with "Lokasi HP mati" (seen on the emulator in item 29; the app uses Google's fused location provider).
+     - Location must be on. Google Location Accuracy no longer matters: since item 36 the app uses Android's LocationManager.
    - **AI Coach (after deploying):**
      - The answers are not labelled "Jawaban offline".
      - Ask "Berapa kalori nasi goreng?".

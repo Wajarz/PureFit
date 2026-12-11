@@ -15,4 +15,12 @@ void main() {
       expect(manifest, contains('android.permission.WAKE_LOCK'));
     }
   });
+
+  // Sumber palsu tidak melihat setelan platform ini (DECISIONS #57).
+  test('Android memakai LocationManager (DECISIONS #57)', () {
+    final source = File(
+      'lib/features/workout_tracker/data/location_source.dart',
+    ).readAsStringSync();
+    expect(source, contains('forceLocationManager: true'));
+  });
 }
