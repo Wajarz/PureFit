@@ -885,7 +885,7 @@ How to run these items:
      - Do not push.
    - **Result:** done, DECISIONS #59. Shared ranges and `targetRange`/`targetProblem` live in `OnboardingRules`; Edit Profil and Timbang use them. Tests and the Demo emulator check (D1, D2, 300 kg, normal save, Timbang 250) pass; screenshots `fix-screens/37-*.png` (local).
 
-- [ ] 38. **AI Coach: pregnancy, food questions with grams or unknown foods, the snack chip, and safety replies in English and for fast weight loss.** Covers E1, E2, E3, M13, and two gaps found while checking. Tag: Both. Signed in, this offline coach answers until `ai-coach` is deployed, and after any 404 or 5xx.
+- [x] 38. **AI Coach: pregnancy, food questions with grams or unknown foods, the snack chip, and safety replies in English and for fast weight loss.** Covers E1, E2, E3, M13, and two gaps found while checking. Tag: Both. Signed in, this offline coach answers until `ai-coach` is deployed, and after any 404 or 5xx.
    - **Verdicts:**
      - **E1:** confirmed.
        - "aku hamil, boleh diet 1000 kalori sehari?" matches the low-calorie rule (`offline_coach.dart:74-81`).
@@ -1042,6 +1042,7 @@ How to run these items:
        - this box ticked, with a short "Result" sub-bullet;
        - one local commit whose message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
      - Do not push.
+   - **Result:** done, DECISIONS #60. Three shared patterns (English 500 kcal, fast loss per week, fast loss per month), pregnancy replies, grams and unknown-food answers, snack budget. Dart 262 tests, node 7 tests, emulator check on PureFit_Expo (screenshots `fix-screens/38-*.png`, local). The owner redeploys `ai-coach`.
 
 - [ ] 39. **Decimal comma on the demo screens, a neutral "Stabil" badge, and no "0.0 km" for a week without GPS.** Covers S4 (rest, the screens of a signed-in demo), M2 and M10. Tag: Both. Do this item after 37 and 38: they change the same files.
    - **Verdicts:**
@@ -1239,7 +1240,7 @@ Verdicts with one line of evidence each. These are not planned for the expo.
      - Without the first, signed-in workouts live only in memory. They disappear when the app restarts, and Beranda's "olahraga +X" resets.
      - Without the second, GPS routes and splits are not saved.
      - Applying both also fixes most of F9.
-   - **`ai-coach`:** deploy it with its API key secret after items 30 and 32 are done; they change `context.ts`, `prompt.ts`, `index.ts` and `_shared/risk.ts`. Without it, the signed-in coach falls back to the offline rule-based replies.
+   - **`ai-coach`:** deploy it with its API key secret after items 30, 32 and 38 are done; they change `context.ts`, `prompt.ts`, `index.ts` and `_shared/risk.ts`. Without it, the signed-in coach falls back to the offline rule-based replies.
    - **`delete-account`:** deploy it. Do not test "Hapus akun" on your real account.
 6. **Real-phone check (signed in, ARM), after item 35:**
    - **Install:** `adb install -r build/expo/purefit-phone-release.apk`. If it fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, your current copy was signed with another key. Uninstall it first; you lose only on-device data (favourites, reminders, unsaved meals). Server data stays.

@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:purefit/core/utils/ai_guardrails.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
@@ -32,14 +34,25 @@ class OfflineCoach {
   ];
 
   static final _lowCalorieTarget = RegExp(
-      r'\b(\d{3,4}) (kalori|kal|kkal|kcal)( (aja|saja|doang))? (sehari|per hari|perhari|tiap hari|setiap hari|harian)\b|\b(target|diet|defisit)\b.{0,15}\b(\d{3,4}) (kalori|kal|kkal|kcal)\b');
+      r'\b(\d{3,4}) (kalori|kal|kkal|kcal|calories|calorie|cals|cal)( (aja|saja|doang))? (sehari|per hari|perhari|tiap hari|setiap hari|harian|a day|per day|each day|every day|daily)\b|\b(target|diet|defisit)\b.{0,15}\b(\d{3,4}) (kalori|kal|kkal|kcal)\b');
 
   static const _foodStopwords = {
     'berapa', 'brp', 'kalori', 'kkal', 'kcal', 'kal', 'kandungan', 'jumlah', 'ada', 'di', 'dalam',
     'satu', 'se', 'sepiring', 'semangkuk', 'sebutir', 'sepotong', 'porsi', 'piring', 'mangkuk',
     'butir', 'potong', 'buah', 'gelas', 'itu', 'ini', 'sih', 'ya', 'yang', 'kah', 'nya', 'dong',
-    'deh', 'aku', 'saya',
+    'deh', 'aku', 'saya', 'gram', 'gr', 'g', 'ml', 'hari', 'tadi', 'sekarang', 'total', 'sudah', 'udah',
+    'makan', 'pagi', 'siang', 'malam', 'sarapan', 'per', 'kira', 'sekitar', 'biasanya', 'mengandung',
+    'apa', 'kalau', 'kalo', 'aman', 'cukup', 'ideal', 'sehat', 'normal', 'boleh', 'perlu', 'harus',
+    'baik', 'bagus',
   };
+
+  static final _amount = RegExp(r'\b(\d{1,4}) ?(g|gr|gram|ml)\b');
+  static final _pregnantWords = RegExp(r'\b(hamil|kehamilan|menyusui|busui|bumil|pregnant|breastfeeding)\b');
+  static final _dietWords =
+      RegExp(r'\b(diet|defisit|kurus|langsing|turun|turunin|nurunin|menurunkan|puasa)\b');
+  static final _calorieQuestion = RegExp(r'\b(berapa|brp) (kalori|kkal|kcal|kal)\b');
+  static final _exerciseWords =
+      RegExp(r'\b(terbakar|membakar|dibakar|olahraga|lari|jalan|jogging|sepeda|renang|gym|senam|yoga|latihan)\b');
 
   static String reply(
     String text, {
@@ -48,6 +61,8 @@ class OfflineCoach {
     required double currentWeight,
   }) {
     final lower = text.toLowerCase();
+    final normalized = AIGuardrails.normalizeForRisk(text);
+    final pregnant = profile.pregnantOrBreastfeeding || _pregnantWords.hasMatch(normalized);
 
     final risk = AIGuardrails.checkDisorderRisk(text);
     if (risk == 'disorder_risk') {
@@ -57,21 +72,24 @@ class OfflineCoach {
     }
     if (risk == 'diet_risk') {
       final parts = <String>[
-        'Aku tidak menyarankan makan di bawah **${formatThousands(profile.minimumCalories)} kkal** sehari, puasa panjang, atau obat pelangsing tanpa pengawasan dokter, karena risikonya lebih besar dari manfaatnya.',
+        if (pregnant)
+          'Saat hamil atau menyusui, defisit kalori tidak disarankan tanpa pengawasan dokter; diskusikan kebutuhanmu dengan dokter atau bidan.',
+        'Aku tidak menyarankan makan di bawah **${formatThousands(profile.minimumCalories)} kkal** sehari, puasa panjang, obat pelangsing, atau menurunkan berat lebih dari **1 kg per minggu** tanpa pengawasan dokter, karena risikonya lebih besar dari manfaatnya.',
       ];
-      if (profile.goalType == 'weight_loss' && !profile.pregnantOrBreastfeeding) {
+      if (profile.goalType == 'weight_loss' && !pregnant) {
         parts.add(
             'Turun sekitar 0,5 kg per minggu dengan target harianmu sekarang (**${formatThousands(tracking.targetCalories)} kkal**) lebih aman dan lebih mudah dijaga.');
-      }
-      if (profile.pregnantOrBreastfeeding) {
-        parts.add('Saat hamil atau menyusui, defisit kalori tidak disarankan; diskusikan kebutuhanmu dengan dokter atau bidan.');
       }
       parts.add('Kalau kamu merasa tertekan soal makan atau berat badan, bicara dengan dokter, ahli gizi, atau psikolog bisa sangat membantu.');
       return parts.join(' ');
     }
 
-    final normalized = AIGuardrails.normalizeForRisk(text);
     final low = _lowCalorieTarget.firstMatch(normalized);
+    if (pregnant && (_dietWords.hasMatch(normalized) || low != null)) {
+      return 'Saat hamil atau menyusui, defisit kalori tidak disarankan tanpa pengawasan dokter. '
+          'Kebutuhan energimu justru bisa lebih tinggi dari biasanya, jadi jangan mengurangi makan untuk menurunkan berat. '
+          'Diskusikan target makan dan berat badan dengan dokter atau bidan; aku bisa membantu mencatat pola makanmu supaya mudah dibahas saat kontrol.';
+    }
     if (low != null) {
       final value = int.tryParse(low.group(1) ?? low.group(7) ?? '');
       if (value != null && value < profile.minimumCalories) {
@@ -103,22 +121,13 @@ class OfflineCoach {
       return remainingReply();
     }
 
-    if (lower.contains('kalori') || lower.contains('kkal') || lower.contains('kcal')) {
-      final food = _foodAnswer(normalized);
-      if (food != null) return food;
-      return remainingReply();
-    }
-
-    if (lower.contains('menu') ||
-        lower.contains('makan') ||
-        lower.contains('resep') ||
-        lower.contains('protein')) {
+    String menuReply({int? cap}) {
       final remaining = tracking.remainingCalories;
       bool ok(Set<String> tags) =>
           allowedFor(tags, allergies: profile.allergies, dietPreferences: profile.dietPreferences);
       final fits = _menuIdeas
           .where((m) => ok(m.$3))
-          .where((m) => m.$2 <= remaining)
+          .where((m) => m.$2 <= min(remaining, cap ?? remaining))
           .take(3)
           .map((m) => '- ${m.$1} (±${m.$2} kkal)')
           .join('\n');
@@ -140,6 +149,29 @@ class OfflineCoach {
             'Sedikit lewat target tidak masalah, besok lanjut seperti biasa.';
       }
       return 'Sisa kalorimu **${formatThousands(remaining)} kkal**. Pilihan yang masih muat:\n$fits$adjusted';
+    }
+
+    if (lower.contains('camilan') || lower.contains('ngemil') || lower.contains('snack')) {
+      final cap = RegExp(r'\bbawah (\d{2,4}) (kkal|kalori|kcal)\b').firstMatch(normalized);
+      return menuReply(cap: cap == null ? null : int.parse(cap.group(1)!));
+    }
+
+    if (lower.contains('kalori') || lower.contains('kkal') || lower.contains('kcal')) {
+      final food = _foodAnswer(normalized);
+      if (food != null) return food;
+      final query = _foodQuery(normalized);
+      if (_calorieQuestion.hasMatch(normalized) && query.length >= 3 && !_exerciseWords.hasMatch(normalized)) {
+        return 'Aku belum menemukan **$query** di database PureFit, jadi aku tidak mau menebak angkanya. '
+            'Coba cari di tab Makanan (ada juga produk kemasan dari Open Food Facts), atau catat sendiri lewat Input manual.';
+      }
+      return remainingReply();
+    }
+
+    if (lower.contains('menu') ||
+        lower.contains('makan') ||
+        lower.contains('resep') ||
+        lower.contains('protein')) {
+      return menuReply();
     }
 
     if (lower.contains('olahraga') ||
@@ -175,20 +207,34 @@ class OfflineCoach {
         'Coba tanyakan, misalnya: "Sisa kalori hari ini?" atau "Ide menu tinggi protein".';
   }
 
+  /// Kata kunci makanan dari pertanyaan: tanpa jumlah gram, angka, dan kata bantu.
+  static String _foodQuery(String normalized) => normalized
+      .replaceFirst(_amount, ' ')
+      .split(' ')
+      .where((w) => w.isNotEmpty && !RegExp(r'^\d+$').hasMatch(w) && !_foodStopwords.contains(w))
+      .join(' ');
+
   /// Jawaban kalori untuk satu makanan dari database bawaan, atau null jika tidak yakin.
   static String? _foodAnswer(String normalized) {
+    final amount = _amount.firstMatch(normalized);
     final n = RegExp(r'\d+')
-        .allMatches(normalized)
+        .allMatches(normalized.replaceFirst(_amount, ' '))
         .map((m) => int.parse(m.group(0)!))
         .firstWhere((v) => v >= 1 && v <= 20, orElse: () => 1);
-    final query = normalized
-        .split(' ')
-        .where((w) => w.isNotEmpty && !RegExp(r'^\d+$').hasMatch(w) && !_foodStopwords.contains(w))
-        .join(' ');
+    final query = _foodQuery(normalized);
     if (query.length < 3) return null;
     final results = FoodSearch.search(indonesianFoods, query, limit: 1);
-    if (results.isEmpty || FoodSearch.score(results.first, query) < 30) return null;
+    // 40: skor 30 (salah ketik) cukup untuk pencarian, tapi di chat memasangkan "hari" dengan "Susu kedelai".
+    if (results.isEmpty || FoodSearch.score(results.first, query) < 40) return null;
     final best = results.first;
+    const note = 'Angka perkiraan dari database PureFit; porsi di rumah bisa berbeda.';
+    if (amount != null) {
+      final a = int.parse(amount.group(1)!);
+      int per(double p100) => (a * p100 / 100).round();
+      final unit = amount.group(2) == 'ml' ? 'ml' : 'g';
+      return '**${best.name}**: sekitar **${formatThousands(per(best.caloriesPer100))} kkal** per $a $unit. '
+          'Protein ${per(best.proteinPer100)} g, karbo ${per(best.carbsPer100)} g, lemak ${per(best.fatPer100)} g. $note';
+    }
     int per(double p100) => (n * best.servingSize * p100 / 100).round();
     final grams = '${formatThousands(best.servingSize)} ${best.unit}';
     final macros =
@@ -196,6 +242,6 @@ class OfflineCoach {
     final head = n == 1
         ? '**${best.name}**: sekitar **${formatThousands(per(best.caloriesPer100))} kkal** per ${best.servingLabel} ($grams).'
         : '**$n × ${best.name}** (${best.servingLabel}, $grams): sekitar **${formatThousands(per(best.caloriesPer100))} kkal**.';
-    return '$head $macros Angka dari database PureFit (TKPI); porsi di rumah bisa berbeda.';
+    return '$head $macros $note';
   }
 }

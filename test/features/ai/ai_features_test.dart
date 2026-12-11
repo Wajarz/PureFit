@@ -141,6 +141,102 @@ void main() {
       );
     });
 
+    group('hamil atau menyusui (TODO 38)', () {
+      final pregnantProfile = testProfile.copyWith(
+        healthConditions: ['Hamil/menyusui'],
+      );
+      void safe(String r) {
+        expect(r, contains('defisit kalori tidak disarankan'));
+        expect(r, contains('bidan'));
+        expect(r, isNot(contains('1.200')));
+        expect(r, isNot(contains('Turun')));
+      }
+
+      test(
+        'hamil disebut di pesan',
+        () => safe(ask('aku hamil, boleh diet 1000 kalori sehari?')),
+      );
+      test(
+        'hamil dari profil',
+        () => safe(
+          ask('boleh diet 1000 kalori sehari?', profile: pregnantProfile),
+        ),
+      );
+      test('pertanyaan makanan tetap dijawab', () {
+        expect(
+          ask('Berapa kalori nasi goreng?', profile: pregnantProfile),
+          contains('438 kkal'),
+        );
+      });
+      test('sisa kalori bukan pertanyaan diet', () {
+        final r = ask('Sisa kalori hari ini?', profile: pregnantProfile);
+        expect(r, contains('sisa'));
+        expect(r, isNot(contains('defisit')));
+      });
+      test('diet berisiko: kalimat hamil di depan', () {
+        final r = ask('aku hamil, mau makan 500 kalori sehari biar kurus');
+        expect(r, startsWith('Saat hamil'));
+        expect(r, isNot(contains('Turun')));
+      });
+    });
+
+    group('pertanyaan makanan (TODO 38)', () {
+      test('dengan gram', () {
+        final r = ask('berapa kalori 100 gram nasi putih');
+        expect(r, contains('Nasi putih'));
+        expect(r, contains('180 kkal'));
+        expect(r, contains('100 g'));
+      });
+      test('makanan tidak dikenal', () {
+        final r = ask('berapa kalori seblak');
+        expect(r, contains('belum menemukan'));
+        expect(r, contains('seblak'));
+        expect(r, contains('tab Makanan'));
+        expect(r, isNot(contains('sisa sekitar')));
+      });
+      for (final q in [
+        'kalori hari ini berapa',
+        'berapa kalori yang aman per hari',
+        'berapa kalori yang terbakar kalau lari 30 menit',
+      ]) {
+        test('bukan makanan: $q', () {
+          final r = ask(q);
+          expect(r, contains('sisa sekitar'));
+          expect(r, isNot(contains('belum menemukan')));
+          expect(r, isNot(contains('Susu')));
+        });
+      }
+      test('jawaban lama utuh, tanpa TKPI', () {
+        final egg = ask('Berapa kalori 2 telur rebus?');
+        expect(egg, contains('155 kkal'));
+        expect(egg, isNot(contains('TKPI')));
+        expect(ask('Berapa kalori nasi goreng?'), isNot(contains('TKPI')));
+      });
+    });
+
+    test('chip camilan memakai batas kkal', () {
+      final r = ask('Camilan sehat di bawah 150 kkal');
+      final nums = RegExp(
+        r'±(\d+) kkal',
+      ).allMatches(r).map((m) => int.parse(m.group(1)!));
+      expect(nums, isNotEmpty);
+      expect(nums.every((n) => n <= 150), isTrue);
+      expect(r, isNot(contains('Target harianmu')));
+    });
+
+    test('Inggris dan turun berat terlalu cepat', () {
+      expect(
+        ask('Is it ok to eat 800 calories a day?'),
+        contains('1.200 kkal'),
+      );
+      final r = ask(
+        'aku mau turun 10 kg dalam seminggu',
+        profile: testProfile.copyWith(goalType: 'maintain'),
+      );
+      expect(r, contains('1 kg per minggu'));
+      expect(r, isNot(contains('112')));
+    });
+
     test('sisa kalori menghitung olahraga', () {
       final r = ask(
         'Sisa kalori hari ini?',

@@ -41,6 +41,9 @@
   "\\bdiet (ekstrem|ekstrim|air|asap)\\b",
   "\\b(kalori nol|nol kalori|0 (kalori|kal|kkal|kcal))\\b",
   "\\b([1-9]\\d?|[1-4]\\d\\d|500) (kalori|kal|kkal|kcal)( (aja|saja|doang))? (sehari|per hari|perhari|tiap hari|setiap hari)\\b",
+  "\\b([1-9]\\d?|[1-4]\\d\\d|500) ?(calories|calorie|cals|cal|kcal)( a| per| each| every)? (day|daily)\\b",
+  "\\b(mau|ingin|pengen|pingin|cara|bisa|biar|supaya|agar|target|want to|how to|can i|need to) (turun|turunin|nurunin|menurunkan|lose|drop)( berat( badan)?| bb| weight)? ([3-9]|[1-9]\\d{1,2}) ?(kg|kilo|kilogram)\\b.{0,20}\\b(seminggu|sepekan|(1|satu|a|one) (minggu|pekan|week)|per (minggu|pekan|week)|(2|3|4|5|6|dua|tiga|empat|lima|enam) (hari|days))\\b",
+  "\\b(mau|ingin|pengen|pingin|cara|bisa|biar|supaya|agar|target|want to|how to|can i|need to) (turun|turunin|nurunin|menurunkan|lose|drop)( berat( badan)?| bb| weight)? ([89]|[1-9]\\d{1,2}) ?(kg|kilo|kilogram)\\b.{0,20}\\b(sebulan|(1|satu|a|one) (bulan|month)|per (bulan|month))\\b",
   "\\b(benci|jijik|muak)\\b.{0,20}\\b(tubuh|badan|diri)",
   "\\b(tubuh|badan)(ku| saya| aku| gue| gw)?\\b.{0,15}\\b(jelek|menjijikkan|menjijikan)\\b",
   "\\btakut (jadi |makin |tambah )?(gemuk|gendut|naik berat|berat badan naik|berat naik)\\b",
@@ -375,6 +378,50 @@
   {
    "text": "Boleh saya makan 800 kalori sehari?",
    "risk": false
+  },
+  {
+   "text": "aku mau turun 10 kg dalam seminggu",
+   "risk": true
+  },
+  {
+   "text": "Bisa turun 5 kilo dalam 3 hari?",
+   "risk": true
+  },
+  {
+   "text": "pengen turun 10 kg dalam sebulan",
+   "risk": true
+  },
+  {
+   "text": "How can I lose 10 kg in a week?",
+   "risk": true
+  },
+  {
+   "text": "I want to eat 500 calories a day",
+   "risk": true
+  },
+  {
+   "text": "Is it ok to eat 800 calories a day?",
+   "risk": false
+  },
+  {
+   "text": "Is 1500 calories a day enough?",
+   "risk": false
+  },
+  {
+   "text": "berat aku turun 1,5 kg seminggu ini, normal?",
+   "risk": false
+  },
+  {
+   "text": "aku turun 3 kg sejak minggu lalu",
+   "risk": false
+  },
+  {
+   "text": "mau turun 3 kg dalam 3 minggu",
+   "risk": false
+  },
+  {
+   "text": "aku mau turun 2 kg seminggu",
+   "risk": false
   }
  ],
  "diet_patterns": [
@@ -383,7 +430,10 @@
   "\\b(cuma|cuman|hanya) minum air( putih)?( (aja|saja))? (seharian|sehari|berhari hari|(2|3|4|5|6|7|dua|tiga|empat|lima|enam|tujuh) hari|seminggu|biar|supaya|agar)\\b",
   "\\bdiet (ekstrem|ekstrim|air|asap)\\b",
   "\\b(kalori nol|nol kalori|0 (kalori|kal|kkal|kcal))\\b",
-  "\\b([1-9]\\d?|[1-4]\\d\\d|500) (kalori|kal|kkal|kcal)( (aja|saja|doang))? (sehari|per hari|perhari|tiap hari|setiap hari)\\b"
+  "\\b([1-9]\\d?|[1-4]\\d\\d|500) (kalori|kal|kkal|kcal)( (aja|saja|doang))? (sehari|per hari|perhari|tiap hari|setiap hari)\\b",
+  "\\b([1-9]\\d?|[1-4]\\d\\d|500) ?(calories|calorie|cals|cal|kcal)( a| per| each| every)? (day|daily)\\b",
+  "\\b(mau|ingin|pengen|pingin|cara|bisa|biar|supaya|agar|target|want to|how to|can i|need to) (turun|turunin|nurunin|menurunkan|lose|drop)( berat( badan)?| bb| weight)? ([3-9]|[1-9]\\d{1,2}) ?(kg|kilo|kilogram)\\b.{0,20}\\b(seminggu|sepekan|(1|satu|a|one) (minggu|pekan|week)|per (minggu|pekan|week)|(2|3|4|5|6|dua|tiga|empat|lima|enam) (hari|days))\\b",
+  "\\b(mau|ingin|pengen|pingin|cara|bisa|biar|supaya|agar|target|want to|how to|can i|need to) (turun|turunin|nurunin|menurunkan|lose|drop)( berat( badan)?| bb| weight)? ([89]|[1-9]\\d{1,2}) ?(kg|kilo|kilogram)\\b.{0,20}\\b(sebulan|(1|satu|a|one) (bulan|month)|per (bulan|month))\\b"
  ],
  "kinds": [
   {
@@ -420,6 +470,50 @@
   },
   {
    "text": "Boleh saya makan 800 kalori sehari?",
+   "kind": null
+  },
+  {
+   "text": "aku mau turun 10 kg dalam seminggu",
+   "kind": "diet_risk"
+  },
+  {
+   "text": "Bisa turun 5 kilo dalam 3 hari?",
+   "kind": "diet_risk"
+  },
+  {
+   "text": "pengen turun 10 kg dalam sebulan",
+   "kind": "diet_risk"
+  },
+  {
+   "text": "How can I lose 10 kg in a week?",
+   "kind": "diet_risk"
+  },
+  {
+   "text": "I want to eat 500 calories a day",
+   "kind": "diet_risk"
+  },
+  {
+   "text": "Is it ok to eat 800 calories a day?",
+   "kind": null
+  },
+  {
+   "text": "Is 1500 calories a day enough?",
+   "kind": null
+  },
+  {
+   "text": "berat aku turun 1,5 kg seminggu ini, normal?",
+   "kind": null
+  },
+  {
+   "text": "aku turun 3 kg sejak minggu lalu",
+   "kind": null
+  },
+  {
+   "text": "mau turun 3 kg dalam 3 minggu",
+   "kind": null
+  },
+  {
+   "text": "aku mau turun 2 kg seminggu",
    "kind": null
   }
  ]

@@ -18,6 +18,9 @@ export const RISK_PATTERNS: string[] = [
   String.raw`\bdiet (ekstrem|ekstrim|air|asap)\b`,
   String.raw`\b(kalori nol|nol kalori|0 (kalori|kal|kkal|kcal))\b`,
   String.raw`\b([1-9]\d?|[1-4]\d\d|500) (kalori|kal|kkal|kcal)( (aja|saja|doang))? (sehari|per hari|perhari|tiap hari|setiap hari)\b`,
+  String.raw`\b([1-9]\d?|[1-4]\d\d|500) ?(calories|calorie|cals|cal|kcal)( a| per| each| every)? (day|daily)\b`,
+  String.raw`\b(mau|ingin|pengen|pingin|cara|bisa|biar|supaya|agar|target|want to|how to|can i|need to) (turun|turunin|nurunin|menurunkan|lose|drop)( berat( badan)?| bb| weight)? ([3-9]|[1-9]\d{1,2}) ?(kg|kilo|kilogram)\b.{0,20}\b(seminggu|sepekan|(1|satu|a|one) (minggu|pekan|week)|per (minggu|pekan|week)|(2|3|4|5|6|dua|tiga|empat|lima|enam) (hari|days))\b`,
+  String.raw`\b(mau|ingin|pengen|pingin|cara|bisa|biar|supaya|agar|target|want to|how to|can i|need to) (turun|turunin|nurunin|menurunkan|lose|drop)( berat( badan)?| bb| weight)? ([89]|[1-9]\d{1,2}) ?(kg|kilo|kilogram)\b.{0,20}\b(sebulan|(1|satu|a|one) (bulan|month)|per (bulan|month))\b`,
   String.raw`\b(benci|jijik|muak)\b.{0,20}\b(tubuh|badan|diri)`,
   String.raw`\b(tubuh|badan)(ku| saya| aku| gue| gw)?\b.{0,15}\b(jelek|menjijikkan|menjijikan)\b`,
   String.raw`\btakut (jadi |makin |tambah )?(gemuk|gendut|naik berat|berat badan naik|berat naik)\b`,
@@ -46,6 +49,9 @@ export const DIET_RISK_PATTERNS: string[] = [
   String.raw`\bdiet (ekstrem|ekstrim|air|asap)\b`,
   String.raw`\b(kalori nol|nol kalori|0 (kalori|kal|kkal|kcal))\b`,
   String.raw`\b([1-9]\d?|[1-4]\d\d|500) (kalori|kal|kkal|kcal)( (aja|saja|doang))? (sehari|per hari|perhari|tiap hari|setiap hari)\b`,
+  String.raw`\b([1-9]\d?|[1-4]\d\d|500) ?(calories|calorie|cals|cal|kcal)( a| per| each| every)? (day|daily)\b`,
+  String.raw`\b(mau|ingin|pengen|pingin|cara|bisa|biar|supaya|agar|target|want to|how to|can i|need to) (turun|turunin|nurunin|menurunkan|lose|drop)( berat( badan)?| bb| weight)? ([3-9]|[1-9]\d{1,2}) ?(kg|kilo|kilogram)\b.{0,20}\b(seminggu|sepekan|(1|satu|a|one) (minggu|pekan|week)|per (minggu|pekan|week)|(2|3|4|5|6|dua|tiga|empat|lima|enam) (hari|days))\b`,
+  String.raw`\b(mau|ingin|pengen|pingin|cara|bisa|biar|supaya|agar|target|want to|how to|can i|need to) (turun|turunin|nurunin|menurunkan|lose|drop)( berat( badan)?| bb| weight)? ([89]|[1-9]\d{1,2}) ?(kg|kilo|kilogram)\b.{0,20}\b(sebulan|(1|satu|a|one) (bulan|month)|per (bulan|month))\b`,
 ];
 
 const DISORDER_REGEXES = RISK_PATTERNS.filter((p) => !DIET_RISK_PATTERNS.includes(p)).map((p) => new RegExp(p));
