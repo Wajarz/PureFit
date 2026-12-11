@@ -186,7 +186,7 @@ class OfflineCoach {
         lower.contains('timbang') ||
         lower.contains('progres') ||
         lower.contains('stagnan')) {
-      return 'Berat terakhirmu **${currentWeight.toStringAsFixed(1)} kg** dengan target **${profile.targetWeightKg.toStringAsFixed(1)} kg**. '
+      return 'Berat terakhirmu **${formatDecimal(currentWeight, 1)} kg** dengan target **${formatDecimal(profile.targetWeightKg, 1)} kg**. '
           'Fluktuasi harian itu normal, fokus pada tren 2–4 minggu. Buka halaman Berat Badan untuk melihat grafik dan prediksinya.';
     }
 

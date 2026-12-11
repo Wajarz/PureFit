@@ -101,7 +101,7 @@ void _openInput(BuildContext context, WidgetRef ref, double currentWeight) {
             ref.read(userProfileProvider.notifier).updateCurrentWeight(weight);
             Navigator.of(sheetContext).pop();
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Berat ${weight.toStringAsFixed(1)} kg berhasil dicatat.')),
+              SnackBar(content: Text('Berat ${formatDecimal(weight, 1)} kg berhasil dicatat.')),
             );
           },
         ),
@@ -119,7 +119,7 @@ class _WeeklyChangeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final sign = weeklyChange > 0 ? '+' : '';
+    final sign = weeklyChange >= 0.005 ? '+' : '';
     return Card(
       clipBehavior: Clip.antiAlias,
       child: PhotoBackdrop(
@@ -135,7 +135,7 @@ class _WeeklyChangeCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '$sign${weeklyChange.toStringAsFixed(2)} kg',
+                '$sign${formatDecimal(weeklyChange.abs() < 0.005 ? 0 : weeklyChange, 2)} kg',
                 style: theme.textTheme.displaySmall?.copyWith(color: AppPalette.dark.heroNumber),
               ),
               Text(
@@ -287,7 +287,7 @@ class _WeightInputCardState extends State<_WeightInputCard> {
   void initState() {
     super.initState();
     _controller =
-        TextEditingController(text: widget.currentWeight.toStringAsFixed(1));
+        TextEditingController(text: formatDecimal(widget.currentWeight, 1));
   }
 
   @override
@@ -392,7 +392,10 @@ class _PredictionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isDown = prediction.weeklyChange < 0;
-    final changeColor = isDown ? scheme.primary : scheme.tertiary;
+    final stable = prediction.weeklyChange.abs() < 0.005;
+    final changeColor = stable
+        ? scheme.onSurfaceVariant
+        : (isDown ? scheme.primary : scheme.tertiary);
 
     return Card(
       child: Padding(
@@ -423,15 +426,15 @@ class _PredictionCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        isDown
-                            ? Icons.trending_down
-                            : Icons.trending_up,
+                        stable
+                            ? Icons.trending_flat
+                            : (isDown ? Icons.trending_down : Icons.trending_up),
                         size: 14,
                         color: changeColor,
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '${isDown ? 'Turun' : 'Naik'} ${prediction.weeklyChange.abs().toStringAsFixed(2)} kg/mgg',
+                        stable ? 'Stabil' : '${isDown ? 'Turun' : 'Naik'} ${formatDecimal(prediction.weeklyChange.abs(), 2)} kg/mgg',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
@@ -463,7 +466,7 @@ class _PredictionCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Target ${targetWeight.toStringAsFixed(1)} kg dalam $targetWeeks minggu',
+              'Target ${formatDecimal(targetWeight, 1)} kg dalam $targetWeeks minggu',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             if (estimatedWeeks != null) ...[
@@ -567,7 +570,7 @@ class _BigWeight extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              '${value.toStringAsFixed(1)} kg',
+              '${formatDecimal(value, 1)} kg',
               style: AppTheme.display.copyWith(fontSize: 34, height: 1.2, color: color),
             ),
           ),
@@ -627,7 +630,7 @@ class _RangeValue extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          '${value.toStringAsFixed(1)} kg',
+          '${formatDecimal(value, 1)} kg',
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
         ),
       ],
@@ -788,7 +791,7 @@ class _WeightChartCard extends StatelessWidget {
                         interval: leftInterval,
                         getTitlesWidget: (value, meta) {
                           return Text(
-                            value.toStringAsFixed(1),
+                            formatDecimal(value, 1),
                             style: TextStyle(
                               fontSize: 11,
                               color: scheme.onSurfaceVariant,
@@ -922,7 +925,7 @@ class _HistoryCard extends StatelessWidget {
                     ),
                   ),
                   title: Text(
-                    '${entry.weightKg.toStringAsFixed(1)} kg',
+                    '${formatDecimal(entry.weightKg, 1)} kg',
                     style: const TextStyle(fontWeight: FontWeight.w500),
                   ),
                   subtitle: Text(
@@ -934,7 +937,7 @@ class _HistoryCard extends StatelessWidget {
                     children: [
                       if (delta != null)
                         Text(
-                          '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(1)} kg',
+                          '${delta > 0 ? '+' : ''}${formatDecimal(delta, 1)} kg',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,

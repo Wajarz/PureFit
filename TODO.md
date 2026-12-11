@@ -1044,7 +1044,7 @@ How to run these items:
      - Do not push.
    - **Result:** done, DECISIONS #60. Three shared patterns (English 500 kcal, fast loss per week, fast loss per month), pregnancy replies, grams and unknown-food answers, snack budget. Dart 262 tests, node 7 tests, emulator check on PureFit_Expo (screenshots `fix-screens/38-*.png`, local). The owner redeploys `ai-coach`.
 
-- [ ] 39. **Decimal comma on the demo screens, a neutral "Stabil" badge, and no "0.0 km" for a week without GPS.** Covers S4 (rest, the screens of a signed-in demo), M2 and M10. Tag: Both. Do this item after 37 and 38: they change the same files.
+- [x] 39. **Decimal comma on the demo screens, a neutral "Stabil" badge, and no "0.0 km" for a week without GPS.** Covers S4 (rest, the screens of a signed-in demo), M2 and M10. Tag: Both. Do this item after 37 and 38: they change the same files.
    - **Verdicts:**
      - **S4:** confirmed.
        - Every decimal uses `toStringAsFixed`, which prints a point: "62.0 kg" (Profil, Timbang), "BMI 24.8", "Naik 0.00 kg/mgg", "0.46 km". Indonesian uses a comma.
@@ -1133,6 +1133,7 @@ How to run these items:
        - this box ticked, with a short "Result" sub-bullet;
        - one local commit whose message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
      - Do not push.
+   - **Result:** done, DECISIONS #61. `formatDecimal` in `app_widgets.dart`, used on Profil, Edit Profil prefills, onboarding, Timbang, weight jump dialog, Olahraga, workout detail and the offline coach weight line. 'Stabil' badge, no '+' on 0,00, no km in the Statistik line without GPS. Dart tests and analyze pass; emulator check on PureFit_Expo (screenshots `fix-screens/39-*.png`, local).
 
 - [ ] 40. **Final check and the owner's new APK (after items 36-39).** Tag: Both.
    - **Before you start:** open this file and read item 28 (Steps), item 29 (Emulator check), item 35, and the emulator checks of items 36-39. Run the exact commands written there.
@@ -1182,7 +1183,7 @@ Verdicts with one line of evidence each. These are not planned for the expo.
   - Fix: use a 'demo-' id when there is no repository, plus a test.
 - **S8 (Demo mode):** confirmed, by design. `demo_mode.dart` keeps all demo data in memory. Persisting it is a new feature.
 - **Demo button only in debug builds (Demo mode):** confirmed. `app_config.dart:17` defaults to `kDebugMode`, and `--dart-define=PUREFIT_DEMO=true` turns it on. It is not needed for a signed-in demo; see "Needs you" for the fallback option.
-- **S4 (rest):** confirmed. The decimal point is used next to commas: "57.0 kg" and "4.50 kg/minggu" in `onboarding_screen.dart:828,1021`, and many `toStringAsFixed` calls in `weight_screen.dart`. Fix: one decimal-comma helper, then replace them screen by screen.
+- **S4 (rest):** partly done (item 39, DECISIONS #61). What is left: the food sheets (`manual_food_sheet.dart`, `food_portion_sheet.dart`, `edit_food_entry_sheet.dart`) still print a decimal point.
 - **F2:** confirmed. `manual_food_sheet.dart:143` only checks each macro against 0-1000 g. Fix: apply the same kcal-vs-macros check that `parseOpenFoodFacts` uses (`food_repository.dart:191-195`).
 - **F3 (rest):** a product with only a French name stays French. Fix: filter Open Food Facts results to products sold in Indonesia (`countries_tags`), and check that results do not drop to zero.
 - **F7:** confirmed. `gamification_provider.dart:49` `checkIn()` counts a single tap as a streak day. Fix: count days with at least one logged meal.

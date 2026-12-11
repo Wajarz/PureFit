@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/features/workout_tracker/domain/gps_track.dart';
 import 'package:purefit/features/workout_tracker/domain/workout_stats.dart';
 import 'package:purefit/features/workout_tracker/presentation/workout_detail_sheet.dart';
@@ -122,7 +123,7 @@ class WorkoutScreen extends ConsumerWidget {
           children: [
             Text(
               error ??
-                  '${typeLabel(draft.type)} · ${draft.durationMinutes.round()} menit · ${draft.distanceKm.toStringAsFixed(2)} km · ${draft.calories.round()} kkal',
+                  '${typeLabel(draft.type)} · ${draft.durationMinutes.round()} menit · ${formatDecimal(draft.distanceKm, 2)} km · ${draft.calories.round()} kkal',
             ),
             if (error == null) ...[
               const SizedBox(height: 8),
@@ -355,7 +356,7 @@ class _LiveWorkoutCard extends StatelessWidget {
                 Expanded(
                   child: _LiveStat(
                     label: 'Jarak',
-                    value: '${state.distance.toStringAsFixed(2)} km',
+                    value: '${formatDecimal(state.distance, 2)} km',
                   ),
                 ),
                 Expanded(
@@ -494,7 +495,7 @@ class _StatsCard extends StatelessWidget {
     final recLines = <String>[
       for (final t in const ['running', 'walking', 'cycling'])
         if (rec.longestKm[t] != null)
-          '${typeLabel(t)} terjauh: ${rec.longestKm[t]!.toStringAsFixed(2)} km',
+          '${typeLabel(t)} terjauh: ${formatDecimal(rec.longestKm[t]!, 2)} km',
       for (final t in const ['running', 'walking'])
         if (rec.bestPace[t] != null)
           '${typeLabel(t)} tercepat: ${paceText(t, 1, rec.bestPace[t]!)}',
@@ -510,7 +511,7 @@ class _StatsCard extends StatelessWidget {
           SizedBox(width: 90, child: Text(label, style: small)),
           Expanded(
             child: Text(
-              '${t.sessions} sesi · ${t.km.toStringAsFixed(1)} km · ${t.minutes.round()} menit · ${t.kcal.round()} kkal',
+              '${t.sessions} sesi${t.km > 0 ? ' · ${formatDecimal(t.km, 1)} km' : ''} · ${t.minutes.round()} menit · ${t.kcal.round()} kkal',
               style: const TextStyle(fontSize: 12),
             ),
           ),
@@ -604,7 +605,7 @@ class _HistoryCard extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w500),
                   ),
                   subtitle: Text(
-                    '${formatDate(session.date)} · ${session.durationMinutes.round()} menit${session.distanceKm > 0 ? ' · ${session.distanceKm.toStringAsFixed(2)} km' : ''}',
+                    '${formatDate(session.date)} · ${session.durationMinutes.round()} menit${session.distanceKm > 0 ? ' · ${formatDecimal(session.distanceKm, 2)} km' : ''}',
                     style: const TextStyle(fontSize: 11),
                   ),
                   trailing: Row(

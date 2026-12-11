@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:purefit/features/workout_tracker/domain/gps_track.dart';
+import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/features/workout_tracker/presentation/workout_provider.dart';
 
 String typeLabel(String type) {
@@ -78,7 +79,7 @@ String formatSplit(int seconds) =>
 /// Pace (lari/jalan) atau kecepatan (sepeda) dari jarak dan durasi.
 String paceText(String type, double km, double minutes) {
   if (type == 'cycling') {
-    return '${speedKmh(km * 1000, minutes).toStringAsFixed(1)} km/j';
+    return '${formatDecimal(speedKmh(km * 1000, minutes), 1)} km/j';
   }
   final pace = paceMinPerKm(km * 1000, minutes);
   return pace == null ? '--:--' : '${formatSplit((pace * 60).round())}/km';
@@ -219,7 +220,7 @@ class _WorkoutDetail extends StatelessWidget {
     final splits = s.splitSeconds ?? const <int>[];
     final stats = <(String, String)>[
       ('Durasi', formatDuration(s.durationMinutes)),
-      if (s.distanceKm > 0) ('Jarak', '${s.distanceKm.toStringAsFixed(2)} km'),
+      if (s.distanceKm > 0) ('Jarak', '${formatDecimal(s.distanceKm, 2)} km'),
       ('Kalori', '${s.calories.round()} kkal'),
       if (s.distanceKm > 0 &&
           (s.type == 'running' || s.type == 'walking' || s.type == 'cycling'))

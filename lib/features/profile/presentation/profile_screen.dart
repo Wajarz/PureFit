@@ -156,8 +156,8 @@ class ProfileScreen extends ConsumerWidget {
                 Text('Nama: ${profile.name}'),
                 Text('Usia: ${profile.age} tahun'),
                 Text('Tinggi: ${profile.heightCm.toStringAsFixed(0)} cm'),
-                Text('Berat terakhir: ${latestWeight.toStringAsFixed(1)} kg'),
-                Text('BMI: ${profile.bmi.toStringAsFixed(1)}'),
+                Text('Berat terakhir: ${formatDecimal(latestWeight, 1)} kg'),
+                Text('BMI: ${formatDecimal(profile.bmi, 1)}'),
                 Text('Target kalori: ${formatThousands(profile.dailyCalorieTarget)} kkal'),
                 Text('Kalori tercatat hari ini: ${tracking.consumedCalories} kkal'),
                 Text('Air minum hari ini: ${tracking.waterMl} ml'),
@@ -265,7 +265,7 @@ class _ProfileHeader extends StatelessWidget {
                     ),
                   const SizedBox(height: 4),
                   Text(
-                    '${profile.goalLabel} · BMI ${profile.bmi.toStringAsFixed(1)}',
+                    '${profile.goalLabel} · BMI ${formatDecimal(profile.bmi, 1)}',
                     style: theme.textTheme.bodySmall?.copyWith(color: scheme.primary),
                   ),
                 ],
@@ -320,7 +320,7 @@ class _StatsGrid extends StatelessWidget {
         ),
         _StatBox(
           label: 'Target Berat',
-          value: profile.targetWeightKg.toStringAsFixed(1),
+          value: formatDecimal(profile.targetWeightKg, 1),
           unit: 'kg',
           icon: Icons.monitor_weight_outlined,
         ),
@@ -895,9 +895,9 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     _heightController =
         TextEditingController(text: profile.heightCm.toStringAsFixed(0));
     _weightController =
-        TextEditingController(text: profile.currentWeightKg.toStringAsFixed(1));
+        TextEditingController(text: formatDecimal(profile.currentWeightKg, 1));
     _targetController = TextEditingController(
-      text: profile.targetWeightKg.toStringAsFixed(1),
+      text: formatDecimal(profile.targetWeightKg, 1),
     );
     _weeksController = TextEditingController(text: '${profile.targetWeeks}');
     _gender = profile.gender;

@@ -134,7 +134,7 @@ void main() {
           ),
         );
     await tester.pumpAndSettle();
-    final tile = find.textContaining('menit · 2.00 km');
+    final tile = find.textContaining('menit · 2,00 km');
     await tester.dragUntilVisible(
       tile,
       find.byType(ListView).first,
@@ -202,5 +202,23 @@ void main() {
       tester.getSize(find.byType(BottomSheet)).width,
       tester.view.physicalSize.width / tester.view.devicePixelRatio,
     );
+  });
+
+  testWidgets('Statistik minggu tanpa GPS tidak menulis km', (tester) async {
+    final container = await pumpScreen(tester);
+    container.read(userProfileProvider);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tambah Aktivitas Manual'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yoga'));
+    await tester.enterText(find.widgetWithText(TextField, 'Durasi (menit)'), '30');
+    await tester.tap(find.text('Simpan Aktivitas'));
+    await tester.pumpAndSettle();
+    final stat = find.textContaining('1 sesi');
+    await tester.dragUntilVisible(find.text('Statistik'), find.byType(ListView).first, const Offset(0, -200));
+    expect(stat, findsWidgets);
+    expect(find.textContaining('1 sesi · 30 menit'), findsWidgets);
+    expect(find.textContaining('1 sesi · 0'), findsNothing);
+    expect(find.textContaining(RegExp(r'1 sesi.*km')), findsNothing);
   });
 }

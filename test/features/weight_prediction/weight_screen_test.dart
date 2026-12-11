@@ -66,7 +66,7 @@ void main() {
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);
-    expect(find.text('58.5 kg'), findsWidgets);
+    expect(find.text('58,5 kg'), findsWidgets);
     expect(container.read(weightProvider).currentWeight, 58.5);
   });
 
@@ -151,7 +151,7 @@ void main() {
     }
 
     await add('60');
-    expect(find.text('Yakin 60.0 kg?'), findsNothing);
+    expect(find.text('Yakin 60,0 kg?'), findsNothing);
 
     await tester.tap(find.text('Catat timbangan'));
     await tester.pumpAndSettle();
@@ -159,7 +159,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '70');
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
-    expect(find.text('Yakin 70.0 kg?'), findsOneWidget);
+    expect(find.text('Yakin 70,0 kg?'), findsOneWidget);
     await tester.tap(find.text('Ubah'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
@@ -172,7 +172,7 @@ void main() {
     expect(container.read(weightProvider).latest!.weightKg, 70);
 
     await add('70.5');
-    expect(find.text('Yakin 70.5 kg?'), findsNothing);
+    expect(find.text('Yakin 70,5 kg?'), findsNothing);
     expect(container.read(weightProvider).latest!.weightKg, 70.5);
 
     final days = container
@@ -185,5 +185,32 @@ void main() {
     final actual = chart.data.lineBarsData[1].spots;
     expect(actual.length, days);
     expect(actual.last.y, 70.5);
+  });
+
+  testWidgets('Target menjaga berat: lencana Stabil, bukan Naik', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        authRepositoryProvider.overrideWithValue(FakeAuthRepository(user: testUser)),
+        profileRepositoryProvider.overrideWithValue(
+          InMemoryProfileRepository({
+            testUser.id: ProfileRecord(
+              profile: testProfile.copyWith(goalType: 'maintain', targetWeightKg: 62),
+              onboardingCompleted: true,
+            ),
+          }),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: WeightScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Stabil'), findsOneWidget);
+    expect(find.textContaining('Naik'), findsNothing);
+    expect(find.textContaining('+0'), findsNothing);
   });
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:purefit/core/utils/weight_prediction.dart';
+import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_provider.dart';
 
 /// Minta konfirmasi bila berat baru melonjak tak wajar dari timbangan terakhir.
@@ -29,10 +30,10 @@ Future<bool> confirmWeightJump(
   final result = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text('Yakin ${newWeightKg.toStringAsFixed(1)} kg?'),
+      title: Text('Yakin ${formatDecimal(newWeightKg, 1)} kg?'),
       content: Text(
-        'Ini berubah $sign${diff.toStringAsFixed(1)} kg dari timbangan terakhir '
-        '(${previous.weightKg.toStringAsFixed(1)} kg, $when). Perubahan sebesar ini '
+        'Ini berubah $sign${formatDecimal(diff, 1)} kg dari timbangan terakhir '
+        '(${formatDecimal(previous.weightKg, 1)} kg, $when). Perubahan sebesar ini '
         'dalam waktu singkat biasanya karena salah ketik atau timbangan yang berbeda.',
       ),
       actions: [

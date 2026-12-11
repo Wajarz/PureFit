@@ -827,7 +827,7 @@ class _MeasureCard extends StatelessWidget {
   });
 
   String get _formatted =>
-      step < 1 ? value.toStringAsFixed(1) : value.toStringAsFixed(0);
+      step < 1 ? formatDecimal(value, 1) : value.toStringAsFixed(0);
 
   @override
   Widget build(BuildContext context) {
@@ -909,7 +909,7 @@ class _BmiChip extends StatelessWidget {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: 'BMI ${profile.bmi.toStringAsFixed(1)}',
+                    text: 'BMI ${formatDecimal(profile.bmi, 1)}',
                     style: const TextStyle(fontWeight: FontWeight.w500),
                   ),
                   TextSpan(text: ' · ${profile.bmiCategory}'),
@@ -1015,7 +1015,7 @@ class _TargetStep extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '${pace.toStringAsFixed(2)} kg/minggu · $paceLabel',
+                          '${formatDecimal(pace, 2)} kg/minggu · $paceLabel',
                           style: TextStyle(fontWeight: FontWeight.w500, color: paceColor),
                         ),
                       ),
@@ -1192,7 +1192,7 @@ class _SummaryStep extends StatelessWidget {
                           if (profile.goalType != 'maintain') ...[
                             const SizedBox(height: 4),
                             Text(
-                              'Menuju ${profile.targetWeightKg.toStringAsFixed(1)} kg dalam ±${profile.targetWeeks} minggu',
+                              'Menuju ${formatDecimal(profile.targetWeightKg, 1)} kg dalam ±${profile.targetWeeks} minggu',
                               style: theme.textTheme.bodySmall,
                             ),
                           ],
@@ -1216,7 +1216,7 @@ class _SummaryStep extends StatelessWidget {
               children: [
                 _SummaryRow(
                   label: 'BMI',
-                  value: '${profile.bmi.toStringAsFixed(1)} · ${profile.bmiCategory}',
+                  value: '${formatDecimal(profile.bmi, 1)} · ${profile.bmiCategory}',
                 ),
                 _SummaryRow(label: 'BMR (energi saat istirahat)', value: '${formatThousands(profile.bmr)} kkal'),
                 _SummaryRow(label: 'TDEE (total energi harian)', value: '${formatThousands(profile.tdee)} kkal'),
