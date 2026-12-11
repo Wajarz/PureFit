@@ -1135,7 +1135,7 @@ How to run these items:
      - Do not push.
    - **Result:** done, DECISIONS #61. `formatDecimal` in `app_widgets.dart`, used on Profil, Edit Profil prefills, onboarding, Timbang, weight jump dialog, Olahraga, workout detail and the offline coach weight line. 'Stabil' badge, no '+' on 0,00, no km in the Statistik line without GPS. Dart tests and analyze pass; emulator check on PureFit_Expo (screenshots `fix-screens/39-*.png`, local).
 
-- [ ] 40. **Final check and the owner's new APK (after items 36-39).** Tag: Both.
+- [x] 40. **Final check and the owner's new APK (after items 36-39).** Tag: Both.
    - **Before you start:** open this file and read item 28 (Steps), item 29 (Emulator check), item 35, and the emulator checks of items 36-39. Run the exact commands written there.
    - **Steps:**
      1. Run:
@@ -1169,6 +1169,18 @@ How to run these items:
    - **Done when:**
      - Everything above passes.
      - The owner is told that the new phone APK is ready.
+   - **Result (2026-12-11), no keep rule needed, no code change:**
+     - Checks: `flutter analyze` No issues found; `flutter test` 265 passed; `node --test` risk_test.ts + context_test.ts 7 passed.
+     - Owner's APK: `build/expo/purefit-phone-release.apk`, 184,633,294 bytes (176.1 MB), SHA-256 `1021c5144efa8522f1117272ff9b54879628639dca3c4a8d82018812cfced6ab`. Check APK `build/expo/purefit-check-demo-release.apk`, 184,633,346 bytes. Cold start (`am start -W` TotalTime): 3.4 s (phone APK, first start after install), 2.5 s (check APK).
+     - Phone APK on PureFit_Expo: login screen, no "Coba Mode Demo"; nothing typed.
+     - GPS (check APK, R8 on, Google Location Accuracy off): Lari with the item 29 loop reached 0,60 km in 2 minutes (pace 3'29"/km, route on the live map), Simpan sesi? "Lari - 2 menit - 0,60 km - 19 kkal", history row 0,60 km. Provider serving PureFit in `dumpsys location`: `fused` (platform provider, fed by `gps`). After Stop: `isForeground=true` 0, "PureFit merekam" 0, WAKE_LOCK / SecurityException / Failed to open event stream 0.
+     - Check APK walk, logcat FATAL/ClassNotFound/NoSuchMethod/NoSuchField/MissingPlugin/Missing type parameter grep empty after each screen: Beranda water +250 ml; Makanan soto added, deleted, Urungkan; Pindai nasi goreng gallery photo (labels Lalapan 18 / Nasi goreng 438 / Telur ceplok 98, apart, 536 kkal) and camera opened; Olahraga Lari and manual Yoga 30 min; Pengingat Sarapan on (alarms scheduled); Tentang and Lihat lisensi; Timbang saved.
+     - Portrait: `accelerometer_rotation 0`, `user_rotation 1` kept ROTATION_0; restored to 1 and 0 (`font_scale` untouched at 1.0).
+     - Edit Profil: 170 cm, 35 kg, target 30, Menurunkan berat refused ('batas bawah'), BMI unchanged after closing; a save without changes shows 'Profil berhasil diperbarui.'
+     - Budi (man, 60 kg, Ekstra aktif, Naikkan berat): target 3.312, Rekomendasi Menu 3.300 kkal.
+     - Coach (woman, Menurunkan berat): pregnancy sentence, 100 g nasi putih 180 kkal, seblak unknown-food reply, 'kalori hari ini berapa' gives sisa 1.869, English 800 gives 1.200 minimum, 10 kg in a week gives 1 kg per minggu, snack chip gives items at most 150 kkal, stagnan chip 'Berat terakhirmu 60,0 kg'; with Hamil/menyusui ticked: no-deficit reply and 438 kkal for nasi goreng.
+     - Commas: Profil (BMI 23,4; 64,0 kg), Timbang (60,0 kg, 'Stabil', 0,00 kg), Olahraga (0,60 km on stats, records and history).
+     - Screenshots `fix-screens/40-*.png` (local).
    - **Always:**
      - Use only PureFit_Expo: serial `emulator-5554`, adb at `/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe` (Git Bash). Never use `Medium_Phone`. Never sign in or register.
      - No `supabase` commands, and never read `supabase/functions/.env`.
@@ -1243,9 +1255,10 @@ Verdicts with one line of evidence each. These are not planned for the expo.
      - Applying both also fixes most of F9.
    - **`ai-coach`:** deploy it with its API key secret after items 30, 32 and 38 are done; they change `context.ts`, `prompt.ts`, `index.ts` and `_shared/risk.ts`. Without it, the signed-in coach falls back to the offline rule-based replies.
    - **`delete-account`:** deploy it. Do not test "Hapus akun" on your real account.
-6. **Real-phone check (signed in, ARM), after item 35:**
-   - **Install:** `adb install -r build/expo/purefit-phone-release.apk`. If it fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, your current copy was signed with another key. Uninstall it first; you lose only on-device data (favourites, reminders, unsaved meals). Server data stays.
+6. **Real-phone check (signed in, ARM), after item 40:**
+   - **Install:** `adb install -r build/expo/purefit-phone-release.apk`, the item 40 APK (SHA-256 `1021c5144efa8522f1117272ff9b54879628639dca3c4a8d82018812cfced6ab`). The item 35 APK (`140ff040...`) is replaced. If it fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, your current copy was signed with another key. Uninstall it first; you lose only on-device data (favourites, reminders, unsaved meals). Server data stays.
    - **Sign in:** Beranda shows today's data, and its macro targets equal the ones on Profil.
+     - Open Edit Profil, change nothing and tap Simpan Profil. It must say 'Profil berhasil diperbarui.' If it shows an error, change the field the error names: your saved profile breaks one of onboarding's rules.
    - **Scanner (TODO 19):**
      - From the gallery, scan the nasi goreng, nasi padang, bakso and kitten photos. Scan once with the camera.
      - Write down the first-scan and later-scan times, and the items with their kcal.
