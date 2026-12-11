@@ -708,11 +708,21 @@ How to run these items:
         - The app stays in portrait.
         - Restore with `user_rotation 0`, then `accelerometer_rotation 1`.
      6. Save screenshots as `fix-screens/36-*.png`. The folder is local; do not commit it.
+     7. **If the distance stays at 0 and no error shows:**
+        - Check item 29's caveats first. A leftover `geo fix` can give a stale first point. `GpsTrack` also drops fixes with an accuracy worse than 25 m.
+        - Then Stop, Buang, and run the loop once more.
+        - If it is still 0, stop and report.
+        - Do not add a fallback, do not remove the flag, and do not test with uncommitted changes.
+     8. **Interim phone APK for the owner's outdoor walk:**
+        - After the commit, run `flutter build apk --release` and copy the result to `build/expo/purefit-phone-release.apk`, as in item 28 step 1.
+        - Write its size and SHA-256 under this item.
+        - Tell the owner it is ready. Their outdoor GPS check (on 12-13 December) only counts on this APK or a later one. Item 40 replaces it with the final APK. Both are signed with the same key, so `install -r` works.
    - **Done when:**
      - The tests pass.
      - The debug build of the committed code records about 0.5 km on PureFit_Expo.
      - The notification goes away after Stop.
      - The app stays in portrait.
+     - The interim phone APK is built, and its SHA-256 is written down.
      - Item 40 repeats the GPS check with the release build.
    - **Always:**
      - Work only in `C:\Users\user\Documents\PureFit\PureFit\.claude\worktrees\porsi-hitung-butir`.
@@ -1232,6 +1242,7 @@ Verdicts with one line of evidence each. These are not planned for the expo.
      - Write down the first-scan and later-scan times, and the items with their kcal.
      - Send them to Claude, to compare with the emulator and Python results (emulator: nasi goreng 536 kkal, 2 of 3 counted).
    - **GPS (after the WAKE_LOCK fix):**
+     - Only an APK built after TODO item 36 counts for this check. The item 35 APK uses Google's fused provider, which item 36 replaces, so a walk with it does not test the code that ships.
      - Outdoors, record Jalan for 300-500 m. Turn the screen off for a minute, then Stop.
      - Expect: a distance above 0, a route and splits, the "PureFit merekam aktivitas" notification gone after Stop, and "Aktivitas berhasil dicatat" (not "belum tersimpan ke server").
      - Restart the app: the session is still in Riwayat. That proves the migration.
