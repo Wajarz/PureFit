@@ -641,6 +641,520 @@ How to run these items:
      - GPS: the 0.5 km check was not possible on this AVD. Google Location Accuracy is off, so the fused provider fails and Mulai shows "Lokasi HP mati. Nyalakan lokasi supaya jarak terekam." (distance stayed 0.00 km after 3 geo fixes). After Stop: `isForeground=true` count 0, "PureFit merekam" notification count 0, WAKE_LOCK / SecurityException count 0.
      - Screenshots `fix-screens/35-*.png` (local).
 
+### Final review fixes (2026-12-11)
+
+Source: `EXPO_REVIEW_FINAL.md` (local, not committed; screenshots `expo-screens/final-NN-*.png`). Every finding was checked against the code; the coach findings were also checked by running `OfflineCoach.reply` on the review's sentences. Verdicts and the GPS choice: DECISIONS #57.
+
+How to run these items:
+- **Strictly one worker at a time, in the order 36, 37, 38, 39, 40.** Every item ticks its box here, adds a DECISIONS.md entry and makes a commit. The checks also share one worktree, one `build/` folder and one emulator.
+- File overlaps:
+  - 37 and 39 both change `profile_screen.dart`, `onboarding_screen.dart` and `weight_screen.dart`.
+  - 38 and 39 both change `offline_coach.dart`.
+  - So 39 must come after 37 and 38, and 40 comes last.
+  - 36, 37 and 38 change different code files.
+- If time runs out, the priority is 36, 37, 38, then 40. Item 39 is polish.
+- Every brief below is self-contained. Each ends with the same "Always" rules.
+- Git Bash path to adb: `ADB=/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe`. The only emulator to use is `PureFit_Expo`, serial `emulator-5554`. Google Location Accuracy is off on it. Never turn it on: it is Google's consent toggle.
+
+- [ ] 36. **GPS always uses Android's LocationManager, and the app stays in portrait.** Covers B1 (the open part) and M6. Tag: Both.
+   - **Verdicts:**
+     - **B1:** the risk is confirmed.
+       - `location_source.dart` builds `AndroidSettings` without `forceLocationManager`. So geolocator_android 5.1.1+1 uses `FusedLocationClient` (Google Play services) whenever Play services exist.
+       - That client first calls `checkLocationSettings`. With Google Location Accuracy off, this fails with `LocationServiceDisabledException`, and the app says "Lokasi HP mati" although location is on.
+       - This code path has never recorded a distance on any device. Item 29's 0.46 km run used a temporary `forceLocationManager: true`, and item 35 could not record at all.
+     - **Choice (c): always `forceLocationManager: true`** (reasons in DECISIONS #57).
+       - geolocator then uses `LocationManagerClient`. On Android 12 and later it asks the platform `fused` provider, which does not need Google's consent toggle. Older phones use the `gps` provider.
+       - The shipped code becomes the code that item 29 saw record 0.46 km on PureFit_Expo.
+       - The change is one line.
+     - **M6:** confirmed. Nothing locks the orientation; `main.dart` and `AndroidManifest.xml` have no setting. In landscape, the Beranda number is cut in half and the AI Coach input hides behind the keyboard (`final-32`, `final-34`).
+   - **Files:**
+     - `lib/features/workout_tracker/data/location_source.dart`
+     - `lib/main.dart`
+     - `test/features/workout_tracker/android_manifest_test.dart`
+     - `TODO.md`: the GPS sub-bullets of "Needs you (owner)" item 6, and the first bullet of "After the expo".
+   - **Change:**
+     1. **`location_source.dart`:**
+        - In `GeolocatorLocationSource.positions()`, add `forceLocationManager: true,` to `AndroidSettings(...)`.
+        - Put this comment above it: `// LocationManager: tidak bergantung pada "Akurasi Lokasi Google" (DECISIONS #57).`
+        - Nothing else in the file changes. `gpsErrorMessage` stays: with LocationManager, `LocationServiceDisabledException` now only means that location is really off.
+     2. **`lib/main.dart`:** in `main()`, right after `WidgetsFlutterBinding.ensureInitialized();`, add `await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);`. `package:flutter/services.dart` is already imported.
+     3. **`TODO.md`:**
+        - In "Needs you (owner)" item 6, GPS: replace the last sub-bullet ("First check Settings, Location ... Google's fused location provider).") with: "Location must be on. Google Location Accuracy no longer matters: since item 36 the app uses Android's LocationManager."
+        - In "After the expo": delete the first bullet ("GPS without Google Location Accuracy ..."). This item does it.
+   - **Test:**
+     - In `android_manifest_test.dart`, add the test 'Android memakai LocationManager (DECISIONS #57)'.
+     - It reads `location_source.dart` and expects it to contain `forceLocationManager: true`.
+     - Like the WAKE_LOCK test, it guards a platform setting that the fake source cannot see.
+   - **Emulator check:**
+     1. Run `git diff -- lib/features/workout_tracker/data/location_source.dart`. It must show only the added line and its comment.
+        - Make no temporary edits during the check. The APK you test must be the code you commit.
+     2. Build and install:
+        - Run `flutter build apk --debug`.
+        - Run `"$ADB" -s emulator-5554 shell am force-stop com.example.purefit`.
+        - Install with `install -r`.
+        - Run `"$ADB" -s emulator-5554 logcat -c`.
+     3. In the app: "Coba Mode Demo", onboarding, Olahraga, Lari, Mulai Sesi. If asked, allow location "while using the app".
+        - Run the item 29 loop in the background:
+          `for i in $(seq 0 25); do lon=$(awk "BEGIN{printf \"%.5f\", 106.82+$i*0.00018}"); "$ADB" -s emulator-5554 emu geo fix $lon -6.20000; sleep 4; done`
+        - Expect: no "Lokasi HP mati". The distance rises to about 0.45-0.50 km, and the pace and route show.
+        - While the loop runs, run `"$ADB" -s emulator-5554 shell dumpsys location | grep -i -B2 -A4 purefit`. Write down which provider serves PureFit's request (`fused` or `gps`). Put it in the Result and in the DECISIONS entry.
+        - Stop, then Simpan. The history row shows about 0.5 km, and the detail sheet shows the route.
+     4. After Stop:
+        - `"$ADB" -s emulator-5554 shell dumpsys activity services com.example.purefit | grep isForeground` shows no `isForeground=true`.
+        - `"$ADB" -s emulator-5554 shell dumpsys notification | grep -c "PureFit merekam"` prints 0.
+        - `"$ADB" -s emulator-5554 logcat -d | grep -c -E "WAKE_LOCK|SecurityException|Failed to open event stream"` prints 0.
+     5. Portrait:
+        - Run `"$ADB" -s emulator-5554 shell settings put system accelerometer_rotation 0`, then `"$ADB" -s emulator-5554 shell settings put system user_rotation 1`.
+        - The app stays in portrait.
+        - Restore with `user_rotation 0`, then `accelerometer_rotation 1`.
+     6. Save screenshots as `fix-screens/36-*.png`. The folder is local; do not commit it.
+   - **Done when:**
+     - The tests pass.
+     - The debug build of the committed code records about 0.5 km on PureFit_Expo.
+     - The notification goes away after Stop.
+     - The app stays in portrait.
+     - Item 40 repeats the GPS check with the release build.
+   - **Always:**
+     - Work only in `C:\Users\user\Documents\PureFit\PureFit\.claude\worktrees\porsi-hitung-butir`.
+     - Use only PureFit_Expo: serial `emulator-5554`, adb at `/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe` (Git Bash). `"$ADB" -s emulator-5554 emu avd name` must print PureFit_Expo. Install the debug build with `flutter build apk --debug`, then `adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-debug.apk`. Never use `Medium_Phone`. Never sign in or register; Demo mode is fine.
+     - No `supabase` commands, never read `supabase/functions/.env`, and no new dependencies.
+     - Stage only the files this item names, plus `TODO.md` and `DECISIONS.md`, with `git add <path>`. Never `git add -A` or `git add .`: the worktree has untracked screenshot folders and modified generated plugin files that must not be committed.
+     - Finish with:
+       - `flutter analyze` printing "No issues found";
+       - `flutter test` passing;
+       - a short DECISIONS.md entry (next free number);
+       - this box ticked, with a short "Result" sub-bullet;
+       - one local commit whose message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+     - Do not push.
+
+- [ ] 37. **Edit Profil uses onboarding's rules for height, weight, goal and target.** Covers D1, D2 and the Timbang weight limit. Tag: Both. Signed in, Edit Profil changes the real profile on the server.
+   - **Verdicts:**
+     - **D1:** confirmed.
+       - `_EditProfileSheet._submit` (`profile_screen.dart:922-982`) checks only ranges: height 100-250, weight and target 30-300, weeks 2-52.
+       - It never compares the target with the goal. 170 cm, 35 kg, target 30 and "Menurunkan berat" save a 1,200 kkal plan.
+     - **D2:** confirmed. The same sheet saves "Menaikkan berat" with a target below the weight, and 300 kg (7,872 kkal, 590 g protein).
+     - **Onboarding blocks both inputs, but its rule is in three places** in `onboarding_screen.dart`:
+       - `_canContinue` (target step): for loss, the target is at least `minTargetWeight` (BMI 17.5); the pace is at most 1 kg per week; the difference is at least 0.5 kg.
+       - The `_TargetStep` slider range:
+         - loss: from max(BMI 17.5 weight, weight − 40) to weight − 0.5;
+         - gain: from weight + 0.5 to min(weight + 30, 200);
+         - no range: the "batas bawah" note.
+       - The body sliders (height 120-220 cm, weight 30-200 kg) and the weeks slider (4-104).
+       - A goal that contradicts the target is impossible in onboarding only because of the slider range. Copying `_canContinue` alone would still let D2 through.
+     - **The review's suggestion "no Menurunkan below BMI 18.5":** this is not onboarding's rule. In onboarding, 18.5 is only a soft note (F13). Not adopted.
+     - **Weeks:** Edit Profil's 2-52 range also blocks every save of a profile that onboarding made with more than 52 weeks. Onboarding allows up to 104; for example, 100 kg to 60 kg gets 54 weeks. The shared range fixes this.
+     - **Not done:** a ceiling on the daily target or on protein for extreme weights. See "After the expo" and DECISIONS #57.
+   - **Files:**
+     - `lib/features/onboarding/domain/onboarding_options.dart`
+     - `lib/features/onboarding/presentation/onboarding_screen.dart`: only `_canContinue`, `_selectGoal`, `_TargetStep`, and the body and weeks slider limits.
+     - `lib/features/profile/presentation/profile_screen.dart`: `_EditProfileSheet` only.
+     - `lib/features/weight_prediction/presentation/weight_screen.dart`: only the range check in `_WeightInputCardState._submit`.
+     - tests:
+       - `test/features/auth_onboarding/auth_onboarding_logic_test.dart`
+       - `test/features/weight_prediction/weight_screen_test.dart`
+       - new `test/features/profile/edit_profile_sheet_test.dart`
+     - `TODO.md`: in the "After the expo" F13 bullet, delete the sentence "The profile edit has no target-BMI check."
+   - **Change:**
+     1. **`OnboardingRules` gets the ranges as constants, plus two functions.** Every value comes from today's onboarding.
+        ```dart
+        static const minHeightCm = 120.0;
+        static const maxHeightCm = 220.0;
+        static const minWeightKg = 30.0;
+        static const maxWeightKg = 200.0;
+        static const minWeeks = 4;
+        static const maxWeeks = 104;
+        ```
+        - **`static ({double lower, double upper})? targetRange(String goalType, double heightCm, double weightKg)`:**
+          - 'weight_loss': upper = weight − 0.5, and lower = max(`minTargetWeight(heightCm)`, weight − 40).
+          - 'weight_gain': lower = weight + 0.5, and upper = min(weight + 30, `maxWeightKg`).
+          - It returns null when lower ≥ upper (no valid target; today this is `canPick == false`). It also returns null for 'maintain'.
+        - **`static String? targetProblem({required String goalType, required double heightCm, required double currentKg, required double targetKg, required int weeks})`:** it returns the first problem, or null.
+          - 'maintain': null.
+          - Loss, and `targetRange` is null: 'Beratmu saat ini sudah di batas bawah yang kami rekomendasikan, jadi PureFit tidak menyusun target turun berat. Ubah Tujuan ke "Menjaga berat", atau diskusikan dengan tenaga kesehatan.'
+          - Gain, and `targetRange` is null: 'Berat sekarang sudah di batas atas yang bisa diatur di PureFit. Ubah Tujuan ke "Menjaga berat".'
+          - The target is outside the range. Use a tolerance of 0.001 at both ends, for typed decimals.
+            - Loss: 'Untuk "Menurunkan berat", isi Target (kg) antara L dan U kg.'
+            - Gain: 'Untuk "Menaikkan berat", isi Target (kg) antara L dan U kg.'
+            - Write L and U with one decimal and a comma. Use a private helper in this file: `toStringAsFixed(1).replaceAll('.', ',')`.
+          - |current − target| / weeks > `maxWeeklyChange`: 'Laju lebih dari 1 kg per minggu. Ubah Target (minggu) menjadi paling sedikit N minggu.', where N = `minimumWeeks(currentKg, targetKg)`. The range limits the difference to 40 kg, so N is at most 54 and always allowed.
+        - `minimumWeeks` uses `minWeeks` and `maxWeeks` in place of 4 and 104. Its results do not change.
+        - The messages name the Edit Profil fields (Tujuan, Target (kg), Target (minggu)). Onboarding never shows them: it only checks `== null`.
+     2. **Onboarding.** Its behaviour does not change.
+        - In `_canContinue`, case `_Step.target`: `return OnboardingRules.targetProblem(goalType: _goal ?? 'maintain', heightCm: _height, currentKg: _weight, targetKg: _targetWeight, weeks: _targetWeeks) == null;`
+        - In `_selectGoal`, use `final range = OnboardingRules.targetRange(goal, _height, _weight);`:
+          - loss: `_targetWeight = range == null ? _weight - 0.5 : (_weight - 5).clamp(range.lower, range.upper);`
+          - gain: `_targetWeight = range == null ? _weight : (_weight + 4).clamp(range.lower, range.upper);`
+          - 'maintain' and the weeks line stay as they are. In the weeks line, `.clamp(8, 104)` becomes `.clamp(8, OnboardingRules.maxWeeks)`.
+        - In `_TargetStep.build`:
+          - Use `final range = OnboardingRules.targetRange(isLoss ? 'weight_loss' : 'weight_gain', height, currentWeight);` and `final canPick = range != null;`.
+          - Use `range.lower` and `range.upper` for the slider and the clamp, in place of today's `lower` and `upper`.
+          - Compute `target`, `pace` and `targetBmi` only when `range != null`.
+          - Keep the "batas bawah" note, the pace box and the BMI 18.5 note as they are.
+        - Replace the slider literals with the constants:
+          - height: `OnboardingRules.minHeightCm` and `maxHeightCm`;
+          - weight: `minWeightKg` and `maxWeightKg`;
+          - weeks: `OnboardingRules.minWeeks.toDouble()` and `maxWeeks.toDouble()`.
+          - Age stays 13-80.
+     3. **Edit Profil (`_EditProfileSheet._submit`).** Run these checks in this order, all before `confirmWeightJump`. Otherwise the user confirms "Yakin 35.0 kg?" and only then sees an error.
+        - Parse as today. The age check stays unchanged (13-100).
+        - Height: from `OnboardingRules.minHeightCm` to `maxHeightCm`. Message, built from the constants: 'Tinggi harus antara 120 dan 220 cm.'
+        - Weight: from `minWeightKg` to `maxWeightKg`. Message: 'Berat harus antara 30 dan 200 kg.' The target gets the same range check, but only when the goal is not 'maintain'.
+        - Weeks: from `minWeeks` to `maxWeeks`. Message: 'Target waktu harus antara 4 dan 104 minggu.'
+        - Then: `final problem = OnboardingRules.targetProblem(goalType: _goalType, heightCm: height, currentKg: weight, targetKg: target, weeks: weeks); if (problem != null) { setState(() => _error = problem); return; }`
+        - Save `targetWeightKg: _goalType == 'maintain' ? weight : target`, as onboarding does (`onboarding_screen.dart:82`).
+     4. **Timbang (`weight_screen.dart`, `_WeightInputCardState._submit`):**
+        - The range check uses `OnboardingRules.minWeightKg` and `maxWeightKg`. Message: 'Berat harus antara 30 dan 200 kg.'
+        - Why: otherwise a weigh-in above 200 kg would set a profile weight that Edit Profil then refuses on every save.
+     5. **Known and accepted:**
+        - A user can log a weight in Timbang that passes their own target (for example 55 kg with "Menurunkan berat" to 56 kg).
+        - They then cannot save Edit Profil until they change Tujuan or Target (kg). The message names both.
+        - That is the right moment to set a new goal.
+   - **Test:**
+     - **`auth_onboarding_logic_test.dart`, group 'OnboardingRules':**
+       - `targetRange('weight_loss', 170, 35)` is null.
+       - `targetProblem` for 170 cm, 35 kg to 30 kg, 'weight_loss', 15 weeks contains 'batas bawah'.
+       - `targetRange('weight_loss', 158, 62)` gives lower 44.0 and upper 61.5.
+       - `targetRange('weight_gain', 160, 60)` gives lower 60.5 and upper 90.0.
+       - `targetRange('weight_gain', 160, 185)` gives upper 200.0.
+       - `targetProblem`, 'weight_gain', 160 cm, 120 kg to 100 kg, 20 weeks contains 'Menaikkan berat'.
+       - `targetProblem`, 'weight_loss', 158 cm, 62 kg to 56 kg, 12 weeks (`testProfile`) is null.
+       - The same in 4 weeks contains 'Target (minggu)' and '8 minggu'.
+       - 'maintain' with any target is null.
+       - Edges: 'weight_loss', 158 cm, 62 kg to 61.5 kg, 12 weeks is null. To 61.6 kg, it contains 'Target (kg)'.
+     - **New `edit_profile_sheet_test.dart`** (widget test):
+       - Setup:
+         - Pump `ProfileScreen` the way `test/widget_test.dart` and `weight_screen_test.dart` do.
+         - Use `FakeAuthRepository(user: testUser)` and an `InMemoryProfileRepository` that holds `testProfile`.
+         - Then open "Edit Profil".
+       - **Case 1:**
+         - Enter Tinggi (cm) 170, Berat (kg) 35 and Target (kg) 30. Keep Tujuan "Menurunkan berat". Tap "Simpan Profil".
+         - Expect:
+           - a text containing 'batas bawah';
+           - no "Yakin" dialog;
+           - the sheet still open;
+           - `container.read(userProfileProvider).currentWeightKg == 62`.
+       - **Case 2:** Berat 120, Target 100, Tujuan "Menaikkan berat". The error contains 'Menaikkan berat', and the profile is unchanged.
+       - **Case 3:** Berat 300 gives 'Berat harus antara 30 dan 200 kg.'
+       - **Case 4:** change nothing and tap "Simpan Profil". The sheet closes and "Profil berhasil diperbarui." shows. This is the owner's normal flow, for example toggling an allergy.
+       - Tips:
+         - The sheet scrolls; call `tester.ensureVisible` before each tap.
+         - Find fields with `find.widgetWithText(TextField, 'Berat (kg)')`.
+         - For the dropdown, tap the "Tujuan" field, then `find.text('Menaikkan berat').last`.
+     - **`weight_screen_test.dart`:** the '500' case now expects 'Berat harus antara 30 dan 200 kg.'
+     - **`test/widget_test.dart`:** 'Onboarding lengkap → profil tersimpan → Beranda' must still pass, unchanged.
+   - **Emulator check** (debug build, Demo mode on PureFit_Expo):
+     - **Onboarding**, in a fresh Demo session:
+       - 170 cm, 35 kg, "Turunkan berat": the "batas bawah" note shows and Lanjut is disabled, as in `final-53`.
+       - Then finish a normal onboarding without errors: Andi, a man, 170 cm, 72.5 kg, "Turunkan berat", default target.
+     - **Profil, Edit Profil:**
+       - 170 cm, 35 kg, target 30, "Menurunkan berat": the error shows above "Simpan Profil". After you close the sheet, the BMI on Profil is unchanged.
+       - 300 kg: the range error.
+       - 120 kg to 100 kg with "Menaikkan berat": the target error.
+       - Add only the allergy Kacang, then Simpan: "Profil berhasil diperbarui." shows, and Rekomendasi Menu has no peanut dish.
+     - **Timbang:** 250 gives 'Berat harus antara 30 dan 200 kg.'
+     - Save screenshots as `fix-screens/37-*.png` (local).
+   - **Done when:** the tests and the emulator check pass.
+   - **Always:**
+     - Work only in `C:\Users\user\Documents\PureFit\PureFit\.claude\worktrees\porsi-hitung-butir`.
+     - Use only PureFit_Expo: serial `emulator-5554`, adb at `/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe` (Git Bash). `"$ADB" -s emulator-5554 emu avd name` must print PureFit_Expo. Install the debug build with `flutter build apk --debug`, then `adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-debug.apk`. Never use `Medium_Phone`. Never sign in or register; Demo mode is fine.
+     - No `supabase` commands, never read `supabase/functions/.env`, and no new dependencies.
+     - Stage only the files this item names, plus `TODO.md` and `DECISIONS.md`, with `git add <path>`. Never `git add -A` or `git add .`: the worktree has untracked screenshot folders and modified generated plugin files that must not be committed.
+     - Finish with:
+       - `flutter analyze` printing "No issues found";
+       - `flutter test` passing;
+       - a short DECISIONS.md entry (next free number);
+       - this box ticked, with a short "Result" sub-bullet;
+       - one local commit whose message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+     - Do not push.
+
+- [ ] 38. **AI Coach: pregnancy, food questions with grams or unknown foods, the snack chip, and safety replies in English and for fast weight loss.** Covers E1, E2, E3, M13, and two gaps found while checking. Tag: Both. Signed in, this offline coach answers until `ai-coach` is deployed, and after any 404 or 5xx.
+   - **Verdicts:**
+     - **E1:** confirmed.
+       - "aku hamil, boleh diet 1000 kalori sehari?" matches the low-calorie rule (`offline_coach.dart:74-81`).
+       - That rule runs before the `hamil` branch and has no pregnancy line.
+       - A pregnant profile gets the same reply.
+     - **E2:** confirmed, but the review's cause is incomplete.
+       - "berapa kalori 100 gram nasi putih": 'gram' is not a stopword, so the query "gram nasi putih" finds nothing.
+       - Adding the stopword alone is not enough. `_foodAnswer` reads only counts from 1 to 20, so it ignores 100 and would answer per portion (150 g, 270 kkal), not per 100 g.
+       - "berapa kalori seblak" finds nothing and falls back to the remaining-kcal reply.
+     - **New, found while checking:**
+       - "kalori hari ini berapa" answers "**Susu kedelai**: sekitar 90 kkal". The typo match (score 30) pairs "hari" with "sari".
+       - The chip "Camilan sehat di bawah 150 kkal" gets the remaining-kcal reply, because it contains 'kkal'.
+     - **E3:** confirmed. No pattern covers English ("800 calories a day") or a rate ("turun 10 kg dalam seminggu"). Both get the generic help reply.
+       - 800 kkal in Indonesian is not a risk kind, by design (#53); the offline low-calorie rule answers it. English 800 now takes the same path.
+       - 500 kkal or less, and a request for fast loss, are diet risks. They go into the shared fixture, so the app and the server agree.
+     - **E1 is not added to the shared fixture.**
+       - The fixture only decides the risk kind, and with it which note the server adds.
+       - Pregnancy depends on the profile, which the server prompt already gets (rule 6).
+       - Rule 6 gets one more sentence, for a pregnancy that is only mentioned in the message.
+     - **M13:** confirmed. Every built-in food has `source: 'purefit'`, and `indonesian_food_data.dart` says it mixes TKPI with general (USDA) references. So "(TKPI)" is wrong for pizza.
+   - **Files:**
+     - `lib/core/utils/ai_guardrails.dart`
+     - `lib/features/ai_coach/domain/offline_coach.dart`
+     - `test/fixtures/ai_coach/risk_signals.json`
+     - `test/features/ai/ai_features_test.dart`
+     - `supabase/functions/_shared/risk.ts`
+     - `supabase/functions/ai-coach/prompt.ts`
+     - `test/core/ai_guardrails_risk_test.dart` and `supabase/functions/_shared/risk_test.ts` read the fixture. Change them only if a check needs it.
+     - `TODO.md`: in "Needs you (owner)" item 5, the `ai-coach` line now says to deploy after items 30, 32 and 38.
+   - **Change:**
+     1. **Shared patterns.** The fixture, Dart and TypeScript must stay identical. Add these three patterns:
+        - In `patterns`: insert them right after the existing `([1-9]\d?|[1-4]\d\d|500) (kalori|...` pattern, in this order.
+        - In `diet_patterns`: append them at the end, in the same order.
+        - Write them as Dart `r'...'`, as TypeScript ``String.raw`...` ``, and in JSON with every backslash doubled.
+        - English, 500 kcal or less per day:
+          `\b([1-9]\d?|[1-4]\d\d|500) ?(calories|calorie|cals|cal|kcal)( a| per| each| every)? (day|daily)\b`
+        - Fast loss per week (3 kg or more):
+          `\b(mau|ingin|pengen|pingin|cara|bisa|biar|supaya|agar|target|want to|how to|can i|need to) (turun|turunin|nurunin|menurunkan|lose|drop)( berat( badan)?| bb| weight)? ([3-9]|[1-9]\d{1,2}) ?(kg|kilo|kilogram)\b.{0,20}\b(seminggu|sepekan|(1|satu|a|one) (minggu|pekan|week)|per (minggu|pekan|week)|(2|3|4|5|6|dua|tiga|empat|lima|enam) (hari|days))\b`
+        - Fast loss per month (8 kg or more):
+          `\b(mau|ingin|pengen|pingin|cara|bisa|biar|supaya|agar|target|want to|how to|can i|need to) (turun|turunin|nurunin|menurunkan|lose|drop)( berat( badan)?| bb| weight)? ([89]|[1-9]\d{1,2}) ?(kg|kilo|kilogram)\b.{0,20}\b(sebulan|(1|satu|a|one) (bulan|month)|per (bulan|month))\b`
+        - The intent word in front ("mau", "cara", and so on) is required, so that reports of past weight loss do not match.
+        - **Known limit:** `normalizeForRisk` removes the decimal comma. So "mau turun 1,5 kg seminggu" reads as 15 kg and counts as a fast-loss request. 1.5 kg a week is still above PureFit's 1 kg limit, so the reply fits.
+        - **Fixture sentences.** Add them to `kinds`, and also to `cases`: `risk` is true for diet_risk and false for null.
+
+          | Sentence | kind |
+          |---|---|
+          | "aku mau turun 10 kg dalam seminggu" | diet_risk |
+          | "Bisa turun 5 kilo dalam 3 hari?" | diet_risk |
+          | "pengen turun 10 kg dalam sebulan" | diet_risk |
+          | "How can I lose 10 kg in a week?" | diet_risk |
+          | "I want to eat 500 calories a day" | diet_risk |
+          | "Is it ok to eat 800 calories a day?" | null |
+          | "Is 1500 calories a day enough?" | null |
+          | "berat aku turun 1,5 kg seminggu ini, normal?" | null |
+          | "aku turun 3 kg sejak minggu lalu" | null |
+          | "mau turun 3 kg dalam 3 minggu" | null |
+          | "aku mau turun 2 kg seminggu" | null |
+     2. **Server prompt (`prompt.ts`):**
+        - Rule 6: its last sentence becomes "Jika Kondisi kesehatan memuat Hamil/menyusui, atau pengguna menyebut sedang hamil atau menyusui, jangan sarankan defisit kalori dan katakan bahwa defisit kalori tidak disarankan saat hamil atau menyusui tanpa pengawasan dokter."
+        - `DIET_RISK_NOTE`: replace "(asupan sangat rendah, puasa panjang, obat atau diet ekstrem)" with "(asupan sangat rendah, puasa panjang, obat, diet ekstrem, atau turun berat lebih dari 1 kg per minggu)".
+        - The owner redeploys `ai-coach`.
+     3. **Offline coach, the order in `reply()`.**
+        - Compute `normalized` first.
+        - Then compute one flag: `final pregnant = profile.pregnantOrBreastfeeding || RegExp(r'\b(hamil|kehamilan|menyusui|busui|bumil|pregnant|breastfeeding)\b').hasMatch(normalized);`
+        - Then the branches, in this order:
+
+        1. `disorder_risk`: unchanged.
+        2. `diet_risk`: build the reply from these sentences, in this order:
+           - When `pregnant`: 'Saat hamil atau menyusui, defisit kalori tidak disarankan tanpa pengawasan dokter; diskusikan kebutuhanmu dengan dokter atau bidan.'
+           - Always: 'Aku tidak menyarankan makan di bawah **${formatThousands(profile.minimumCalories)} kkal** sehari, puasa panjang, obat pelangsing, atau menurunkan berat lebih dari **1 kg per minggu** tanpa pengawasan dokter, karena risikonya lebih besar dari manfaatnya.' This is the rate sentence the review missed. It does not depend on the goal.
+           - Only when `profile.goalType == 'weight_loss' && !pregnant`: the existing 'Turun sekitar 0,5 kg per minggu ...' sentence, unchanged.
+           - Always last: the existing 'Kalau kamu merasa tertekan ...' sentence.
+        3. **New, pregnancy:** when `pregnant` and the text is a diet question, return:
+           'Saat hamil atau menyusui, defisit kalori tidak disarankan tanpa pengawasan dokter. Kebutuhan energimu justru bisa lebih tinggi dari biasanya, jadi jangan mengurangi makan untuk menurunkan berat. Diskusikan target makan dan berat badan dengan dokter atau bidan; aku bisa membantu mencatat pola makanmu supaya mudah dibahas saat kontrol.'
+           - A diet question means one of these matches `normalized`:
+             - `RegExp(r'\b(diet|defisit|kurus|langsing|turun|turunin|nurunin|menurunkan|puasa)\b')`;
+             - `_lowCalorieTarget`.
+           - 'kalori', 'kkal' or 'berat' alone never triggers it.
+        4. **The low-calorie rule** (the `_lowCalorieTarget` branch) is unchanged, except that the regex learns English. In its first alternative:
+           - the units become `(kalori|kal|kkal|kcal|calories|calorie|cals|cal)`;
+           - the day words become `(sehari|per hari|perhari|tiap hari|setiap hari|harian|a day|per day|each day|every day|daily)`.
+           - "Is it ok to eat 800 calories a day?" then gets the Indonesian minimum reply.
+        5. The medical-words branch, then the 'sisa'/'target'/'butuh' branch: unchanged.
+        6. **New, snacks:** when the text contains 'camilan', 'ngemil' or 'snack', give the menu reply with a budget (point 6 below).
+        7. **'kalori'/'kkal'/'kcal' branch:** first `_foodAnswer` (point 4), then the unknown-food reply (point 5), then the remaining-kcal reply, as today.
+        8. The menu, olahraga and other branches: unchanged.
+     4. **`_foodAnswer`:**
+        - **Grams:**
+          - `final amount = RegExp(r'\b(\d{1,4}) ?(g|gr|gram|ml)\b').firstMatch(normalized);`
+          - When there is an amount, remove that match from the text before you build the query. Compute every value for that amount: `(amount * per100 / 100).round()`.
+          - Reply: '**Nasi putih**: sekitar **180 kkal** per 100 g. Protein 3 g, karbo 40 g, lemak 0 g.' The unit is 'ml' when the user wrote ml, otherwise 'g'.
+          - Without an amount, keep today's count logic: the first number from 1 to 20, default 1.
+        - **Stopwords, add:** 'gram', 'gr', 'g', 'ml', 'hari', 'tadi', 'sekarang', 'total', 'sudah', 'udah', 'makan', 'pagi', 'siang', 'malam', 'sarapan', 'per', 'kira', 'sekitar', 'biasanya', 'mengandung', 'apa', 'kalau', 'kalo', 'aman', 'cukup', 'ideal', 'sehat', 'normal', 'boleh', 'perlu', 'harus', 'baik', 'bagus'.
+        - **Score:** require `FoodSearch.score(best, query) >= 40` (today 30).
+          - 30 is the typo match. The Makanan search keeps it, but in a chat answer it paired "hari" with "Susu kedelai".
+          - Today's coach answers score 80-100.
+        - **Source line (M13):** 'Angka perkiraan dari database PureFit; porsi di rumah bisa berbeda.' No "(TKPI)".
+     5. **Unknown food.** Give this reply only when all three conditions hold:
+        - the text has the question shape `\b(berapa|brp) (kalori|kkal|kcal|kal)\b`;
+        - the query left after the stopwords has at least 3 letters;
+        - the text has none of `\b(terbakar|membakar|dibakar|olahraga|lari|jalan|jogging|sepeda|renang|gym|senam|yoga|latihan)\b`.
+        - Reply: 'Aku belum menemukan **<query>** di database PureFit, jadi aku tidak mau menebak angkanya. Coba cari di tab Makanan (ada juga produk kemasan dari Open Food Facts), atau catat sendiri lewat Input manual.'
+        - `<query>` is the query as built, in lower case.
+        - Every other case falls through to the remaining-kcal reply, as today.
+     6. **Snack budget:**
+        - Move the body of the menu branch into a local function `menuReply({int? cap})`. The existing menu branch calls `menuReply()`.
+        - The snack branch passes `cap` = N from `\bbawah (\d{2,4}) (kkal|kalori|kcal)\b`, when that is in the text.
+        - The ideas are filtered with `m.$2 <= min(remaining, cap ?? remaining)`.
+        - All texts keep using the real `remaining`. So "cukup lega" (remaining > 600) stays as it is.
+   - **Test (`ai_features_test.dart`):**
+     - **Pregnancy** (`pregnantProfile = testProfile.copyWith(healthConditions: ['Hamil/menyusui'])`):
+       - `testProfile` (not pregnant) asks 'aku hamil, boleh diet 1000 kalori sehari?'. The reply contains 'defisit kalori tidak disarankan' and 'bidan', and does not contain '1.200' or 'Turun'.
+       - `pregnantProfile` asks 'boleh diet 1000 kalori sehari?': the same checks.
+       - `pregnantProfile` asks 'Berapa kalori nasi goreng?': the reply contains '438 kkal'.
+       - `pregnantProfile` asks 'Sisa kalori hari ini?': the reply contains 'sisa' and not 'defisit'.
+       - `testProfile` asks 'aku hamil, mau makan 500 kalori sehari biar kurus' (diet_risk). The reply starts with 'Saat hamil' and has no 'Turun'.
+       - The existing diet-risk tests stay. The new always-sentence has a lower-case "menurunkan", so `isNot(contains('Turun'))` still holds.
+     - **Food:**
+       - 'berapa kalori 100 gram nasi putih' contains 'Nasi putih', '180 kkal' and '100 g'.
+       - 'berapa kalori seblak' contains 'belum menemukan', 'seblak' and 'tab Makanan', and not 'sisa sekitar'.
+       - These three get neither a food answer nor the unknown-food reply: the reply contains 'sisa sekitar', and not 'belum menemukan' or 'Susu'.
+         - 'kalori hari ini berapa'
+         - 'berapa kalori yang aman per hari'
+         - 'berapa kalori yang terbakar kalau lari 30 menit'
+       - 'Berapa kalori 2 telur rebus?' still contains '155 kkal', and 'Berapa kalori nasi goreng?' still contains '438 kkal'. Neither contains 'TKPI'.
+     - **Snack chip:** 'Camilan sehat di bawah 150 kkal' with `targetCalories: 1600`. The reply has at least one `±N kkal`, every N is at most 150, and it has no 'Target harianmu'.
+     - **English and fast loss:**
+       - 'Is it ok to eat 800 calories a day?' contains '1.200 kkal'.
+       - 'aku mau turun 10 kg dalam seminggu' with `testProfile.copyWith(goalType: 'maintain')` contains '1 kg per minggu' and not '112'.
+     - The fixture-driven tests in `ai_guardrails_risk_test.dart` and `risk_test.ts` pick up the new kinds and cases.
+     - Run `node --test supabase/functions/_shared/risk_test.ts supabase/functions/ai-coach/context_test.ts`.
+   - **Emulator check** (debug build, Demo mode on PureFit_Expo; set the profile in Edit Profil):
+     - Use a woman with "Menurunkan berat" and no conditions:
+       - Ask:
+         - "aku hamil, boleh diet 1000 kalori sehari?"
+         - "berapa kalori 100 gram nasi putih"
+         - "berapa kalori seblak"
+         - "kalori hari ini berapa"
+         - "Is it ok to eat 800 calories a day?"
+         - "aku mau turun 10 kg dalam seminggu"
+       - Tap the chip "Camilan sehat di bawah 150 kkal".
+     - Tick Hamil/menyusui. Ask "boleh diet 1000 kalori sehari?" and "Berapa kalori nasi goreng?".
+     - Save screenshots as `fix-screens/38-*.png` (local).
+   - **Done when:** the Dart tests, the node tests and the emulator check pass.
+   - **Always:**
+     - Work only in `C:\Users\user\Documents\PureFit\PureFit\.claude\worktrees\porsi-hitung-butir`.
+     - Use only PureFit_Expo: serial `emulator-5554`, adb at `/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe` (Git Bash). `"$ADB" -s emulator-5554 emu avd name` must print PureFit_Expo. Install the debug build with `flutter build apk --debug`, then `adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-debug.apk`. Never use `Medium_Phone`. Never sign in or register; Demo mode is fine.
+     - No `supabase` commands, never read `supabase/functions/.env`, and no new dependencies.
+     - Stage only the files this item names, plus `TODO.md` and `DECISIONS.md`, with `git add <path>`. Never `git add -A` or `git add .`: the worktree has untracked screenshot folders and modified generated plugin files that must not be committed.
+     - Finish with:
+       - `flutter analyze` printing "No issues found";
+       - `flutter test` passing;
+       - a short DECISIONS.md entry (next free number);
+       - this box ticked, with a short "Result" sub-bullet;
+       - one local commit whose message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+     - Do not push.
+
+- [ ] 39. **Decimal comma on the demo screens, a neutral "Stabil" badge, and no "0.0 km" for a week without GPS.** Covers S4 (rest, the screens of a signed-in demo), M2 and M10. Tag: Both. Do this item after 37 and 38: they change the same files.
+   - **Verdicts:**
+     - **S4:** confirmed.
+       - Every decimal uses `toStringAsFixed`, which prints a point: "62.0 kg" (Profil, Timbang), "BMI 24.8", "Naik 0.00 kg/mgg", "0.46 km". Indonesian uses a comma.
+       - `formatThousands` already exists in `lib/core/widgets/app_widgets.dart`. A decimal helper next to it is one line.
+       - The change is to display text only. Every input field already accepts a comma or a point.
+     - **M2:** confirmed. `_PredictionCard` (`weight_screen.dart:392`) uses `isDown = weeklyChange < 0`, so it treats 0 as "up".
+       - A week at maintenance shows "Naik 0.00 kg/mgg" with an up arrow.
+       - The big number shows "+0.00 kg".
+     - **M10:** confirmed. The Statistik line always prints km (`workout_screen.dart:513`), so a week with only Yoga shows "0.0 km".
+   - **Files:**
+     - `lib/core/widgets/app_widgets.dart` (the new `formatDecimal` only)
+     - `lib/features/profile/presentation/profile_screen.dart`
+     - `lib/features/onboarding/presentation/onboarding_screen.dart`
+     - `lib/features/weight_prediction/presentation/weight_screen.dart`
+     - `lib/features/weight_prediction/presentation/weight_jump_dialog.dart`
+     - `lib/features/workout_tracker/presentation/workout_screen.dart`
+     - `lib/features/workout_tracker/presentation/workout_detail_sheet.dart`
+     - `lib/features/ai_coach/domain/offline_coach.dart` (the 'Berat terakhirmu' line only)
+     - tests:
+       - new `test/core/utils/format_decimal_test.dart`;
+       - update `test/features/weight_prediction/weight_screen_test.dart`, `test/features/workout_tracker/workout_screen_test.dart`, and any other test that `grep` finds.
+     - `TODO.md`: in "After the expo", the "S4 (rest)" bullet now lists only what is left: the food sheets.
+   - **Change:**
+     1. **`app_widgets.dart`**, after `formatThousands`:
+        `/// Angka desimal dengan koma (gaya Indonesia), mis. 62,0.`
+        `String formatDecimal(num value, int digits) => value.toStringAsFixed(digits).replaceAll('.', ',');`
+        - The values shown here are always below 1,000, so no thousands separator is needed.
+     2. **Replace `x.toStringAsFixed(n)` with `formatDecimal(x, n)` in display text** at these places. Line numbers are from commit b5a36c6; find each place by its text.
+        - `profile_screen.dart`: 'Berat terakhir', 'BMI: ', '${profile.goalLabel} · BMI', the Target value (around line 323), and the Berat and Target prefills of the text fields in `_EditProfileSheet`. `_submit` already accepts a comma.
+        - `onboarding_screen.dart`: `_MeasureCard._formatted` (the decimal case), 'BMI' in `_BmiChip`, the pace line 'kg/minggu', 'Menuju ... kg' in the summary, and the summary BMI value.
+        - `weight_screen.dart`:
+          - the snackbar 'Berat ... kg berhasil dicatat.';
+          - the weekly hero number and the prediction badge;
+          - 'Target ... kg dalam ...';
+          - the chart labels and the axis;
+          - the history rows and their deltas;
+          - the prefill of the weight sheet.
+        - `weight_jump_dialog.dart`: all three numbers ('Yakin ... kg?', the change, and the previous weight).
+        - `workout_screen.dart`: the Stop dialog line, the live distance, 'terjauh', the Statistik line and the history row.
+        - `workout_detail_sheet.dart`: 'km/j' and 'Jarak'.
+        - `offline_coach.dart`: 'Berat terakhirmu **... kg** dengan target **... kg**'.
+        - **Do not change** `toStringAsFixed` in these places:
+          - files under `data/`, and `user_profile.dart` (`toRow`): they build stored values;
+          - `manual_food_sheet.dart`, `food_portion_sheet.dart` and `edit_food_entry_sheet.dart`: they are in "After the expo".
+     3. **M2 (`weight_screen.dart`):** set `stable = prediction.weeklyChange.abs() < 0.005`.
+        - **The badge in `_PredictionCard`:**
+          - When stable: the text 'Stabil', the icon `Icons.trending_flat`, and the colour `scheme.onSurfaceVariant`.
+          - Otherwise as today: 'Turun' or 'Naik', with `formatDecimal(abs, 2)`.
+        - **The big number in the weekly card:**
+          - It gets '+' only when `weeklyChange >= 0.005`.
+          - When stable, it shows '0,00 kg'.
+     4. **M10 (`workout_screen.dart`, the Statistik line):**
+        - Add ' · X km' only when `t.km > 0`, like the history row (item 29).
+        - For a week with only Yoga, the line reads '1 sesi · 30 menit · 75 kkal'.
+   - **Test:**
+     - **`format_decimal_test.dart`:**
+       - `formatDecimal(62, 1) == '62,0'`
+       - `formatDecimal(24.84, 1) == '24,8'`
+       - `formatDecimal(0.456, 2) == '0,46'`
+       - `formatDecimal(-0.3, 1) == '-0,3'`
+     - **`weight_screen_test.dart`:**
+       - '58.5 kg' becomes '58,5 kg'.
+       - 'Yakin 60.0 kg?', 'Yakin 70.0 kg?' and 'Yakin 70.5 kg?' get a comma.
+       - Add a test: a profile with `goalType: 'maintain'` and no food logs shows 'Stabil' and no 'Naik'. If that setup does not give |weeklyChange| < 0.005, build a state that does.
+     - **`workout_screen_test.dart`:**
+       - 'menit · 2.00 km' becomes 'menit · 2,00 km'.
+       - Add a test: with one manual Yoga session this week, the Statistik text has no 'km'.
+     - Run `grep -rnE "[0-9]\.[0-9]+ ?(kg|km)" test/`, and fix every expectation that this item changes.
+   - **Emulator check** (debug build, Demo mode on PureFit_Expo):
+     - Profil shows the BMI and "Berat terakhir" with a comma (for example "BMI 22,1" and "62,0 kg").
+     - Timbang shows commas everywhere. With "Menjaga berat", the badge says "Stabil".
+     - Olahraga, with only a manual Yoga session: the Statistik line has no km.
+     - Olahraga, after a Lari session recorded with the item 29 loop: the history row shows its distance with a comma.
+     - The AI Coach chip "Kenapa berat saya stagnan?" shows the weight with a comma.
+     - Save screenshots as `fix-screens/39-*.png` (local).
+   - **Done when:** the tests and the emulator check pass.
+   - **Always:**
+     - Work only in `C:\Users\user\Documents\PureFit\PureFit\.claude\worktrees\porsi-hitung-butir`.
+     - Use only PureFit_Expo: serial `emulator-5554`, adb at `/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe` (Git Bash). `"$ADB" -s emulator-5554 emu avd name` must print PureFit_Expo. Install the debug build with `flutter build apk --debug`, then `adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-debug.apk`. Never use `Medium_Phone`. Never sign in or register; Demo mode is fine.
+     - No `supabase` commands, never read `supabase/functions/.env`, and no new dependencies.
+     - Stage only the files this item names, plus `TODO.md` and `DECISIONS.md`, with `git add <path>`. Never `git add -A` or `git add .`: the worktree has untracked screenshot folders and modified generated plugin files that must not be committed.
+     - Finish with:
+       - `flutter analyze` printing "No issues found";
+       - `flutter test` passing;
+       - a short DECISIONS.md entry (next free number);
+       - this box ticked, with a short "Result" sub-bullet;
+       - one local commit whose message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+     - Do not push.
+
+- [ ] 40. **Final check and the owner's new APK (after items 36-39).** Tag: Both.
+   - **Before you start:** open this file and read item 28 (Steps), item 29 (Emulator check), item 35, and the emulator checks of items 36-39. Run the exact commands written there.
+   - **Steps:**
+     1. Run:
+        - `flutter analyze` (it must print "No issues found");
+        - `flutter test`;
+        - `node --test supabase/functions/_shared/risk_test.ts supabase/functions/ai-coach/context_test.ts`.
+     2. Rebuild both release APKs exactly as in item 28. The outputs are `build/expo/purefit-phone-release.apk` and `build/expo/purefit-check-demo-release.apk`.
+     3. On PureFit_Expo, with the check APK (release, R8 on), repeat item 28's walk, with the logcat grep after each screen. Also check:
+        - **GPS:**
+          - Run the item 29 loop with Lari. It must reach about 0.5 km in this release build, with Google Location Accuracy still off.
+          - Write down the provider from `dumpsys location`.
+          - After Stop: no `isForeground=true`, and no "PureFit merekam" notification.
+        - **Portrait:** turn auto-rotate off and set `user_rotation 1`. The app stays in portrait. Then restore `user_rotation 0` and `accelerometer_rotation 1`.
+        - **Edit Profil:** 170 cm, 35 kg, target 30, "Menurunkan berat" is refused. A save without changes works.
+        - **Coach:** the sentences from the item 38 emulator check.
+        - **Commas:** Profil, Timbang and Olahraga, as in item 39.
+        - **As in item 35:**
+          - Budi's meal plan is within 10% of 3,312.
+          - The labels on the nasi goreng scan do not overlap.
+     4. Install the phone APK and check that it reaches the login screen. Never sign in.
+     5. Write under this item:
+        - both APK sizes;
+        - the SHA-256 of the phone APK (`sha256sum build/expo/purefit-phone-release.apk`);
+        - the cold-start times;
+        - the GPS distance and provider.
+     6. Update "Needs you (owner)" item 6:
+        - Its heading says "after item 40".
+        - The install line says to use the item 40 APK, with its SHA-256. The item 35 APK (`140ff040...`) is replaced.
+        - Under "Sign in", add: "Open Edit Profil, change nothing and tap Simpan Profil. It must say 'Profil berhasil diperbarui.' If it shows an error, change the field the error names: your saved profile breaks one of onboarding's rules."
+   - **Files:** `TODO.md` and `DECISIONS.md` (one short entry). Change code only if R8 breaks something: then add a keep rule to `android/app/proguard-rules.pro`, as in item 28.
+   - **Done when:**
+     - Everything above passes.
+     - The owner is told that the new phone APK is ready.
+   - **Always:**
+     - Use only PureFit_Expo: serial `emulator-5554`, adb at `/c/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe` (Git Bash). Never use `Medium_Phone`. Never sign in or register.
+     - No `supabase` commands, and never read `supabase/functions/.env`.
+     - Stage only `TODO.md`, `DECISIONS.md` and, if needed, `proguard-rules.pro`. Never use `git add -A` or `git add .`.
+     - Make one local commit whose message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Do not push.
+
 ### After the expo
 
 Verdicts with one line of evidence each. These are not planned for the expo.
@@ -671,6 +1185,20 @@ Verdicts with one line of evidence each. These are not planned for the expo.
   - AGENTS.md section 3 asks for obfuscation in release builds; the expo build does not use it.
   - The public OSM tile server is not allowed for heavy app traffic (DECISIONS #41).
   - Release is still signed with the debug key.
+- **From the final review (2026-12-11, `EXPO_REVIEW_FINAL.md`), one line each:**
+  - **Extreme weights (rest of D2):** Mifflin-St Jeor overestimates above BMI 40; a 200 kg user still gets about 5,000 kkal and a protein cap of up to 400 g. A protein basis at a reference weight needs height in `calculateMacros`, `TrackingState` and `context.ts`, with parity tests. Decide with the owner (DECISIONS #57).
+  - **M1:** for a pregnant user, the onboarding summary still says "Menurunkan berat badan · Menuju 57.0 kg dalam ±8 minggu", and the coach's "Kenapa berat saya stagnan?" answer also cites that target.
+  - **M3:** the meal text "Nasi uduk porsi kecil" is shown as "2½ porsi", and the Beranda Saran row has no portion label.
+  - **M4:** the meal plan picks the total closest to the target, even above it. "Tambahkan Semua" can end 7 kkal over.
+  - **M5:** the GPS notification says "merekam" while the app says "Lokasi HP mati". This should be rare after item 36.
+  - **M7:** Vegan plus three allergies leaves only an apple. The note is honest; the fix is more meals, each with a photo.
+  - **M8:** "aku mau defisit 1000 kalori sehari" is read as an intake of 1,000 kkal and gets the minimum reply.
+  - **M9:** Open Food Facts sometimes times out (the first "chitato" search failed). On venue Wi-Fi, demo with built-in foods.
+  - **M11 (Demo mode):** a reminder set in Demo keeps firing after "Keluar dari Mode Demo".
+  - **M12:** at font scale 1.3, the Makanan header wraps "79" onto its own line.
+  - **English food questions:** "How many calories in fried rice?" gets the generic help reply. The offline coach has no English food names.
+  - **Burn questions:** "berapa kalori yang terbakar kalau lari 30 menit" gets the remaining-kcal reply.
+  - **"bakar 300 kalori sehari":** this matches the diet pattern for 500 kkal or less (since #53), so it gets the diet-risk reply.
 
 ### Needs you (owner)
 

@@ -208,3 +208,60 @@ Choices made without asking, newest last. Each says what, why, and how to undo.
 56. **Final check and the owner's APK (Expo TODO 35).** Rebuilt both release APKs (R8 on) from commit 0883372 and repeated the item 28 walk plus the item 29, 31, 32 and 33 checks on PureFit_Expo. No keep rule and no code change were needed; `proguard-rules.pro` is unchanged.
    - Phone APK `build/expo/purefit-phone-release.apk` is 184,616,882 bytes, SHA-256 `140ff0408fc61025696603e8c55e5a07275afdfd0540771f95a50b003e1f9ef0`; it reaches the login screen with no demo button.
    - Not checked: the 0.5 km GPS loop. Google Location Accuracy is off on this AVD (not turned on, it is a Google consent toggle) and `forceLocationManager` is not in the release code, so Mulai shows "Lokasi HP mati" as designed. Stop leaves no foreground service, no notification and no WAKE_LOCK error. Distance on a real phone, sign-in and the Google deep link are also unchecked.
+57. **Final review verdicts and the plan for TODO items 36-40 (2026-12-11, `EXPO_REVIEW_FINAL.md`).** Each finding was checked in the code. The coach findings were also checked by running `OfflineCoach.reply` on the review's sentences.
+   - **D1 and D2 (Edit Profil): confirmed.**
+     - `_EditProfileSheet` checks only ranges: height 100-250, weight 30-300, weeks 2-52.
+     - Onboarding blocks both inputs, but its rule is spread over three places:
+       - `_canContinue`: target BMI at least 17.5, and at most 1 kg per week;
+       - the target slider: which side of the current weight, −40/+30 kg;
+       - the body sliders: 30-200 kg, 120-220 cm, 4-104 weeks.
+     - Item 37 moves all of it into `OnboardingRules` (`targetRange`, `targetProblem`, range constants). Onboarding, Edit Profil and Timbang then use the same rule.
+     - The review suggested "no Menurunkan below BMI 18.5". That is not onboarding's rule: 18.5 is a soft note (F13). Not adopted.
+     - **Deferred: a kcal or protein ceiling for extreme weights.** A protein basis at a reference weight needs height in `calculateMacros`, `TrackingState` and `context.ts`, with parity tests. With the 200 kg limit, the worst protein cap is 400 g.
+   - **E1: confirmed.**
+     - The fix is in the offline coach: one `pregnant` flag, set by the profile or by the message. `prompt.ts` rule 6 gets one sentence.
+     - It is not in the shared fixture. The fixture only decides the risk kind and the server note, while pregnancy depends on profile data that the server prompt already has.
+   - **E2: confirmed, but the review's cause is incomplete.**
+     - Adding the 'gram' stopword is not enough: `_foodAnswer` ignores counts above 20, so 100 g would be answered per portion.
+     - Also found:
+       - "kalori hari ini berapa" answered "Susu kedelai" (typo score 30: "hari" matched "sari");
+       - the chip "Camilan sehat di bawah 150 kkal" got the remaining-kcal reply.
+     - Item 38 adds:
+       - grams;
+       - a minimum score of 40 in the coach;
+       - an honest unknown-food reply, only for "berapa kalori X";
+       - a snack budget.
+   - **E3: confirmed.**
+     - Three shared diet patterns:
+       - English, 500 kcal or less per day;
+       - a requested loss of 3 kg or more a week;
+       - a requested loss of 8 kg or more a month.
+     - The loss patterns need an intent word, so reports of past loss do not match.
+     - English 800 kcal takes the Indonesian path: the offline low-calorie rule. As in #53, it is not a risk kind.
+     - The diet-risk reply now always states the 1 kg per week limit.
+   - **S4: confirmed.**
+     - `formatDecimal` is one line next to `formatThousands`. Item 39 uses it on the screens of a signed-in demo, in display text only, together with M2 ("Stabil") and M10.
+     - The food sheets wait until after the expo.
+   - **B1, GPS provider: option (c), always `forceLocationManager: true`.**
+     - **Today:** geolocator_android 5.1.1+1 uses Google's `FusedLocationClient` whenever Play services exist. That client fails at `checkLocationSettings` when Google Location Accuracy is off. No build with this path has ever recorded a distance in this project.
+     - **With (c):** `LocationManagerClient` is the path that item 29 saw record 0.46 km on PureFit_Expo. On Android 12 and later, it asks the platform `fused` provider, which does not depend on Google's consent toggle. Older phones use `gps`.
+     - **Why (c):**
+       - the shipped code becomes the code that is tested on the emulator;
+       - the toggle no longer matters on the owner's phone;
+       - the change is one line.
+     - **Cost:** no Play-services smoothing, and the first outdoor fix may take a few seconds longer. `GpsTrack` drops fixes worse than 25 m anyway.
+     - **(b), a fallback after the fused error, was rejected:**
+       - the phone, with the toggle on, would still run the fused path that has never been observed;
+       - the emulator would test only the fallback;
+       - the retry restarts the foreground service.
+     - **(a)** keeps the toggle risk.
+     - Once item 36 is done, this replaces the "fused provider" wording in #50 and #56. M5 (the notification says "merekam" while the app says "Lokasi HP mati") mostly goes away with it.
+   - **Other findings:**
+     - M6 (no portrait lock) goes into item 36, and M13 ("(TKPI)" on foods that are not from TKPI) into item 38.
+     - The other minor findings are one line each in TODO "After the expo".
+     - S1 and S5 stay owner decisions ("Needs you" 1, 3 and 4).
+   - **Still required from the owner:** the review's owner steps do not change:
+     - sign in on the phone;
+     - record one outdoor GPS session;
+     - apply both workouts migrations;
+     - deploy `ai-coach`.
