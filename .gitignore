@@ -54,3 +54,6 @@ ml/food_detector/
 
 # Hasil uji AI Coach (dibuat ulang dengan run_eval.ts)
 supabase/functions/ai-coach/eval/results/
+
+# Supabase CLI (project yang di-link, lokal)
+supabase/.temp/

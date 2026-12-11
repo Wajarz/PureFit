@@ -19,12 +19,12 @@ class AppConfig {
 
   static const supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://razejygemethrskkymlz.supabase.co',
+    defaultValue: 'https://mwhodzwlierppceoilwe.supabase.co',
   );
 
   static const supabasePublishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',
-    defaultValue: 'sb_publishable_fQIAUgMNi1LZwyLg-FuFyQ_bydggdyG',
+    defaultValue: 'sb_publishable_xIZtuhaKNoEkhIzd2osghw_cECZkoQY',
   );
 
   /// Deep link untuk kembali ke aplikasi setelah login Google / reset
