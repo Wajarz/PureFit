@@ -27,6 +27,11 @@ void main() {
   }
 
   Future<void> fill(WidgetTester tester, String label, String text) async {
+    // Makro ada di bagian lipat "opsional"; buka dulu kalau belum terlihat.
+    if (find.widgetWithText(TextField, label).evaluate().isEmpty) {
+      await tester.tap(find.text('Protein, karbo, lemak (opsional)'));
+      await tester.pumpAndSettle();
+    }
     await tester.enterText(find.widgetWithText(TextField, label), text);
   }
 
@@ -105,6 +110,56 @@ void main() {
     expect(result?.protein, 1.5);
     expect(result?.grams, 50);
     expect(result?.saveToDatabase, isTrue);
+  });
+
+  testWidgets('nama yang ada di PureFit: pilih saran, tanpa isi kalori', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const nasiGoreng = FoodItem(
+      id: 'nasi_goreng',
+      name: 'Nasi goreng',
+      category: 'Makanan pokok',
+      servingLabel: '1 piring',
+      servingSize: 250,
+      caloriesPer100: 175,
+      proteinPer100: 5.6,
+      carbsPer100: 24,
+      fatPer100: 6.4,
+      source: 'local',
+    );
+    ManualFoodInput? result;
+    FoodItem? used;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => result = await showManualFoodSheet(
+              context,
+              mealType: 'lunch',
+              suggest: (q) => q.toLowerCase().contains('nasi') ? const [nasiGoreng] : const [],
+              onUseFood: (food) => used = food,
+            ),
+            child: const Text('buka'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('buka'));
+    await tester.pumpAndSettle();
+
+    await fill(tester, 'Nama makanan', 'seblak');
+    await tester.pump();
+    expect(find.text('Nasi goreng'), findsNothing);
+
+    await fill(tester, 'Nama makanan', 'nasi gor');
+    await tester.pump();
+    expect(find.text('438 kkal'), findsOneWidget);
+    await tester.tap(find.text('Nasi goreng'));
+    await tester.pumpAndSettle();
+    expect(used?.id, 'nasi_goreng');
+    expect(result, isNull);
+    expect(find.text('Input manual'), findsNothing);
   });
 
   test('toCustomFood memakai desimal', () {

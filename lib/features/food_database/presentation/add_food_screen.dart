@@ -121,12 +121,18 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
   }
 
   Future<void> _manualEntry() async {
+    final repository = ref.read(foodRepositoryProvider);
+    FoodItem? picked;
     final input = await showManualFoodSheet(
       context,
       mealType: _mealType,
       initialName: _query.trim(),
+      suggest: (query) => repository.searchLocal(query, limit: 3),
+      onUseFood: (food) => picked = food,
     );
-    if (input == null || !mounted) return;
+    if (!mounted) return;
+    if (picked != null) return _pickFood(picked!);
+    if (input == null) return;
     ref.read(trackingProvider.notifier).addFoodLog(
           name: input.name,
           calories: input.calories,
@@ -290,7 +296,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                 child: _ActionCard(
                   icon: Icons.edit_note_rounded,
                   title: 'Input manual',
-                  subtitle: 'Isi kalori sendiri',
+                  subtitle: 'Ketik nama, pilih porsi',
                   onTap: _manualEntry,
                 ),
               ),

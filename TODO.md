@@ -1256,7 +1256,7 @@ Verdicts with one line of evidence each. These are not planned for the expo.
    - **`ai-coach`:** deploy it with its API key secret after items 30, 32 and 38 are done; they change `context.ts`, `prompt.ts`, `index.ts` and `_shared/risk.ts`. Without it, the signed-in coach falls back to the offline rule-based replies.
    - **`delete-account`:** deploy it. Do not test "Hapus akun" on your real account.
 6. **Real-phone check (signed in, ARM), after item 40:**
-   - **Install:** `adb install -r build/expo/purefit-phone-release.apk`, the item 40 APK (SHA-256 `1021c5144efa8522f1117272ff9b54879628639dca3c4a8d82018812cfced6ab`). The item 35 APK (`140ff040...`) is replaced. If it fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, your current copy was signed with another key. Uninstall it first; you lose only on-device data (favourites, reminders, unsaved meals). Server data stays.
+   - **Install:** `adb install -r build/expo/purefit-phone-release.apk`, the APK rebuilt on 11 Dec after the Input manual change (DECISIONS #63), 184,748,018 bytes, SHA-256 `5131e1313bbdc22b941080367d14e9da55d0416fa1bc2c8b05079f366b511b12`. It replaces the item 40 APK (`1021c514...`) and the item 35 APK (`140ff040...`). If it fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, your current copy was signed with another key. Uninstall it first; you lose only on-device data (favourites, reminders, unsaved meals). Server data stays.
    - **Sign in:** Beranda shows today's data, and its macro targets equal the ones on Profil.
      - Open Edit Profil, change nothing and tap Simpan Profil. It must say 'Profil berhasil diperbarui.' If it shows an error, change the field the error names: your saved profile breaks one of onboarding's rules.
    - **Scanner (TODO 19):**

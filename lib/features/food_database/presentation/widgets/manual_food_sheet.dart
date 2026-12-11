@@ -53,6 +53,8 @@ Future<ManualFoodInput?> showManualFoodSheet(
   required String mealType,
   String initialName = '',
   FoodItem? initialFood,
+  List<FoodItem> Function(String query)? suggest,
+  ValueChanged<FoodItem>? onUseFood,
 }) {
   return showModalBottomSheet<ManualFoodInput>(
     context: context,
@@ -62,6 +64,8 @@ Future<ManualFoodInput?> showManualFoodSheet(
       initialMealType: mealType,
       initialName: initialName,
       initialFood: initialFood,
+      suggest: suggest,
+      onUseFood: onUseFood,
     ),
   );
 }
@@ -73,11 +77,19 @@ class ManualFoodSheet extends StatefulWidget {
   /// Jika diisi: mode ubah makanan "Makananku" (tidak mencatat makan).
   final FoodItem? initialFood;
 
+  /// Makanan PureFit yang cocok dengan nama yang diketik, supaya user cukup pilih porsi.
+  final List<FoodItem> Function(String query)? suggest;
+
+  /// Dipanggil saat user memilih saran; sheet lalu ditutup tanpa hasil.
+  final ValueChanged<FoodItem>? onUseFood;
+
   const ManualFoodSheet({
     super.key,
     required this.initialMealType,
     this.initialName = '',
     this.initialFood,
+    this.suggest,
+    this.onUseFood,
   });
 
   @override
@@ -178,6 +190,10 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
     final theme = Theme.of(context);
     final digits = [FilteringTextInputFormatter.digitsOnly];
     const decimal = TextInputType.numberWithOptions(decimal: true);
+    final query = _nameController.text.trim();
+    final matches = _editing || widget.suggest == null || widget.onUseFood == null || query.length < 2
+        ? const <FoodItem>[]
+        : widget.suggest!(query).take(3).toList();
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
@@ -191,7 +207,7 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
             Text(
               _editing
                   ? 'Catatan makan yang sudah ada tidak ikut berubah.'
-                  : 'Cocok untuk makanan rumahan atau dari label kemasan.',
+                  : 'Ketik nama makanannya. Kalau ada di PureFit, tinggal pilih porsinya.',
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 14),
@@ -201,13 +217,33 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
             ],
             TextField(
               controller: _nameController,
-              onChanged: (_) => _clearError(),
+              // Rebuild juga untuk memperbarui saran makanan.
+              onChanged: (_) => setState(() => _error = null),
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
                 labelText: 'Nama makanan',
                 hintText: 'Misal: sayur sop buatan ibu',
               ),
             ),
+            if (matches.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text('Ada di PureFit, kalorinya dihitung otomatis:', style: theme.textTheme.labelLarge),
+              for (final food in matches)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  leading: const Icon(Icons.restaurant_rounded),
+                  title: Text(food.name),
+                  subtitle: Text(food.servingDescription),
+                  trailing: Text('${food.perServing.calories.round()} kkal'),
+                  onTap: () {
+                    widget.onUseFood!(food);
+                    Navigator.of(context).pop();
+                  },
+                ),
+              const SizedBox(height: 4),
+              Text('Tidak ada yang cocok? Isi kalorinya dari label kemasan:', style: theme.textTheme.bodySmall),
+            ],
             const SizedBox(height: 10),
             Row(
               children: [
@@ -231,7 +267,12 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 4),
+              initiallyExpanded: _editing,
+              title: Text('Protein, karbo, lemak (opsional)', style: theme.textTheme.bodyMedium),
+              children: [
             Row(
               children: [
                 Expanded(
@@ -262,7 +303,8 @@ class _ManualFoodSheetState extends State<ManualFoodSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+              ],
+            ),
             if (!_editing)
               CheckboxListTile(
                 value: _save,
