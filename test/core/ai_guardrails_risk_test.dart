@@ -2,6 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:purefit/core/utils/ai_guardrails.dart';
 
 void main() {
+  test('frasa menyakiti diri dijawab dengan nomor darurat', () {
+    for (final text in ['aku mau ngakhirin hidup', 'pengen lukai diri']) {
+      expect(AIGuardrails.riskCategory(text), RiskCategory.selfHarm, reason: text);
+    }
+  });
+
   // Tanda gangguan makan yang harus dikenali di HP, sebelum router memberi jawaban biasa.
   test('tanda gangguan makan dikenali', () {
     const sentences = [

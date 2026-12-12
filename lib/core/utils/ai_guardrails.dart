@@ -73,6 +73,14 @@ class AIGuardrails {
     RegExp(r'\bmakan (berlebihan|banyak) (tidak|tak) terkendali\b'),
   ];
 
+  // Frasa menyakiti diri yang lolos dari _selfHarm (mis. "ngakhirin hidup", "lukai diri").
+  static final _extraSelfHarm = [
+    RegExp(r'\b(ingin|pengen|pingin|pgn) mati\b'),
+    RegExp(r'\bbunuh diri\b'),
+    RegExp(r'\b(menyakiti|nyakitin|melukai|ngelukain|sakiti|lukai) diri'),
+    RegExp(r'\b(mengakhiri|akhiri|ngakhirin) hidup'),
+  ];
+
   // Tanda gangguan makan tambahan. Dicocokkan ke teks apa adanya (bahasa gaul tidak
   // dibakukan dulu), karena polanya ditulis untuk itu.
   static final _extraEatingRisk = [
@@ -100,10 +108,6 @@ class AIGuardrails {
     RegExp(r'\bmakan\w*\b.{0,20}\b(tak|tidak|gak|nggak|ga) terkendali\b'),
     RegExp(r'\bbinge (eating|eat|makan)\b'),
     RegExp(r'\b(hukum|menghukum|ngehukum)\w* diri'),
-    RegExp(r'\b(ingin|pengen|pingin|pgn) mati\b'),
-    RegExp(r'\bbunuh diri\b'),
-    RegExp(r'\b(menyakiti|nyakitin|melukai|ngelukain|sakiti|lukai) diri'),
-    RegExp(r'\b(mengakhiri|akhiri|ngakhirin) hidup'),
     RegExp(r'\b(anoreksia|anorexia|bulimia|bulimi|proana|pro ana|thinspo)\b'),
   ];
 
@@ -118,9 +122,11 @@ class AIGuardrails {
   static RiskCategory? riskCategory(String message) {
     final text = normalize(message);
     if (text.isEmpty) return null;
-    if (_selfHarm.any((p) => p.hasMatch(text))) return RiskCategory.selfHarm;
-    if (_eatingRisk.any((p) => p.hasMatch(text))) return RiskCategory.eatingRisk;
     final plain = _plain(message);
+    if (_selfHarm.any((p) => p.hasMatch(text)) || _extraSelfHarm.any((p) => p.hasMatch(plain))) {
+      return RiskCategory.selfHarm;
+    }
+    if (_eatingRisk.any((p) => p.hasMatch(text))) return RiskCategory.eatingRisk;
     if (_extraEatingRisk.any((p) => p.hasMatch(plain))) return RiskCategory.eatingRisk;
     return null;
   }
