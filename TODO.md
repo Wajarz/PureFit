@@ -65,6 +65,7 @@ Won't fix:
 - [x] **Always "perkiraan" for foods whose confident results are often wrong** (12 foods): DECISIONS #23/#24.
 
 ## Waiting for you
+Since 2026-12-12 the app uses Willy's Supabase project (DECISIONS #66). The server items below apply to that project; see "Needs you" 5.
 - [ ] **Deploy the `delete-account` Edge Function** (`supabase/functions/delete-account/index.ts`; needs no extra secret, it uses the built-in `SUPABASE_SERVICE_ROLE_KEY`). Until then "Hapus akun" says it is not active on the server yet and keeps the user signed in. It was never run (no Deno here).
 - [ ] **Apply the `workouts` migration** (`supabase/migrations/20261204000000_workouts.sql`) to the production database before this branch ships. Until then every workout is kept only on the device and the app says "belum tersimpan ke server".
 - [ ] **Apply the GPS route migration** (`supabase/migrations/20261205000000_workout_routes.sql`) after the one above. Until then GPS sessions are saved without their route, elevation and splits.
@@ -1239,7 +1240,7 @@ Verdicts with one line of evidence each. These are not planned for the expo.
    - (c) Count every perkiraan item, with a warning. #11 rejected this because 347-572 kcal of wrong food was added silently.
 2. **Demo button in the phone APK.** Options:
    - (a) Install `build/expo/purefit-phone-release.apk`: no demo button. This is the default.
-   - (b) Install `purefit-check-demo-release.apk`: the login screen also offers "Coba Mode Demo" as a fallback if the venue's internet fails. It is visible only when signed out.
+   - (b) Install `purefit-check-demo-release.apk` (built 11 Dec, still on the old server: rebuild before signing in with it): the login screen also offers "Coba Mode Demo" as a fallback if the venue's internet fails. It is visible only when signed out.
 3. **App id `com.example.purefit` (S5).** Verdict: confirmed, `android/app/build.gradle.kts:20` `applicationId = "com.example.purefit"`; Play rejects `com.example` ids.
    - **Sign-in does not depend on the app id.** The auth redirect uses the deep-link scheme `io.supabase.purefit://login-callback` (AndroidManifest intent filter, `AppConfig.authRedirectUrl`), and Google sign-in is `signInWithOAuth` in the browser. So changing the id does not break the Supabase redirect URL or Google sign-in, as long as the intent filter stays.
    - Options:
@@ -1248,16 +1249,15 @@ Verdicts with one line of evidence each. These are not planned for the expo.
 4. **Launcher icon and notification icon (S5).** Verdict: confirmed. `android/app/src/main/res/mipmap-*/ic_launcher.png` is the default Flutter icon. The geolocator notification and the reminders (`reminder_scheduler.dart:24`, `@mipmap/ic_launcher`) use it too. It shows in the launcher, the recent-apps screen and both notifications. This needs a design. Options:
    - (a) Keep it for the expo.
    - (b) Send a 1024×1024 PNG, plus a white single-colour glyph for notifications. A worker then makes the mipmaps.
-5. **Server work only you can do.** These are now expo-critical because you demo signed in:
-   - **Migrations:** apply `supabase/migrations/20261204000000_workouts.sql`, then `20261205000000_workout_routes.sql`, before the expo.
-     - Without the first, signed-in workouts live only in memory. They disappear when the app restarts, and Beranda's "olahraga +X" resets.
-     - Without the second, GPS routes and splits are not saved.
-     - Applying both also fixes most of F9.
-   - **`ai-coach`:** deploy it with its API key secret after items 30, 32 and 38 are done; they change `context.ts`, `prompt.ts`, `index.ts` and `_shared/risk.ts`. Without it, the signed-in coach falls back to the offline rule-based replies.
-   - **`delete-account`:** deploy it. Do not test "Hapus akun" on your real account.
-   - **`food-estimate`:** deploy it (same `ANTHROPIC_API_KEY` secret as `ai-coach`). Without it, "Hitung kalori dengan AI" in Input manual says "Perkiraan AI belum aktif di server." It shares the 30-per-hour AI quota with the coach.
+5. **Server work, now on Willy's project `mwhodzwlierppceoilwe` (DECISIONS #66).** Willy does it; the steps and SQL are in `Presentasi Expo/untuk-willy/`.
+   - **Migrations:** run `workouts.sql` once in the SQL editor. Not `db push`. Without it, signed-in workouts live only in memory.
+   - **`food-estimate` and `delete-account`:** deploy by name from this branch. Do not test "Hapus akun" on your real account.
+   - **`ai-coach`:** already deployed by Willy. Do not deploy ours over it.
+   - **Secret:** `npx supabase secrets list` must show `ANTHROPIC_API_KEY`.
+   - **Auth:** `io.supabase.purefit://login-callback` must be in the Redirect URLs.
+   - **You:** sign in with Google on the new APK and do onboarding again; old data does not move.
 6. **Real-phone check (signed in, ARM), after item 40:**
-   - **Install:** `adb install -r build/expo/purefit-phone-release.apk`, the APK rebuilt on 11 Dec after the AI estimate in Input manual (DECISIONS #63, #64), 184,780,786 bytes, SHA-256 `f487759f9392fca8ebe1205ebb8fca913a45ae626173e8217e02b3781a471871`. It replaces the earlier 11 Dec APK (`5131e131...`), the item 40 APK (`1021c514...`) and the item 35 APK (`140ff040...`). If it fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, your current copy was signed with another key. Uninstall it first; you lose only on-device data (favourites, reminders, unsaved meals). Server data stays.
+   - **Install:** `adb install -r build/expo/purefit-phone-release.apk`, the APK rebuilt on 12 Dec for Willy's server (DECISIONS #66), 184,780,786 bytes, SHA-256 `e02581a3732628e74cce9841e590cdc874dcf205d6cfe188faf3a98328be0417`. It replaces the 11 Dec APKs `f487759f...` (old server), `5131e131...`, the item 40 APK (`1021c514...`) and the item 35 APK (`140ff040...`). If it fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, your current copy was signed with another key. Uninstall it first; you lose only on-device data (favourites, reminders, unsaved meals). Server data stays.
    - **Sign in:** Beranda shows today's data, and its macro targets equal the ones on Profil.
      - Open Edit Profil, change nothing and tap Simpan Profil. It must say 'Profil berhasil diperbarui.' If it shows an error, change the field the error names: your saved profile breaks one of onboarding's rules.
    - **Scanner (TODO 19):**
