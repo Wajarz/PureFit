@@ -355,6 +355,22 @@ void main() {
       expect(state.messages[state.messages.length - 2].isUser, isTrue);
     });
 
+    test('jawaban yang diganti server menimpa teks yang sudah tampil', () async {
+      final container = containerWith(
+        FakeAiCoachRepository(
+          chunks: ['Makan 800 kkal saja.'],
+          replacement: 'Itu di bawah batas aman.',
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      await container.read(chatProvider.notifier).send('Diet cepat');
+
+      final last = container.read(chatProvider).messages.last;
+      expect(last.content, 'Itu di bawah batas aman.');
+      expect(last.status, ChatStatus.done);
+    });
+
     test('beralih ke jawaban offline jika server tidak terjangkau', () async {
       final container = containerWith(
         FakeAiCoachRepository(

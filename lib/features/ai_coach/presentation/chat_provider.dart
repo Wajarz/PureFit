@@ -125,7 +125,13 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
     var received = false;
     try {
-      await for (final delta in repository.streamReply(clipped, snapshot)) {
+      await for (final delta in repository.streamReply(
+        clipped,
+        snapshot,
+        onReplace: (text) {
+          if (mounted) _updateReply((m) => m.copyWith(content: text));
+        },
+      )) {
         if (!mounted) return;
         received = true;
         _updateReply((m) => m.copyWith(content: m.content + delta));

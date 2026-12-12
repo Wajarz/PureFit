@@ -69,9 +69,10 @@ const testProfile = UserProfile(
 
 /// AI Coach palsu: mengalirkan potongan teks atau melempar error.
 class FakeAiCoachRepository implements AiCoachRepository {
-  FakeAiCoachRepository({this.chunks = const [], this.error});
+  FakeAiCoachRepository({this.chunks = const [], this.error, this.replacement});
 
   final List<String> chunks;
+  final String? replacement;
   final AiCoachException? error;
   final sent = <String>[];
 
@@ -82,11 +83,16 @@ class FakeAiCoachRepository implements AiCoachRepository {
   Future<List<ChatMessage>> loadHistory() async => const [];
 
   @override
-  Stream<String> streamReply(String message, CoachSnapshot snapshot) async* {
+  Stream<String> streamReply(
+    String message,
+    CoachSnapshot snapshot, {
+    void Function(String text)? onReplace,
+  }) async* {
     sent.add(message);
     if (error != null) throw error!;
     for (final chunk in chunks) {
       yield chunk;
     }
+    if (replacement != null) onReplace?.call(replacement!);
   }
 }

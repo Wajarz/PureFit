@@ -11,7 +11,13 @@ abstract class AiCoachRepository {
   Future<List<ChatMessage>> loadHistory();
 
   /// Kirim pesan dan terima jawaban sebagai potongan teks (streaming).
-  Stream<String> streamReply(String message, CoachSnapshot snapshot);
+  /// [onReplace] dipanggil jika server mengganti seluruh jawaban yang sudah
+  /// terkirim (guardrail menilai jawaban AI tidak aman).
+  Stream<String> streamReply(
+    String message,
+    CoachSnapshot snapshot, {
+    void Function(String text)? onReplace,
+  });
 
   Future<void> clearHistory();
 }
@@ -62,7 +68,11 @@ class SupabaseAiCoachRepository implements AiCoachRepository {
   }
 
   @override
-  Stream<String> streamReply(String message, CoachSnapshot snapshot) async* {
+  Stream<String> streamReply(
+    String message,
+    CoachSnapshot snapshot, {
+    void Function(String text)? onReplace,
+  }) async* {
     final token = await _accessToken();
     final request = http.Request('POST', Uri.parse(AppConfig.functionUrl('ai-coach')))
       ..headers.addAll({
@@ -100,6 +110,9 @@ class SupabaseAiCoachRepository implements AiCoachRepository {
             throw AiCoachException(
               (event['message'] as String?) ?? 'AI Coach sedang bermasalah.',
             );
+          case 'replace':
+            final text = event['text'];
+            if (text is String && text.isNotEmpty) onReplace?.call(text);
           case 'done':
             return;
         }

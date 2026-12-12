@@ -30,7 +30,7 @@ npx supabase login
 ```
 
 ```powershell
-npx supabase link --project-ref razejygemethrskkymlz
+npx supabase link --project-ref mwhodzwlierppceoilwe
 ```
 
 ### 1. Database (tabel, RLS, seed makanan)
@@ -82,7 +82,7 @@ io.supabase.purefit://login-callback/
 
 **Google Sign-In:**
 1. Google Cloud Console → *APIs & Services → Credentials* → buat **OAuth client ID** tipe *Web application*.
-2. *Authorized redirect URI*: `https://razejygemethrskkymlz.supabase.co/auth/v1/callback`
+2. *Authorized redirect URI*: `https://mwhodzwlierppceoilwe.supabase.co/auth/v1/callback`
 3. Supabase → *Authentication → Providers → Google* → aktifkan, isi Client ID & Client Secret.
 
 Deep link sudah dikonfigurasi di `android/app/src/main/AndroidManifest.xml` dan `ios/Runner/Info.plist` (skema `io.supabase.purefit`).
