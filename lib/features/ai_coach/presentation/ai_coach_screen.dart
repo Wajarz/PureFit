@@ -4,6 +4,7 @@ import 'package:purefit/core/demo/demo_mode.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/features/ai_coach/domain/chat_message.dart';
 import 'package:purefit/features/ai_coach/presentation/chat_provider.dart';
+import 'package:purefit/features/ai_coach/presentation/widgets/coach_cards.dart';
 import 'package:purefit/features/ai_coach/presentation/widgets/formatted_message.dart';
 
 class AiCoachScreen extends ConsumerStatefulWidget {
@@ -58,7 +59,9 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Hapus riwayat chat?'),
-        content: const Text('Semua percakapan dengan Coach PureFit akan dihapus permanen dari akunmu.'),
+        content: const Text(
+          'Semua percakapan dengan Coach PureFit, termasuk ringkasan memori Coach, akan dihapus permanen dari akunmu.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hapus')),
@@ -158,7 +161,7 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                     itemBuilder: (context, index) {
                       if (index == 0) return const _DisclaimerCard();
                       final message = chat.messages[index - 1];
-                      return _ChatBubble(message: message);
+                      return _ChatBubble(message: message, onAction: _send);
                     },
                   ),
           ),
@@ -176,6 +179,7 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                 ),
               ),
             ),
+          if (chat.quota != null) _QuotaLine(quota: chat.quota!),
           SafeArea(
             top: false,
             child: Padding(
@@ -235,12 +239,17 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
               Text('Tentang Coach PureFit', style: theme.textTheme.titleLarge),
               const SizedBox(height: 10),
               const Text(
-                '• Ditenagai model AI Claude melalui server PureFit. API key tidak pernah disimpan di aplikasi.\n'
+                '• Pertanyaan sederhana (sisa kalori, gizi makanan, ide menu, meal plan, kalori olahraga) dijawab '
+                'langsung di HP oleh mesin hitung PureFit, tanpa mengirim pesan ke server AI.\n'
+                '• Pertanyaan lain dijawab model AI melalui server PureFit. API key tidak pernah disimpan di aplikasi.\n'
                 '• Coach membaca profil, target, catatan makan 7 hari terakhir, dan tren beratmu untuk memberi saran yang relevan.\n'
                 '• Coach memberi edukasi umum, bukan diagnosis. Untuk kondisi medis, konsultasikan ke dokter atau ahli gizi.\n'
-                '• Ada batas jumlah pesan per jam agar layanan tetap lancar untuk semua pengguna.',
+                '• Coach menyimpan ringkasan singkat percakapan lama (preferensi dan kebiasaan) supaya tidak perlu mengirim seluruh riwayat. Ringkasan ikut terhapus saat riwayat chat dihapus.\n'
+                '• Ada kuota pesan AI per hari dan batas per jam agar layanan tetap lancar. Pertanyaan yang dijawab langsung di HP tidak dihitung.',
                 style: TextStyle(height: 1.5),
               ),
+              const SizedBox(height: 14),
+              const _RouterStatsTile(),
             ],
           ),
         );
@@ -281,8 +290,9 @@ class _DisclaimerCard extends StatelessWidget {
 
 class _ChatBubble extends StatelessWidget {
   final ChatMessage message;
+  final ValueChanged<String> onAction;
 
-  const _ChatBubble({required this.message});
+  const _ChatBubble({required this.message, required this.onAction});
 
   @override
   Widget build(BuildContext context) {
@@ -308,9 +318,7 @@ class _ChatBubble extends StatelessWidget {
       content = FormattedMessage(text: message.content, style: style);
     }
 
-    return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
+    final bubble = Container(
         constraints: BoxConstraints(maxWidth: maxWidth),
         margin: const EdgeInsets.symmetric(vertical: 5),
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
@@ -328,29 +336,337 @@ class _ChatBubble extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             content,
-            if (message.isOffline || message.isError) ...[
+            if (message.card != null) CoachCardView(messageId: message.id, card: message.card!),
+            if (message.actions.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              if (message.actionsTitle != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    message.actionsTitle!,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: scheme.onSurfaceVariant),
+                  ),
+                ),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final action in message.actions)
+                    ActionChip(
+                      label: Text(action.label),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => onAction(action.prompt),
+                    ),
+                ],
+              ),
+            ],
+            if (message.isRouted) ...[
+              const SizedBox(height: 8),
+              const _RoutedLabel(),
+            ] else if (message.isOffline) ...[
+              const SizedBox(height: 8),
+              _OfflineLabel(reason: message.offlineReason),
+            ] else if (message.isError) ...[
               const SizedBox(height: 6),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    message.isError ? Icons.error_outline_rounded : Icons.wifi_off_rounded,
-                    size: 13,
-                    color: message.isError ? scheme.error : scheme.onSurfaceVariant,
-                  ),
+                  Icon(Icons.error_outline_rounded, size: 13, color: scheme.error),
                   const SizedBox(width: 4),
-                  Text(
-                    message.isError ? 'Gagal' : 'Jawaban offline sederhana',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: message.isError ? scheme.error : scheme.onSurfaceVariant,
-                    ),
-                  ),
+                  Text('Gagal', style: TextStyle(fontSize: 11, color: scheme.error)),
                 ],
               ),
             ],
           ],
         ),
+      );
+
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: message.canRate
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [bubble, _FeedbackRow(message: message)],
+            )
+          : bubble,
+    );
+  }
+}
+
+/// Jempol naik/turun di bawah jawaban Coach (Tahap 6).
+class _FeedbackRow extends ConsumerWidget {
+  final ChatMessage message;
+
+  const _FeedbackRow({required this.message});
+
+  Future<void> _rate(BuildContext context, WidgetRef ref, int rating) async {
+    final notifier = ref.read(chatProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    var reasons = const <FeedbackReason>[];
+    String? comment;
+    // Jempol turun baru: tanyakan alasannya dulu. Menekan lagi = batal.
+    if (rating < 0 && message.rating != -1) {
+      final result = await showModalBottomSheet<_FeedbackInput>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => const _FeedbackSheet(),
+      );
+      if (result == null) return;
+      reasons = result.reasons;
+      comment = result.comment;
+    }
+    final undo = message.rating == rating;
+    final ok = await notifier.rate(message, rating, reasons: reasons, comment: comment);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(!ok
+            ? 'Masukan belum tersimpan. Cek koneksi internetmu.'
+            : undo
+                ? 'Penilaian dibatalkan.'
+                : 'Terima kasih atas masukannya!'),
+        duration: const Duration(seconds: 2),
+      ));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    final rating = message.rating;
+    Widget thumb(int value, IconData outlined, IconData filled, String tooltip) {
+      final selected = rating == value;
+      return IconButton(
+        tooltip: tooltip,
+        visualDensity: VisualDensity.compact,
+        iconSize: 17,
+        isSelected: selected,
+        onPressed: () => _rate(context, ref, value),
+        icon: Icon(outlined, color: scheme.onSurfaceVariant),
+        selectedIcon: Icon(filled, color: scheme.primary),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(left: 2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          thumb(1, Icons.thumb_up_outlined, Icons.thumb_up_rounded, 'Jawaban membantu'),
+          thumb(-1, Icons.thumb_down_outlined, Icons.thumb_down_rounded, 'Jawaban kurang tepat'),
+        ],
+      ),
+    );
+  }
+}
+
+class _FeedbackInput {
+  final List<FeedbackReason> reasons;
+  final String? comment;
+
+  const _FeedbackInput(this.reasons, this.comment);
+}
+
+class _FeedbackSheet extends StatefulWidget {
+  const _FeedbackSheet();
+
+  @override
+  State<_FeedbackSheet> createState() => _FeedbackSheetState();
+}
+
+class _FeedbackSheetState extends State<_FeedbackSheet> {
+  final _selected = <FeedbackReason>{};
+  final _comment = TextEditingController();
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Apa yang kurang dari jawaban ini?', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final reason in FeedbackReason.values)
+                  FilterChip(
+                    label: Text(reason.label),
+                    selected: _selected.contains(reason),
+                    onSelected: (on) => setState(() => on ? _selected.add(reason) : _selected.remove(reason)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _comment,
+              maxLength: CoachFeedback.maxCommentLength,
+              maxLines: 3,
+              minLines: 1,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Komentar (opsional)',
+                hintText: 'Misalnya: kalori nasi uduknya terlalu kecil',
+              ),
+            ),
+            Text(
+              'Pertanyaan dan jawaban ini akan ditinjau tim PureFit untuk memperbaiki Coach. '
+              'Jangan tulis data pribadi di komentar.',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 14),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(
+                _FeedbackInput(
+                  [for (final r in FeedbackReason.values) if (_selected.contains(r)) r],
+                  CoachFeedback.cleanComment(_comment.text),
+                ),
+              ),
+              child: const Text('Kirim masukan'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Jawaban router di HP: angka dari mesin hitung PureFit, tanpa server AI.
+class _RoutedLabel extends StatelessWidget {
+  const _RoutedLabel();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.bolt_rounded, size: 14, color: color),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            'Dijawab instan di HP · dihitung mesin PureFit',
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Sisa kuota chat AI hari ini. Pertanyaan yang dijawab di HP tidak dihitung.
+class _QuotaLine extends StatelessWidget {
+  final CoachQuota quota;
+
+  const _QuotaLine({required this.quota});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final empty = quota.remaining == 0;
+    final text = empty
+        ? 'Kuota pesan AI hari ini habis · pertanyaan sederhana tetap dijawab di HP'
+        : 'Sisa ${quota.remaining} dari ${quota.limit} pesan AI hari ini · pertanyaan sederhana tidak dihitung';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 11, color: empty ? context.palette.burn : scheme.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
+/// Persentase pesan yang dijawab router di HP pada perangkat ini.
+class _RouterStatsTile extends ConsumerWidget {
+  const _RouterStatsTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stats = ref.watch(routerStatsProvider);
+    final scheme = Theme.of(context).colorScheme;
+    final percent = (stats.localShare * 100).round();
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.bolt_rounded, color: scheme.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              stats.total == 0
+                  ? 'Belum ada pesan di perangkat ini.'
+                  : '${stats.local} dari ${stats.total} pesan ($percent%) dijawab langsung di HP.',
+              style: const TextStyle(fontSize: 13, height: 1.35),
+            ),
+          ),
+          if (stats.total > 0)
+            TextButton(
+              onPressed: () => ref.read(routerStatsProvider.notifier).reset(),
+              child: const Text('Reset'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Label jelas untuk jawaban dari bot offline (aturan di HP, bukan AI).
+class _OfflineLabel extends StatelessWidget {
+  final String? reason;
+
+  const _OfflineLabel({this.reason});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = context.palette.burn;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.wifi_off_rounded, size: 13, color: color),
+              const SizedBox(width: 5),
+              Text(
+                'Mode offline · bukan jawaban AI',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
+              ),
+            ],
+          ),
+          if (reason != null && reason!.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              reason!,
+              style: TextStyle(fontSize: 10.5, height: 1.3, color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ],
       ),
     );
   }

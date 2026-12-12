@@ -76,17 +76,51 @@ class WeightNotifier extends StateNotifier<WeightState> {
     }
   }
 
-  Future<void> removeEntry(String id) async {
-    state = WeightState(
-      entries: state.entries.where((entry) => entry.id != id).toList(),
-    );
+  /// Waktu simpan berhasil 1 menit terakhir (untuk batas laju di form).
+  final List<DateTime> recentSaves = [];
+
+  void recordSave(DateTime at) {
+    recentSaves
+      ..add(at)
+      ..removeWhere((t) => at.difference(t) > const Duration(minutes: 1));
+  }
+
+  /// Ganti catatan [old] dengan berat baru (dipakai saat hari itu sudah penuh).
+  Future<void> replaceEntry(WeightEntry old, double weightKg, {DateTime? date}) async {
+    final removed = hide(old.id);
+    await addEntry(weightKg, date: date);
+    if (removed != null) await commitDelete(removed);
+  }
+
+  /// Sembunyikan dulu (untuk tombol "Batalkan"); hapus di server lewat [commitDelete].
+  WeightEntry? hide(String id) {
+    final entry = state.entries.where((e) => e.id == id).firstOrNull;
+    if (entry != null) {
+      state = WeightState(entries: state.entries.where((e) => e.id != id).toList());
+    }
+    return entry;
+  }
+
+  void restore(WeightEntry entry) {
+    if (state.entries.any((e) => e.id == entry.id)) return;
+    _put(entry);
+  }
+
+  Future<void> commitDelete(WeightEntry entry) async {
     final repository = _repository;
-    if (repository == null || id.startsWith('local-')) return;
+    if (repository == null || entry.id.startsWith('local-')) return;
     try {
-      await repository.delete(id);
+      await repository.delete(entry.id);
     } catch (error) {
       debugPrint('Gagal menghapus berat: $error');
+      if (mounted) restore(entry);
     }
+  }
+
+  /// Hapus langsung tanpa "Batalkan".
+  Future<void> removeEntry(String id) async {
+    final entry = hide(id);
+    if (entry != null) await commitDelete(entry);
   }
 
   /// Hanya membersihkan tampilan lokal.

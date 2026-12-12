@@ -1,5 +1,5 @@
 -- Kolom rute GPS untuk workouts. File terpisah karena
--- 20261204000000_workouts.sql mungkin sudah dijalankan.
+-- 20261208000000_workouts.sql mungkin sudah dijalankan.
 alter table public.workouts
   add column if not exists route jsonb
     check (route is null or (jsonb_typeof(route) = 'array' and jsonb_array_length(route) <= 2000)),

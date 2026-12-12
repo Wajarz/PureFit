@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
+import 'package:purefit/features/calorie_tracker/domain/food_history.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
+import 'package:purefit/features/calorie_tracker/presentation/food_history_provider.dart';
+import 'package:purefit/features/calorie_tracker/presentation/widgets/food_added_snackbar.dart';
 import 'package:purefit/features/food_database/data/indonesian_food_data.dart';
 import 'package:purefit/features/food_database/domain/food_item.dart';
 import 'package:purefit/features/food_database/domain/food_search.dart';
@@ -18,7 +21,11 @@ import 'package:purefit/features/food_scanner/presentation/food_scan_screen.dart
 class AddFoodScreen extends ConsumerStatefulWidget {
   final String mealType;
 
-  const AddFoodScreen({super.key, required this.mealType});
+  /// Tanggal tujuan; null atau hari ini = catatan hari ini. Tanggal lain
+  /// hanya dibuka dari layar Riwayat Makanan (yang menjaga foodHistoryProvider).
+  final DateTime? date;
+
+  const AddFoodScreen({super.key, required this.mealType, this.date});
 
   @override
   ConsumerState<AddFoodScreen> createState() => _AddFoodScreenState();
@@ -101,7 +108,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     final selection = await showFoodPortionSheet(context, food: food, mealType: _mealType);
     if (selection == null || !mounted) return;
     final nutrition = selection.nutrition;
-    ref.read(trackingProvider.notifier).addFoodLog(
+    final result = await _log(
           name: food.brand == null ? food.name : '${food.name} (${food.brand})',
           calories: nutrition.calories.round(),
           protein: nutrition.protein.round(),
@@ -113,11 +120,12 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
           unit: food.unit,
           source: food.source == 'recent' ? 'quick_add' : 'database',
         );
+    if (result == null || !mounted) return;
     setState(() {
       _mealType = selection.mealType;
       _addedCount++;
     });
-    _showAdded(food.name, selection.mealType);
+    _showAdded(food.name, selection.mealType, result);
   }
 
   Future<void> _manualEntry() async {
@@ -136,7 +144,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     if (!mounted) return;
     if (picked != null) return _pickFood(picked!);
     if (input == null) return;
-    ref.read(trackingProvider.notifier).addFoodLog(
+    final result = await _log(
           name: input.name,
           calories: input.calories,
           protein: input.protein.round(),
@@ -147,8 +155,9 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
           unit: input.grams != null ? 'g' : null,
           source: 'manual',
         );
+    if (result == null || !mounted) return;
     setState(() => _addedCount++);
-    _showAdded(input.name, input.mealType);
+    _showAdded(input.name, input.mealType, result);
 
     if (input.saveToDatabase) {
       try {
@@ -219,15 +228,85 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     }
   }
 
-  void _showAdded(String name, String mealType) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('$name ditambahkan ke ${MealType.byKey(mealType).label}.'),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+  /// Tanggal tujuan jika bukan hari ini.
+  DateTime? get _pastDay {
+    final date = widget.date;
+    return date == null || isSameDay(date, DateTime.now()) ? null : dayOf(date);
+  }
+
+  /// Simpan ke hari ini, atau ke riwayat jika [AddFoodScreen.date] hari lain.
+  /// Null jika gagal tersimpan.
+  Future<FoodAddResult?> _log({
+    required String name,
+    required int calories,
+    required String mealType,
+    required int protein,
+    required int carbs,
+    required int fat,
+    String? foodItemId,
+    double? amount,
+    String? unit,
+    required String source,
+  }) async {
+    final day = _pastDay;
+    if (day == null) {
+      return ref.read(trackingProvider.notifier).addFoodLog(
+            name: name,
+            calories: calories,
+            mealType: mealType,
+            protein: protein,
+            carbs: carbs,
+            fat: fat,
+            foodItemId: foodItemId,
+            amount: amount,
+            unit: unit,
+            source: source,
+          );
+    }
+    final result = await ref.read(foodHistoryProvider.notifier).addToDay(
+          day,
+          name: name,
+          calories: calories,
+          mealType: mealType,
+          protein: protein,
+          carbs: carbs,
+          fat: fat,
+          foodItemId: foodItemId,
+          amount: amount,
+          unit: unit,
+          source: source,
+        );
+    if (result == null && mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('$name belum tersimpan. Cek koneksi internetmu lalu coba lagi.')),
+        );
+    }
+    return result;
+  }
+
+  void _showAdded(String name, String mealType, FoodAddResult result) {
+    final day = _pastDay;
+    final target = day == null
+        ? MealType.byKey(mealType).label
+        : '${MealType.byKey(mealType).label}, ${formatDate(day, today: DateTime.now())}';
+    // Riwayat hanya dibaca untuk hari lain (layar Riwayat sedang terbuka).
+    // Notifier diambil sekarang: "Batalkan" bisa ditekan setelah layar ini ditutup.
+    final VoidCallback undo;
+    if (day == null) {
+      final tracking = ref.read(trackingProvider.notifier);
+      undo = () => tracking.undoMerge(result);
+    } else {
+      final history = ref.read(foodHistoryProvider.notifier);
+      undo = () => history.undoMerge(result);
+    }
+    showFoodAddedSnackBar(
+      context,
+      result: result,
+      addedMessage: '$name ditambahkan ke $target.',
+      onUndoMerge: undo,
+    );
   }
 
   @override
@@ -240,10 +319,15 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
         ? repository.searchLocal(_query)
         : (_category == null ? repository.popular() : repository.searchLocal('', category: _category));
     final results = hasQuery ? FoodSearch.mergeUnique([local, _remote]) : local;
+    final pastDay = _pastDay;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tambah Makanan'),
+        title: Text(
+          pastDay == null
+              ? 'Tambah Makanan'
+              : 'Tambah ke ${formatDate(pastDay, today: DateTime.now())}',
+        ),
         actions: [
           if (_addedCount > 0)
             Padding(
@@ -284,6 +368,8 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
             child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Hasil pindai selalu dicatat ke hari ini.
+              if (pastDay == null) ...[
               Expanded(
                 child: _ActionCard(
                   icon: Icons.document_scanner_rounded,
@@ -295,6 +381,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                 ),
               ),
               const SizedBox(width: 10),
+              ],
               Expanded(
                 child: _ActionCard(
                   icon: Icons.edit_note_rounded,

@@ -5,12 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
+import 'package:purefit/core/widgets/confirm_delete.dart';
 import 'package:purefit/core/widgets/food_photo.dart';
 import 'package:purefit/core/utils/weight_prediction.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
-import 'package:purefit/features/onboarding/domain/onboarding_options.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
-import 'package:purefit/features/weight_prediction/presentation/weight_jump_dialog.dart';
+import 'package:purefit/features/weight_prediction/domain/weight_input_check.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_provider.dart';
 
 class WeightScreen extends ConsumerWidget {
@@ -22,11 +22,13 @@ class WeightScreen extends ConsumerWidget {
     final intakeHistory =
         ref.watch(intakeHistoryProvider).valueOrNull ?? const <DateTime, int>{};
     final weightState = ref.watch(weightProvider);
+    // Grafik dan prediksi: satu berat per hari supaya tren stabil.
+    final daily = WeightState(entries: dailyWeights(weightState.entries));
     final currentWeight = weightState.currentWeight ?? profile.currentWeightKg;
     final prediction = _buildPrediction(
       profile: profile,
       intakeHistory: intakeHistory,
-      weightState: weightState,
+      weightState: daily,
     );
 
     return Scaffold(
@@ -49,7 +51,7 @@ class WeightScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           _WeightChartCard(
-            weightState: weightState,
+            weightState: daily,
             prediction: prediction,
             currentWeight: currentWeight,
           ),
@@ -58,15 +60,7 @@ class WeightScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           _HistoryCard(
             weightState: weightState,
-            onDelete: (id) {
-              ref.read(weightProvider.notifier).removeEntry(id);
-              // Berat profil ikut turun ke timbangan terbaru yang tersisa, agar BMR/TDEE/target kalori tidak basi.
-              final latest = ref.read(weightProvider).currentWeight;
-              if (latest != null &&
-                  (latest - ref.read(userProfileProvider).currentWeightKg).abs() > 0.01) {
-                ref.read(userProfileProvider.notifier).updateCurrentWeight(latest);
-              }
-            },
+            onDelete: (entry) => _confirmAndDelete(context, ref, entry),
           ),
           const SizedBox(height: 14),
           Text(
@@ -93,21 +87,60 @@ void _openInput(BuildContext context, WidgetRef ref, double currentWeight) {
     builder: (sheetContext) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 12),
       child: SingleChildScrollView(
-        child: _WeightInputCard(
+        child: WeightInputCard(
           currentWeight: currentWeight,
-          previous: ref.read(weightProvider).latest,
-          onSave: (weight) {
-            ref.read(weightProvider.notifier).addEntry(weight);
-            ref.read(userProfileProvider.notifier).updateCurrentWeight(weight);
+          onSaved: (weight, date) {
             Navigator.of(sheetContext).pop();
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Berat ${formatDecimal(weight, 1)} kg berhasil dicatat.')),
+              SnackBar(content: Text('Berat ${formatKg(weight)} kg berhasil dicatat.')),
             );
           },
         ),
       ),
     ),
   );
+}
+
+/// Hapus satu catatan berat: dialog konfirmasi, lalu SnackBar "Batalkan".
+Future<void> _confirmAndDelete(BuildContext context, WidgetRef ref, WeightEntry entry) async {
+  final ok = await confirmDelete(
+    context,
+    title: 'Hapus catatan ${formatKg(entry.weightKg)} kg tanggal ${_shortDate(entry.date)}?',
+  );
+  if (!ok || !context.mounted) return;
+  final notifier = ref.read(weightProvider.notifier);
+  // Container, bukan ref: "Batalkan" bisa ditekan setelah layar ini ditutup.
+  final container = ProviderScope.containerOf(context);
+  // Berat profil mengikuti timbangan terbaru yang tersisa, agar BMR/TDEE/target tidak basi.
+  void syncProfile() {
+    final latest = container.read(weightProvider).currentWeight;
+    if (latest != null &&
+        (latest - container.read(userProfileProvider).currentWeightKg).abs() > 0.01) {
+      container.read(userProfileProvider.notifier).updateCurrentWeight(latest);
+    }
+  }
+
+  await deleteWithUndo<WeightEntry>(
+    context,
+    hide: () {
+      final removed = notifier.hide(entry.id);
+      syncProfile();
+      return removed;
+    },
+    restore: (item) {
+      notifier.restore(item);
+      syncProfile();
+    },
+    commit: (item) async {
+      await notifier.commitDelete(item);
+      syncProfile();
+    },
+  );
+}
+
+String _shortDate(DateTime date) {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  return '${date.day} ${months[date.month - 1]}';
 }
 
 /// Perubahan per minggu di atas foto.
@@ -264,24 +297,34 @@ _PredictionData _buildPrediction({
   );
 }
 
-class _WeightInputCard extends StatefulWidget {
+/// Form catat berat: cek input tidak wajar sebelum disimpan, tombol mati
+/// selama menyimpan, dan jeda 30 detik jika terlalu sering.
+class WeightInputCard extends ConsumerStatefulWidget {
   final double currentWeight;
-  final WeightEntry? previous;
-  final ValueChanged<double> onSave;
+  final void Function(double weight, DateTime date) onSaved;
 
-  const _WeightInputCard({
+  const WeightInputCard({
+    super.key,
     required this.currentWeight,
-    required this.previous,
-    required this.onSave,
+    required this.onSaved,
   });
 
   @override
-  State<_WeightInputCard> createState() => _WeightInputCardState();
+  ConsumerState<WeightInputCard> createState() => _WeightInputCardState();
 }
 
-class _WeightInputCardState extends State<_WeightInputCard> {
+class _WeightInputCardState extends ConsumerState<WeightInputCard> {
   late final TextEditingController _controller;
+  DateTime _date = DateTime.now();
   String? _error;
+  String? _info;
+  bool _saving = false;
+  DateTime? _cooldownUntil;
+
+  bool get _coolingDown {
+    final until = _cooldownUntil;
+    return until != null && DateTime.now().isBefore(until);
+  }
 
   @override
   void initState() {
@@ -296,26 +339,142 @@ class _WeightInputCardState extends State<_WeightInputCard> {
     super.dispose();
   }
 
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: now.subtract(const Duration(days: 365)),
+      lastDate: now,
+      helpText: 'Tanggal timbang',
+    );
+    if (picked == null || !mounted) return;
+    final isToday = DateUtils.isSameDay(picked, now);
+    // Hari lain: jam 07.00 (anggap timbang pagi).
+    setState(() => _date = isToday ? now : DateTime(picked.year, picked.month, picked.day, 7));
+  }
+
   Future<void> _submit() async {
-    final value = double.tryParse(_controller.text.replaceAll(',', '.'));
+    if (_saving || _coolingDown) return;
+    final value = double.tryParse(_controller.text.trim().replaceAll(',', '.'));
     if (value == null) {
-      setState(() => _error = 'Masukkan angka yang valid.');
+      setState(() {
+        _error = 'Masukkan angka yang valid.';
+        _info = null;
+      });
       return;
     }
-    if (value < OnboardingRules.minWeightKg ||
-        value > OnboardingRules.maxWeightKg) {
-      setState(() => _error = 'Berat harus antara 30 dan 200 kg.');
-      return;
+    final notifier = ref.read(weightProvider.notifier);
+    final entries = ref.read(weightProvider).entries;
+    final isToday = DateUtils.isSameDay(_date, DateTime.now());
+    final date = isToday ? DateTime.now() : _date;
+    final check = checkWeightInput(value, date, entries, recentSaves: notifier.recentSaves);
+
+    switch (check.kind) {
+      case WeightCheckKind.outOfRange:
+      case WeightCheckKind.futureDate:
+        setState(() {
+          _error = check.message;
+          _info = null;
+        });
+        return;
+      case WeightCheckKind.rateLimited:
+        setState(() {
+          _error = check.message;
+          _info = null;
+          _cooldownUntil = DateTime.now().add(WeightRules.cooldown);
+        });
+        Future<void>.delayed(WeightRules.cooldown, () {
+          if (mounted) setState(() => _cooldownUntil = null);
+        });
+        return;
+      case WeightCheckKind.duplicate:
+        setState(() {
+          _error = null;
+          _info = check.message;
+        });
+        return;
+      case WeightCheckKind.tooManyToday:
+        final replace = await _ask(
+          title: 'Ganti catatan hari itu?',
+          message: check.message!,
+          cancel: 'Batal',
+          confirm: 'Ganti',
+        );
+        if (!replace || !mounted) return;
+        await _save(value, date, replace: check.replaceCandidate);
+        return;
+      case WeightCheckKind.bigJump:
+        final keep = await _ask(
+          title: 'Cek lagi angkanya',
+          message: check.message!,
+          cancel: 'Perbaiki',
+          confirm: 'Tetap simpan',
+        );
+        if (!keep || !mounted) return;
+        await _save(value, date);
+        return;
+      case WeightCheckKind.ok:
+        await _save(value, date);
     }
-    if (!await confirmWeightJump(context, previous: widget.previous, newWeightKg: value)) return;
+  }
+
+  Future<bool> _ask({
+    required String title,
+    required String message,
+    required String cancel,
+    required String confirm,
+  }) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            autofocus: true,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(confirm),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
+  Future<void> _save(double value, DateTime date, {WeightEntry? replace}) async {
+    setState(() {
+      _saving = true;
+      _error = null;
+      _info = null;
+    });
+    final notifier = ref.read(weightProvider.notifier);
+    final rounded = double.parse(value.toStringAsFixed(1));
+    if (replace != null) {
+      await notifier.replaceEntry(replace, rounded, date: date);
+    } else {
+      await notifier.addEntry(rounded, date: date);
+    }
+    notifier.recordSave(DateTime.now());
+    // Berat profil hanya diganti jika ini catatan terbaru.
+    final latest = ref.read(weightProvider).latest;
+    if (latest == null || !latest.date.isAfter(date)) {
+      ref.read(userProfileProvider.notifier).updateCurrentWeight(rounded);
+    }
     if (!mounted) return;
-    setState(() => _error = null);
-    widget.onSave(value);
+    setState(() => _saving = false);
+    widget.onSaved(rounded, date);
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final isToday = DateUtils.isSameDay(_date, DateTime.now());
+    final disabled = _saving || _coolingDown;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -326,9 +485,16 @@ class _WeightInputCardState extends State<_WeightInputCard> {
               children: [
                 Icon(Icons.monitor_weight_outlined, color: scheme.primary),
                 const SizedBox(width: 8),
-                const Text(
-                  'Catat Berat Badan',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                const Expanded(
+                  child: Text(
+                    'Catat Berat Badan',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                  ),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.calendar_today_outlined, size: 16),
+                  label: Text(isToday ? 'Hari ini' : _shortDate(_date)),
+                  onPressed: disabled ? null : _pickDate,
                 ),
               ],
             ),
@@ -338,35 +504,39 @@ class _WeightInputCardState extends State<_WeightInputCard> {
                 Expanded(
                   child: TextField(
                     controller: _controller,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(
                       labelText: 'Berat (kg)',
-                      hintText: 'Misal: 64.5',
+                      hintText: 'Misal: 64,5',
                     ),
+                    onSubmitted: (_) => _submit(),
                   ),
                 ),
                 const SizedBox(width: 10),
                 FilledButton(
-                  onPressed: _submit,
-                  child: const Text('Simpan'),
+                  onPressed: disabled ? null : _submit,
+                  child: _saving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Simpan'),
                 ),
               ],
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(
-                _error!,
-                style: TextStyle(fontSize: 12, color: scheme.error),
-              ),
+              Text(_error!, style: TextStyle(fontSize: 12, color: scheme.error)),
+            ],
+            if (_info != null) ...[
+              const SizedBox(height: 8),
+              Text(_info!, style: TextStyle(fontSize: 12, color: scheme.primary)),
             ],
             const SizedBox(height: 8),
             Text(
               'Timbang di waktu yang konsisten, misalnya pagi setelah bangun tidur.',
-              style: TextStyle(
-                fontSize: 11,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -873,7 +1043,7 @@ class _LegendDot extends StatelessWidget {
 
 class _HistoryCard extends StatelessWidget {
   final WeightState weightState;
-  final ValueChanged<String> onDelete;
+  final ValueChanged<WeightEntry> onDelete;
 
   const _HistoryCard({
     required this.weightState,
@@ -947,7 +1117,7 @@ class _HistoryCard extends StatelessWidget {
                           ),
                         ),
                       IconButton(
-                        onPressed: () => onDelete(entry.id),
+                        onPressed: () => onDelete(entry),
                         tooltip: 'Hapus',
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(Icons.close, size: 18),

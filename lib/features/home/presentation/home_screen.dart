@@ -11,7 +11,7 @@ import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.
 import 'package:purefit/features/calorie_tracker/presentation/screens/food_log_screen.dart';
 import 'package:purefit/features/calorie_tracker/presentation/widgets/dashboard_widget.dart';
 import 'package:purefit/features/calorie_tracker/presentation/widgets/water_card.dart';
-import 'package:purefit/features/gamification/presentation/gamification_provider.dart';
+import 'package:purefit/features/gamification/presentation/check_in_card.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
 import 'package:purefit/features/meal_plan/data/indonesian_meals.dart';
 import 'package:purefit/features/meal_plan/presentation/meal_plan_screen.dart';
@@ -222,7 +222,7 @@ class HomeTab extends ConsumerWidget {
                       compact: true,
                     ),
                     const SizedBox(height: 10),
-                    const _StreakCard(),
+                    const CheckInCard(),
                     const SizedBox(height: 10),
                     const _TipCard(),
                   ],
@@ -342,65 +342,6 @@ class _ShortcutTile extends StatelessWidget {
                 Icon(icon, color: theme.colorScheme.primary),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StreakCard extends ConsumerWidget {
-  const _StreakCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(gamificationProvider);
-    final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: PhotoBackdrop(
-        asset: PhotoBackdrop.campur,
-        child: Container(
-          width: double.infinity,
-          decoration: PhotoBackdrop.scrim(Alignment.centerLeft, Alignment.centerRight),
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Streak ${state.dailyStreak} hari',
-                style: theme.textTheme.headlineMedium?.copyWith(color: AppPalette.dark.heroNumber),
-              ),
-              Text(
-                '${state.badgesEarned} badge terkumpul',
-                style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 48),
-                  backgroundColor: AppPalette.kunyit,
-                  foregroundColor: AppPalette.ink,
-                  disabledBackgroundColor: const Color(0xFF4A3125),
-                  disabledForegroundColor: Colors.white,
-                ),
-                onPressed: state.checkedInToday
-                    ? null
-                    : () {
-                        final success = ref.read(gamificationProvider.notifier).checkIn();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              success
-                                  ? 'Check-in berhasil! Terus jaga konsistensi.'
-                                  : 'Kamu sudah check-in hari ini.',
-                            ),
-                          ),
-                        );
-                      },
-                child: Text(state.checkedInToday ? 'Sudah check-in' : 'Check-in'),
-              ),
-            ],
           ),
         ),
       ),

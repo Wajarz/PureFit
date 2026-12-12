@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:purefit/features/ai_coach/data/ai_coach_repository.dart';
 import 'package:purefit/features/ai_coach/domain/chat_message.dart';
+import 'package:purefit/features/ai_coach/engine/meal_plan_generator.dart';
 import 'package:purefit/features/auth/data/auth_repository.dart';
 import 'package:purefit/features/auth/domain/app_user.dart';
 import 'package:purefit/features/profile/domain/user_profile.dart';
@@ -69,30 +70,77 @@ const testProfile = UserProfile(
 
 /// AI Coach palsu: mengalirkan potongan teks atau melempar error.
 class FakeAiCoachRepository implements AiCoachRepository {
-  FakeAiCoachRepository({this.chunks = const [], this.error, this.replacement});
+  FakeAiCoachRepository({
+    this.chunks = const [],
+    this.error,
+    this.quota,
+    this.replaceWith,
+    this.messageId,
+    this.history = const [],
+    this.feedbackError = false,
+  });
 
   final List<String> chunks;
-  final String? replacement;
   final AiCoachException? error;
+  final CoachQuota? quota;
+
+  /// Jika diisi, server "mengganti" jawaban (event replace) setelah stream.
+  final String? replaceWith;
+
+  /// Id jawaban yang dikirim di event done.
+  final String? messageId;
+  final List<ChatMessage> history;
+  final bool feedbackError;
+  final feedback = <CoachFeedback>[];
+  final removedFeedback = <String>[];
   final sent = <String>[];
+  var clearCalls = 0;
+  final savedExchanges = <(String, String)>[];
+  final savedPlans = <(MealPlan, int)>[];
 
   @override
-  Future<void> clearHistory() async {}
+  Future<String?> saveLocalExchange(String userMessage, String reply) async {
+    savedExchanges.add((userMessage, reply));
+    return 'local-${savedExchanges.length}';
+  }
 
   @override
-  Future<List<ChatMessage>> loadHistory() async => const [];
+  Future<void> sendFeedback(CoachFeedback value) async {
+    if (feedbackError) throw Exception('offline');
+    feedback.add(value);
+  }
+
+  @override
+  Future<void> removeFeedback(String messageId) async {
+    if (feedbackError) throw Exception('offline');
+    removedFeedback.add(messageId);
+  }
+
+  @override
+  Future<void> saveMealPlan(MealPlan plan, int targetCalories) async =>
+      savedPlans.add((plan, targetCalories));
+
+  @override
+  Future<void> clearHistory() async => clearCalls++;
+
+  @override
+  Future<List<ChatMessage>> loadHistory() async => history;
 
   @override
   Stream<String> streamReply(
     String message,
     CoachSnapshot snapshot, {
+    void Function(CoachQuota quota)? onQuota,
     void Function(String text)? onReplace,
+    void Function(String messageId)? onMessageId,
   }) async* {
     sent.add(message);
     if (error != null) throw error!;
     for (final chunk in chunks) {
       yield chunk;
     }
-    if (replacement != null) onReplace?.call(replacement!);
+    if (replaceWith != null) onReplace?.call(replaceWith!);
+    if (quota != null) onQuota?.call(quota!);
+    if (messageId != null) onMessageId?.call(messageId!);
   }
 }

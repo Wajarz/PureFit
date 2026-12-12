@@ -1,0 +1,324 @@
+{
+  "versi": 1,
+  "catatan": "Set awal FAQ AI Coach. Jawaban umum, bukan nasihat medis. Wajib ditinjau ahli gizi sebelum dipakai luas. Variabel: {nama}, {target_kalori}, {sisa_kalori}, {target_protein}.",
+  "faq": [
+    {
+      "id": "kalori_apa",
+      "kategori": "dasar",
+      "pertanyaan": ["apa itu kalori", "kalori itu apa sih", "maksud kalori pada makanan apa"],
+      "jawaban": "Kalori adalah satuan energi dari makanan dan minuman. Tubuh memakainya untuk bernapas, mencerna, dan bergerak. Kalau asupan lebih besar dari yang dipakai, sisanya disimpan; kalau lebih kecil, cadangan tubuh dipakai."
+    },
+    {
+      "id": "bmr_apa",
+      "kategori": "dasar",
+      "pertanyaan": ["apa itu bmr", "bmr artinya apa", "maksud basal metabolic rate"],
+      "jawaban": "BMR (Basal Metabolic Rate) adalah energi yang dipakai tubuh saat istirahat total, misalnya untuk jantung, otak, dan pernapasan. PureFit menghitungnya dengan rumus Mifflin-St Jeor dari usia, jenis kelamin, tinggi, dan berat badan."
+    },
+    {
+      "id": "tdee_apa",
+      "kategori": "dasar",
+      "pertanyaan": ["apa itu tdee", "tdee artinya apa", "beda bmr dan tdee apa"],
+      "jawaban": "TDEE (Total Daily Energy Expenditure) adalah total energi yang kamu pakai dalam sehari: BMR ditambah aktivitas harian dan olahraga. Kalau makan sesuai TDEE, berat cenderung stabil."
+    },
+    {
+      "id": "defisit_apa",
+      "kategori": "dasar",
+      "pertanyaan": ["apa itu defisit kalori", "defisit kalori maksudnya apa", "cara melakukan defisit kalori"],
+      "jawaban": "Defisit kalori artinya makan sedikit lebih rendah dari kebutuhan harian (TDEE), sehingga tubuh memakai cadangan energinya. PureFit memakai defisit 300–500 kkal per hari supaya penurunan berat tetap nyaman dan bisa dijalani lama."
+    },
+    {
+      "id": "target_kalori_saya",
+      "kategori": "personal",
+      "pertanyaan": ["berapa target kalori saya", "kalori harian saya berapa", "berapa kalori yang harus saya makan sehari"],
+      "jawaban": "Target kalorimu {target_kalori} kkal per hari, {nama}. Angka ini dihitung dari profilmu (BMR × level aktivitas, lalu disesuaikan dengan targetmu) dan tidak pernah di bawah batas aman minimum."
+    },
+    {
+      "id": "sisa_kalori",
+      "kategori": "personal",
+      "pertanyaan": ["sisa kalori saya berapa", "masih boleh makan berapa kalori hari ini", "kalori saya tinggal berapa hari ini"],
+      "jawaban": "Sisa kalorimu hari ini {sisa_kalori} kkal. Pilih makanan yang berprotein dan berserat supaya tetap kenyang sampai waktu makan berikutnya."
+    },
+    {
+      "id": "target_protein",
+      "kategori": "personal",
+      "pertanyaan": ["berapa kebutuhan protein saya", "protein harian saya berapa gram", "target protein saya berapa"],
+      "jawaban": "Target proteinmu sekitar {target_protein} g per hari. Bagi rata ke setiap waktu makan, misalnya telur saat sarapan, ayam atau ikan saat makan siang, dan tempe atau tahu saat makan malam."
+    },
+    {
+      "id": "turun_aman",
+      "kategori": "berat",
+      "pertanyaan": ["berapa kg turun berat yang aman per minggu", "turun berat badan yang aman seminggu berapa", "boleh turun berapa kilo dalam seminggu"],
+      "jawaban": "Penurunan yang umumnya aman sekitar 0,25–1 kg per minggu. Lebih cepat dari itu biasanya berarti banyak air dan otot yang hilang, dan lebih sulit dipertahankan. Pelan tapi konsisten lebih baik."
+    },
+    {
+      "id": "kalori_minimum",
+      "kategori": "berat",
+      "pertanyaan": ["boleh makan di bawah 1000 kalori sehari", "makan 800 kalori sehari aman tidak", "batas minimal kalori sehari berapa"],
+      "jawaban": "Tanpa pengawasan tenaga medis, asupan di bawah 1200 kkal per hari (perempuan) atau 1500 kkal per hari (laki-laki) tidak disarankan. Terlalu sedikit makan bisa membuat lemas, kehilangan otot, dan malah sulit dijalani. Kalau dokter memintamu diet sangat rendah kalori, ikuti arahan dan pemantauannya."
+    },
+    {
+      "id": "protein_murah",
+      "kategori": "makanan",
+      "pertanyaan": ["sumber protein murah apa saja", "protein yang murah meriah", "lauk tinggi protein yang murah"],
+      "jawaban": "Pilihan protein yang ramah kantong: telur, tempe, tahu, dada ayam, ikan kembung, lele, atau tongkol, dan kacang hijau. Masak dengan cara rebus, kukus, bakar, atau tumis sedikit minyak supaya kalorinya tidak bertambah banyak."
+    },
+    {
+      "id": "nasi_kalori",
+      "kategori": "makanan",
+      "pertanyaan": ["berapa kalori nasi putih", "kalori sepiring nasi berapa", "nasi satu centong berapa kalori"],
+      "jawaban": "Menurut TKPI, nasi putih sekitar 180 kkal per 100 g. Satu centong (±100 g) sekitar 180 kkal, satu porsi 150 g sekitar 270 kkal. Menimbang sesekali membantu memperkirakan porsimu."
+    },
+    {
+      "id": "nasi_merah",
+      "kategori": "makanan",
+      "pertanyaan": ["nasi merah lebih sehat dari nasi putih", "nasi merah bikin kurus tidak", "beda nasi merah dan nasi putih apa"],
+      "jawaban": "Kalori nasi merah dan nasi putih tidak jauh berbeda. Kelebihan nasi merah ada pada seratnya yang lebih banyak, sehingga lebih mengenyangkan. Yang paling menentukan tetap porsinya."
+    },
+    {
+      "id": "diet_tanpa_nasi",
+      "kategori": "makanan",
+      "pertanyaan": ["apakah harus berhenti makan nasi saat diet", "diet harus tanpa nasi", "boleh makan nasi saat diet"],
+      "jawaban": "Tidak harus berhenti makan nasi. Atur porsinya sesuai target kalori, lalu lengkapi dengan lauk berprotein dan sayur. Pola makan yang tetap memakai makanan sehari-hari biasanya lebih mudah dijalani lama."
+    },
+    {
+      "id": "makan_malam",
+      "kategori": "kebiasaan",
+      "pertanyaan": ["makan malam bikin gemuk tidak", "boleh makan setelah jam 7 malam", "makan di atas jam 8 malam bikin gendut"],
+      "jawaban": "Yang menentukan berat badan adalah total kalori sehari, bukan jamnya. Hanya saja, makan berat menjelang tidur bisa mengganggu tidur atau memicu asam lambung, jadi beri jeda sekitar 2–3 jam sebelum tidur."
+    },
+    {
+      "id": "gorengan",
+      "kategori": "makanan",
+      "pertanyaan": ["boleh makan gorengan saat diet", "gorengan berapa kalori", "diet tapi suka gorengan bagaimana"],
+      "jawaban": "Boleh, asal dihitung. Satu gorengan seperti bakwan atau tahu isi umumnya 150–250 kkal karena menyerap minyak. Coba batasi satu potong, atau ganti dengan versi kukus, bakar, atau air fryer."
+    },
+    {
+      "id": "minuman_manis",
+      "kategori": "makanan",
+      "pertanyaan": ["es teh manis berapa kalori", "minuman manis bikin gemuk", "boba berapa kalori"],
+      "jawaban": "Minuman manis sering tidak terasa tapi kalorinya lumayan: satu sendok makan gula sekitar 50 kkal, dan minuman kekinian seperti boba bisa 300–500 kkal per gelas. Coba minta less sugar, ukuran kecil, atau ganti dengan teh tawar dan air putih."
+    },
+    {
+      "id": "air_minum",
+      "kategori": "kebiasaan",
+      "pertanyaan": ["berapa banyak air minum sehari", "minum air putih berapa liter sehari", "kebutuhan air harian berapa"],
+      "jawaban": "Untuk orang dewasa, sekitar 2–2,5 liter (8 gelas) per hari dari minuman umumnya cukup, lebih banyak kalau cuaca panas atau banyak berkeringat. Urin yang berwarna kuning muda menandakan cairanmu cukup."
+    },
+    {
+      "id": "sarapan",
+      "kategori": "kebiasaan",
+      "pertanyaan": ["apakah sarapan wajib untuk diet", "skip sarapan boleh tidak", "tidak sarapan bikin kurus"],
+      "jawaban": "Sarapan tidak wajib untuk menurunkan berat, yang penting total kalori sehari. Tapi kalau melewatkan sarapan membuatmu kalap saat siang, sarapan ringan berprotein (misalnya telur atau tempe) bisa membantu."
+    },
+    {
+      "id": "intermittent_fasting",
+      "kategori": "kebiasaan",
+      "pertanyaan": ["apa itu intermittent fasting", "puasa intermittent fasting aman tidak", "intermittent fasting bikin cepat kurus"],
+      "jawaban": "Intermittent fasting adalah pola makan dengan jendela waktu, misalnya makan dalam 8 jam dan berpuasa 16 jam. Hasilnya mirip diet biasa selama total kalorinya sama. Tidak disarankan untuk ibu hamil/menyusui, penderita diabetes yang memakai obat, atau orang dengan riwayat gangguan makan tanpa arahan tenaga medis."
+    },
+    {
+      "id": "puasa_ramadan",
+      "kategori": "kebiasaan",
+      "pertanyaan": ["tips diet saat puasa ramadan", "menu sahur dan berbuka yang sehat", "menu buka puasa sehat apa"],
+      "jawaban": "Saat sahur, pilih makanan berprotein dan berserat (nasi secukupnya, telur, tempe, sayur, buah) agar kenyang lebih lama. Berbuka mulai dengan air putih dan kurma atau buah, lalu makan utama. Batasi gorengan dan minuman manis, dan cukupi air di antara berbuka dan sahur."
+    },
+    {
+      "id": "karbo",
+      "kategori": "makanan",
+      "pertanyaan": ["karbohidrat bikin gemuk tidak", "apakah harus diet rendah karbo", "diet keto lebih cepat kurus"],
+      "jawaban": "Karbohidrat tidak membuat gemuk dengan sendirinya; kelebihan kalori totalnya yang berpengaruh. Diet rendah karbo atau keto bisa menurunkan berat lebih cepat di awal karena air, tetapi hasil jangka panjangnya mirip diet seimbang. Pilih pola yang paling bisa kamu jalani."
+    },
+    {
+      "id": "batas_gula",
+      "kategori": "makanan",
+      "pertanyaan": ["batas konsumsi gula sehari", "maksimal gula per hari berapa", "berapa sendok gula boleh sehari"],
+      "jawaban": "Kementerian Kesehatan menganjurkan gula maksimal 50 g per hari, setara sekitar 4 sendok makan, termasuk gula di minuman dan makanan kemasan."
+    },
+    {
+      "id": "batas_garam",
+      "kategori": "makanan",
+      "pertanyaan": ["batas konsumsi garam sehari", "maksimal garam per hari berapa", "konsumsi garam sehari yang aman"],
+      "jawaban": "Kementerian Kesehatan menganjurkan garam maksimal 5 g per hari, setara sekitar 1 sendok teh, termasuk dari kecap, saus, mi instan, dan makanan olahan."
+    },
+    {
+      "id": "buah",
+      "kategori": "makanan",
+      "pertanyaan": ["buah bikin gemuk tidak", "boleh makan buah saat diet", "buah apa yang bagus untuk diet"],
+      "jawaban": "Buah boleh dan baik untuk diet karena kaya serat, vitamin, dan air. Pepaya, jeruk, apel, semangka, dan pisang mudah didapat. Utamakan buah utuh daripada jus, karena lebih mengenyangkan."
+    },
+    {
+      "id": "isi_piringku",
+      "kategori": "makanan",
+      "pertanyaan": ["apa itu isi piringku", "porsi makan seimbang seperti apa", "berapa porsi sayur sehari"],
+      "jawaban": "Panduan Isi Piringku dari Kementerian Kesehatan: sepertiga piring makanan pokok, sepertiga sayur, seperenam lauk, dan seperenam buah. Ditambah minum air putih yang cukup dan aktif bergerak."
+    },
+    {
+      "id": "plateau",
+      "kategori": "berat",
+      "pertanyaan": ["berat badan tidak turun turun padahal diet", "berat stuck padahal sudah diet", "apa itu plateau berat badan"],
+      "jawaban": "Plateau wajar terjadi. Coba cek lagi: apakah porsi masih tercatat dengan teliti, termasuk minuman dan minyak? Apakah tidur dan stres sedang terganggu? Lihat tren 2–3 minggu, bukan harian. Kalau berat stabil lebih dari sebulan, tambah aktivitas sedikit atau sesuaikan target."
+    },
+    {
+      "id": "berat_naik_turun",
+      "kategori": "berat",
+      "pertanyaan": ["kenapa berat naik padahal diet", "berat badan naik turun setiap hari", "timbangan naik sehari setelah makan banyak"],
+      "jawaban": "Berat harian bisa naik turun 0,5–2 kg karena air, garam, isi pencernaan, dan siklus haid. Itu bukan lemak. Karena itu PureFit menampilkan tren rata-rata, supaya kamu melihat arah sebenarnya."
+    },
+    {
+      "id": "kapan_timbang",
+      "kategori": "berat",
+      "pertanyaan": ["kapan waktu terbaik menimbang berat badan", "perlu timbang berat badan setiap hari", "cara menimbang berat yang benar"],
+      "jawaban": "Timbang di waktu yang sama, paling baik pagi hari setelah buang air dan sebelum makan, dengan pakaian serupa. Boleh setiap hari atau beberapa kali seminggu; yang penting lihat trennya, bukan satu angka."
+    },
+    {
+      "id": "olahraga_who",
+      "kategori": "olahraga",
+      "pertanyaan": ["berapa lama olahraga dalam seminggu", "olahraga berapa menit sehari", "rekomendasi olahraga dari who"],
+      "jawaban": "WHO menganjurkan orang dewasa melakukan 150–300 menit aktivitas sedang per minggu (misalnya jalan cepat), atau 75–150 menit aktivitas berat, ditambah latihan kekuatan minimal 2 hari per minggu. Kalau baru mulai, 10–15 menit per hari sudah langkah awal yang baik."
+    },
+    {
+      "id": "kardio_beban",
+      "kategori": "olahraga",
+      "pertanyaan": ["lebih baik kardio atau angkat beban", "kardio atau latihan beban untuk turun berat", "perlu latihan beban saat diet"],
+      "jawaban": "Keduanya saling melengkapi. Kardio membantu membakar kalori dan menjaga jantung, latihan beban menjaga otot selama defisit kalori. Kombinasi terbaik: kardio beberapa kali seminggu plus latihan kekuatan 2 kali."
+    },
+    {
+      "id": "jalan_kaki",
+      "kategori": "olahraga",
+      "pertanyaan": ["jalan kaki 30 menit bakar berapa kalori", "jalan kaki bisa menurunkan berat badan", "berapa langkah sehari yang ideal"],
+      "jawaban": "Jalan cepat 30 menit membakar sekitar 130 kkal untuk orang 60 kg (rumus MET × berat × jam). Jalan kaki rutin membantu, apalagi digabung dengan pola makan teratur. Target 7.000–10.000 langkah per hari baik, tapi mulailah dari kebiasaanmu sekarang lalu naikkan sedikit demi sedikit."
+    },
+    {
+      "id": "lari_pemula",
+      "kategori": "olahraga",
+      "pertanyaan": ["cara mulai lari untuk pemula", "tips lari bagi pemula", "baru mulai jogging harus bagaimana"],
+      "jawaban": "Mulai dengan selang-seling: jalan 2 menit, lari pelan 1 menit, ulangi selama 20–30 menit, 3 kali seminggu. Naikkan durasi lari sekitar 10% per minggu. Pakai sepatu yang nyaman dan berhenti jika terasa nyeri tajam."
+    },
+    {
+      "id": "olahraga_rumah",
+      "kategori": "olahraga",
+      "pertanyaan": ["olahraga di rumah tanpa alat", "latihan tanpa alat apa saja", "workout di rumah untuk pemula"],
+      "jawaban": "Coba sirkuit sederhana: squat, push up (boleh bertumpu lutut), lunge, plank, dan jumping jack, masing-masing 30–45 detik, istirahat 15 detik, ulangi 3 putaran. Cukup 20 menit dan bisa dilakukan di kamar."
+    },
+    {
+      "id": "lemak_perut",
+      "kategori": "olahraga",
+      "pertanyaan": ["cara mengecilkan perut", "sit up bisa menghilangkan lemak perut", "cara menghilangkan lemak perut"],
+      "jawaban": "Lemak tidak bisa dibakar di satu bagian saja; sit up menguatkan otot perut, tapi lemaknya turun bersama lemak tubuh lainnya. Kombinasi defisit kalori ringan, aktivitas rutin, tidur cukup, dan kelola stres adalah cara yang paling efektif."
+    },
+    {
+      "id": "pemanasan",
+      "kategori": "olahraga",
+      "pertanyaan": ["perlu pemanasan sebelum olahraga", "pentingnya pemanasan dan pendinginan", "cara pemanasan yang benar"],
+      "jawaban": "Perlu. Pemanasan 5–10 menit (jalan, gerakan memutar sendi, jalan di tempat) menyiapkan otot dan jantung. Pendinginan dengan jalan santai dan peregangan ringan membantu tubuh kembali tenang."
+    },
+    {
+      "id": "olahraga_tiap_hari",
+      "kategori": "olahraga",
+      "pertanyaan": ["boleh olahraga setiap hari", "berapa hari istirahat dari latihan beban", "otot masih pegal boleh olahraga"],
+      "jawaban": "Aktivitas ringan seperti jalan boleh setiap hari. Untuk latihan beban, beri jeda sekitar 48 jam untuk otot yang sama. Kalau masih pegal, pilih aktivitas ringan atau peregangan; jika nyeri tajam atau bengkak, istirahat dan periksakan."
+    },
+    {
+      "id": "tidur",
+      "kategori": "kebiasaan",
+      "pertanyaan": ["tidur berpengaruh pada diet", "kurang tidur bikin gemuk", "berapa jam tidur yang ideal"],
+      "jawaban": "Berpengaruh. Kurang tidur bisa meningkatkan rasa lapar dan keinginan makan manis. Orang dewasa umumnya butuh 7–9 jam per malam. Jam tidur yang teratur membantu dietmu juga."
+    },
+    {
+      "id": "makan_emosional",
+      "kategori": "kebiasaan",
+      "pertanyaan": ["sering makan saat stres", "lapar karena bosan bagaimana", "cara mengatasi emotional eating"],
+      "jawaban": "Itu dialami banyak orang, dan wajar. Coba berhenti sejenak dan tanya: lapar perut atau lapar perasaan? Alternatifnya jalan sebentar, minum air, atau menghubungi teman. Kalau sering terasa tidak terkendali atau membuatmu tertekan, berbicara dengan psikolog bisa sangat membantu."
+    },
+    {
+      "id": "kalap_makan",
+      "kategori": "kebiasaan",
+      "pertanyaan": ["habis kalap makan harus bagaimana", "boleh cheat day tidak", "makan banyak saat akhir pekan"],
+      "jawaban": "Satu hari makan lebih banyak tidak merusak progres. Tidak perlu menebusnya dengan tidak makan atau olahraga berlebihan; kembali saja ke pola biasa di waktu makan berikutnya. Yang menentukan adalah kebiasaan dalam minggu-minggu ke depan."
+    },
+    {
+      "id": "suplemen",
+      "kategori": "keamanan",
+      "pertanyaan": ["perlu minum suplemen untuk diet", "obat pelangsing aman tidak", "teh pelangsing ampuh tidak"],
+      "jawaban": "PureFit tidak menyarankan obat atau suplemen pelangsing. Banyak produk seperti itu tidak terbukti, dan sebagian berisiko bagi jantung, ginjal, atau pencernaan. Kalau kamu mempertimbangkan obat atau suplemen, konsultasikan dulu ke dokter."
+    },
+    {
+      "id": "whey",
+      "kategori": "makanan",
+      "pertanyaan": ["perlu whey protein untuk membentuk otot", "susu protein wajib tidak", "whey protein aman tidak"],
+      "jawaban": "Tidak wajib. Kebutuhan protein bisa dipenuhi dari makanan seperti telur, ayam, ikan, tempe, tahu, dan susu. Whey hanya praktis sebagai tambahan. Kalau kamu punya penyakit ginjal atau kondisi khusus, tanyakan dokter dulu."
+    },
+    {
+      "id": "kopi",
+      "kategori": "makanan",
+      "pertanyaan": ["boleh minum kopi saat diet", "kopi susu gula aren berapa kalori", "kopi hitam bikin kurus"],
+      "jawaban": "Kopi hitam tanpa gula hampir tanpa kalori, jadi aman untuk diet. Yang perlu diperhatikan adalah gula, susu kental manis, dan krimernya; es kopi susu gula aren bisa sekitar 200 kkal per gelas atau lebih. Batasi kafein sekitar 400 mg per hari (±3–4 cangkir) dan hindari menjelang tidur."
+    },
+    {
+      "id": "mi_instan",
+      "kategori": "makanan",
+      "pertanyaan": ["mi instan berapa kalori", "boleh makan mi instan saat diet", "makan mie instan bikin gemuk"],
+      "jawaban": "Satu bungkus mi instan sekitar 350–400 kkal, dengan garam yang cukup tinggi. Sesekali boleh: pakai separuh bumbu, tambahkan telur dan sayur, dan jangan ditambah nasi."
+    },
+    {
+      "id": "makan_di_warung",
+      "kategori": "makanan",
+      "pertanyaan": ["tips makan di warteg saat diet", "makan nasi padang saat diet", "pilih menu di warung makan yang sehat"],
+      "jawaban": "Minta nasi setengah porsi, pilih satu lauk protein yang dibakar, direbus, atau dipepes, tambahkan sayur, dan minta kuah atau sambal santan sedikit saja. Air putih atau teh tawar sebagai minumnya."
+    },
+    {
+      "id": "naik_berat",
+      "kategori": "berat",
+      "pertanyaan": ["cara menaikkan berat badan yang sehat", "tips menambah berat badan", "susah naik berat badan bagaimana"],
+      "jawaban": "Tambahkan sekitar 300–500 kkal di atas kebutuhan harian, dari makanan padat gizi seperti nasi, telur, ayam, tempe, kacang, alpukat, dan susu. Makan 3 kali plus 2 camilan, dan lakukan latihan beban supaya kenaikannya lebih banyak otot."
+    },
+    {
+      "id": "bmi_apa",
+      "kategori": "dasar",
+      "pertanyaan": ["apa itu bmi", "bmi normal berapa", "cara menghitung bmi"],
+      "jawaban": "BMI (Indeks Massa Tubuh) = berat (kg) dibagi tinggi (m) kuadrat. Rentang umum untuk orang dewasa sekitar 18,5–25. BMI hanya perkiraan kasar, karena tidak membedakan otot dan lemak, jadi lihat juga lingkar perut, kebugaran, dan kesehatanmu secara keseluruhan."
+    },
+    {
+      "id": "sisa_kalori_habis",
+      "kategori": "kebiasaan",
+      "pertanyaan": ["sisa kalori harus dihabiskan", "kalori masih banyak di malam hari", "kalau makan di bawah target bagaimana"],
+      "jawaban": "Sisa kalori tidak wajib dihabiskan setiap hari. Tapi kalau kamu sering jauh di bawah target, tubuh bisa lemas dan kehilangan otot. Usahakan dekat dengan target, dengan memilih makanan yang mengenyangkan dan berprotein."
+    },
+    {
+      "id": "serat",
+      "kategori": "makanan",
+      "pertanyaan": ["berapa kebutuhan serat sehari", "makanan tinggi serat apa saja", "kenapa perlu makan serat"],
+      "jawaban": "Orang dewasa butuh sekitar 25–35 g serat per hari. Sumbernya sayur, buah, kacang-kacangan, tempe, oat, dan nasi merah. Serat membuat kenyang lebih lama dan membantu pencernaan."
+    },
+    {
+      "id": "lemak",
+      "kategori": "makanan",
+      "pertanyaan": ["apakah lemak bikin gemuk", "lemak baik apa saja", "perlu makan lemak saat diet"],
+      "jawaban": "Lemak tetap dibutuhkan, misalnya untuk hormon dan penyerapan vitamin. Pilih sumber lemak baik seperti ikan, alpukat, kacang, dan minyak secukupnya. Karena padat kalori (9 kkal per gram), porsinya yang perlu dijaga."
+    },
+    {
+      "id": "haid",
+      "kategori": "berat",
+      "pertanyaan": ["berat badan naik saat haid", "diet saat menstruasi", "lebih lapar saat datang bulan"],
+      "jawaban": "Wajar kalau berat naik sementara dan nafsu makan meningkat menjelang atau saat haid, karena perubahan hormon dan cairan. Biasanya kembali normal setelah haid selesai. Bandingkan berat dari siklus ke siklus, bukan hari ke hari."
+    },
+    {
+      "id": "kalori_olahraga",
+      "kategori": "olahraga",
+      "pertanyaan": ["kalori olahraga boleh dimakan lagi", "setelah olahraga boleh makan lebih banyak", "makan setelah olahraga apa"],
+      "jawaban": "Boleh sebagian. Estimasi kalori olahraga sering lebih tinggi dari kenyataan, jadi aman memakan sekitar setengahnya. Setelah olahraga, pilih makanan dengan protein dan karbohidrat, misalnya nasi dengan ayam, atau pisang dengan susu."
+    },
+    {
+      "id": "ide_sarapan",
+      "kategori": "makanan",
+      "pertanyaan": ["ide sarapan sehat", "menu sarapan untuk diet", "sarapan apa yang mengenyangkan"],
+      "jawaban": "Beberapa ide sarapan: telur rebus dengan roti gandum, bubur ayam tanpa kerupuk, oatmeal dengan pisang, nasi dengan tempe bacem dan sayur, atau ubi rebus dengan telur. Protein dan serat membuat kenyang lebih lama."
+    },
+    {
+      "id": "camilan_sehat",
+      "kategori": "makanan",
+      "pertanyaan": ["camilan sehat untuk diet", "snack rendah kalori apa", "ngemil apa saat diet"],
+      "jawaban": "Pilihan camilan: buah potong, yoghurt tanpa gula, telur rebus, edamame, jagung rebus, kacang rebus segenggam, atau tahu kukus. Taruh porsinya di piring, bukan makan langsung dari bungkus."
+    }
+  ]
+}

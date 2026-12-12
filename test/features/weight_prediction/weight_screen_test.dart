@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/profile/data/profile_repository.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
+import 'package:purefit/features/weight_prediction/domain/weight_input_check.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_provider.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_screen.dart';
 
@@ -100,10 +101,30 @@ void main() {
     expect(container.read(userProfileProvider).currentWeightKg, 61);
     final target61 = container.read(userProfileProvider).dailyCalorieTarget;
 
+    // Hapus lewat dialog konfirmasi, lalu muncul "Batalkan".
+    Future<void> deleteFirst() async {
+      await tester.tap(find.byTooltip('Hapus').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> closeSnackBar() async {
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+    }
+
+    await closeSnackBar();
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Hapus').first);
+    await deleteFirst();
+    expect(container.read(userProfileProvider).currentWeightKg, 60);
+    await tester.tap(find.text('Batalkan'));
     await tester.pumpAndSettle();
+    expect(container.read(userProfileProvider).currentWeightKg, 61, reason: 'Batalkan memulihkan berat profil');
+
+    await deleteFirst();
+    await closeSnackBar();
     expect(container.read(weightProvider).currentWeight, 60);
     expect(container.read(userProfileProvider).currentWeightKg, 60);
     final target60 = container.read(userProfileProvider).dailyCalorieTarget;
@@ -115,8 +136,8 @@ void main() {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
       await tester.pumpAndSettle();
       if (find.byTooltip('Hapus').evaluate().isEmpty) break;
-      await tester.tap(find.byTooltip('Hapus').first);
-      await tester.pumpAndSettle();
+      await deleteFirst();
+      await closeSnackBar();
     }
     expect(find.byTooltip('Hapus'), findsNothing);
     expect(container.read(userProfileProvider).currentWeightKg, 60);
@@ -151,7 +172,7 @@ void main() {
     }
 
     await add('60');
-    expect(find.text('Yakin 60,0 kg?'), findsNothing);
+    expect(find.text('Cek lagi angkanya'), findsNothing);
 
     await tester.tap(find.text('Catat timbangan'));
     await tester.pumpAndSettle();
@@ -159,20 +180,20 @@ void main() {
     await tester.enterText(find.byType(TextField), '70');
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
-    expect(find.text('Yakin 70,0 kg?'), findsOneWidget);
-    await tester.tap(find.text('Ubah'));
+    expect(find.text('Cek lagi angkanya'), findsOneWidget);
+    await tester.tap(find.text('Perbaiki'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
     expect(container.read(weightProvider).entries.length, count);
     expect(container.read(weightProvider).latest!.weightKg, 60);
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ya, simpan'));
+    await tester.tap(find.text('Tetap simpan'));
     await tester.pumpAndSettle();
     expect(container.read(weightProvider).latest!.weightKg, 70);
 
     await add('70.5');
-    expect(find.text('Yakin 70,5 kg?'), findsNothing);
+    expect(find.text('Cek lagi angkanya'), findsNothing);
     expect(container.read(weightProvider).latest!.weightKg, 70.5);
 
     final days = container
@@ -184,7 +205,8 @@ void main() {
     final chart = tester.widget<LineChart>(find.byType(LineChart));
     final actual = chart.data.lineBarsData[1].spots;
     expect(actual.length, days);
-    expect(actual.last.y, 70.5);
+    // Satu titik per hari: timbangan pagi pertama, atau rata-rata hari itu (aturan dailyWeights).
+    expect(actual.last.y, dailyWeights(container.read(weightProvider).entries).last.weightKg);
   });
 
   testWidgets('Target menjaga berat: lencana Stabil, bukan Naik', (tester) async {

@@ -1,0 +1,4964 @@
+{
+ "catatan": "DIBUAT OTOMATIS oleh tool/export_coach_catalog.dart dari indonesian_food_data.dart + food_meta.dart. Jangan edit manual.",
+ "foods": [
+  {
+   "id": "nasi_putih",
+   "name": "Nasi putih",
+   "category": "Makanan Pokok",
+   "aliases": [
+    "nasi",
+    "rice",
+    "sego",
+    "beras"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 180.0,
+   "protein_per_100": 3.0,
+   "carbs_per_100": 39.8,
+   "fat_per_100": 0.3,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "nasi_merah",
+   "name": "Nasi merah",
+   "category": "Makanan Pokok",
+   "aliases": [
+    "beras merah",
+    "brown rice"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 149.0,
+   "protein_per_100": 2.8,
+   "carbs_per_100": 32.5,
+   "fat_per_100": 0.4,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "nasi_uduk",
+   "name": "Nasi uduk",
+   "category": "Makanan Pokok",
+   "aliases": [
+    "nasi lemak",
+    "nasi gurih"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 190.0,
+   "protein_per_100": 3.5,
+   "carbs_per_100": 33.0,
+   "fat_per_100": 5.0,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [
+     "sarapan",
+     "makan_siang"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 5000
+   }
+  },
+  {
+   "id": "nasi_kuning",
+   "name": "Nasi kuning",
+   "category": "Makanan Pokok",
+   "aliases": [],
+   "serving_label": "1 porsi",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 190.0,
+   "protein_per_100": 3.5,
+   "carbs_per_100": 34.0,
+   "fat_per_100": 4.5,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [
+     "sarapan",
+     "makan_siang"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 5000
+   }
+  },
+  {
+   "id": "lontong",
+   "name": "Lontong",
+   "category": "Makanan Pokok",
+   "aliases": [],
+   "serving_label": "1 potong",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 144.0,
+   "protein_per_100": 1.9,
+   "carbs_per_100": 31.7,
+   "fat_per_100": 0.3,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "ketupat",
+   "name": "Ketupat",
+   "category": "Makanan Pokok",
+   "aliases": [],
+   "serving_label": "1 buah",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 134.0,
+   "protein_per_100": 2.0,
+   "carbs_per_100": 29.5,
+   "fat_per_100": 0.3,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "bubur_nasi",
+   "name": "Bubur nasi polos",
+   "category": "Makanan Pokok",
+   "aliases": [
+    "bubur",
+    "porridge"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 250.0,
+   "unit": "g",
+   "calories_per_100": 72.0,
+   "protein_per_100": 1.2,
+   "carbs_per_100": 15.8,
+   "fat_per_100": 0.2,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [
+     "sarapan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "kentang_rebus",
+   "name": "Kentang rebus",
+   "category": "Makanan Pokok",
+   "aliases": [
+    "potato"
+   ],
+   "serving_label": "1 buah sedang",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 87.0,
+   "protein_per_100": 1.9,
+   "carbs_per_100": 20.1,
+   "fat_per_100": 0.1,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "ubi_rebus",
+   "name": "Ubi jalar rebus",
+   "category": "Makanan Pokok",
+   "aliases": [
+    "ubi",
+    "sweet potato",
+    "telo"
+   ],
+   "serving_label": "1 buah sedang",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 90.0,
+   "protein_per_100": 1.4,
+   "carbs_per_100": 21.0,
+   "fat_per_100": 0.2,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "singkong_rebus",
+   "name": "Singkong rebus",
+   "category": "Makanan Pokok",
+   "aliases": [
+    "ketela",
+    "cassava",
+    "ubi kayu"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 150.0,
+   "protein_per_100": 1.2,
+   "carbs_per_100": 36.0,
+   "fat_per_100": 0.3,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 2500
+   }
+  },
+  {
+   "id": "jagung_rebus",
+   "name": "Jagung rebus",
+   "category": "Makanan Pokok",
+   "aliases": [
+    "jagung",
+    "corn"
+   ],
+   "serving_label": "1 buah",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 96.0,
+   "protein_per_100": 3.4,
+   "carbs_per_100": 21.0,
+   "fat_per_100": 1.5,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "roti_tawar",
+   "name": "Roti tawar putih",
+   "category": "Makanan Pokok",
+   "aliases": [
+    "roti",
+    "bread"
+   ],
+   "serving_label": "1 lembar",
+   "serving_size": 30.0,
+   "unit": "g",
+   "calories_per_100": 265.0,
+   "protein_per_100": 9.0,
+   "carbs_per_100": 49.0,
+   "fat_per_100": 3.2,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [
+     "sarapan"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian"
+    ],
+    "allergens": [
+     "gluten",
+     "susu"
+    ],
+    "price_rp": 1500
+   }
+  },
+  {
+   "id": "roti_gandum",
+   "name": "Roti gandum",
+   "category": "Makanan Pokok",
+   "aliases": [
+    "whole wheat",
+    "roti whole wheat"
+   ],
+   "serving_label": "1 lembar",
+   "serving_size": 30.0,
+   "unit": "g",
+   "calories_per_100": 250.0,
+   "protein_per_100": 12.5,
+   "carbs_per_100": 42.0,
+   "fat_per_100": 3.4,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [
+     "sarapan"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian"
+    ],
+    "allergens": [
+     "gluten"
+    ],
+    "price_rp": 2000
+   }
+  },
+  {
+   "id": "oat",
+   "name": "Oat (kering)",
+   "category": "Makanan Pokok",
+   "aliases": [
+    "oatmeal",
+    "havermut"
+   ],
+   "serving_label": "4 sdm",
+   "serving_size": 40.0,
+   "unit": "g",
+   "calories_per_100": 389.0,
+   "protein_per_100": 16.9,
+   "carbs_per_100": 66.0,
+   "fat_per_100": 6.9,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [
+     "sarapan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [
+     "gluten"
+    ],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "mie_telur",
+   "name": "Mi telur rebus",
+   "category": "Makanan Pokok",
+   "aliases": [
+    "mie",
+    "mi",
+    "noodle"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 138.0,
+   "protein_per_100": 4.5,
+   "carbs_per_100": 25.0,
+   "fat_per_100": 2.1,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian"
+    ],
+    "allergens": [
+     "telur",
+     "gluten"
+    ],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "bihun",
+   "name": "Bihun rebus",
+   "category": "Makanan Pokok",
+   "aliases": [
+    "rice vermicelli",
+    "soun"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 109.0,
+   "protein_per_100": 0.9,
+   "carbs_per_100": 24.8,
+   "fat_per_100": 0.2,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "mie_instan_goreng",
+   "name": "Mi instan goreng",
+   "category": "Makanan Pokok",
+   "aliases": [
+    "indomie goreng",
+    "mie instan",
+    "mi instan",
+    "indomie"
+   ],
+   "serving_label": "1 bungkus",
+   "serving_size": 85.0,
+   "unit": "g",
+   "calories_per_100": 460.0,
+   "protein_per_100": 9.0,
+   "carbs_per_100": 60.0,
+   "fat_per_100": 20.0,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "asin"
+    ],
+    "allergens": [
+     "gluten",
+     "kedelai"
+    ],
+    "price_rp": 3500
+   }
+  },
+  {
+   "id": "mie_instan_kuah",
+   "name": "Mi instan kuah",
+   "category": "Makanan Pokok",
+   "aliases": [
+    "indomie kuah",
+    "mie rebus",
+    "mie kuah",
+    "indomie"
+   ],
+   "serving_label": "1 bungkus",
+   "serving_size": 70.0,
+   "unit": "g",
+   "calories_per_100": 450.0,
+   "protein_per_100": 9.0,
+   "carbs_per_100": 62.0,
+   "fat_per_100": 18.0,
+   "meta": {
+    "role": "pokok",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "asin"
+    ],
+    "allergens": [
+     "gluten",
+     "kedelai"
+    ],
+    "price_rp": 3500
+   }
+  },
+  {
+   "id": "ayam_goreng",
+   "name": "Ayam goreng",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "fried chicken",
+    "ayam"
+   ],
+   "serving_label": "1 potong sedang",
+   "serving_size": 80.0,
+   "unit": "g",
+   "calories_per_100": 260.0,
+   "protein_per_100": 27.0,
+   "carbs_per_100": 3.0,
+   "fat_per_100": 15.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "gorengan"
+    ],
+    "allergens": [],
+    "price_rp": 8000
+   }
+  },
+  {
+   "id": "ayam_goreng_tepung",
+   "name": "Ayam goreng tepung",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "ayam crispy",
+    "kfc",
+    "fried chicken tepung"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 120.0,
+   "unit": "g",
+   "calories_per_100": 290.0,
+   "protein_per_100": 22.0,
+   "carbs_per_100": 12.0,
+   "fat_per_100": 17.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "gorengan"
+    ],
+    "allergens": [
+     "gluten"
+    ],
+    "price_rp": 12000
+   }
+  },
+  {
+   "id": "ayam_bakar",
+   "name": "Ayam bakar",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "grilled chicken",
+    "ayam panggang"
+   ],
+   "serving_label": "1 potong sedang",
+   "serving_size": 80.0,
+   "unit": "g",
+   "calories_per_100": 200.0,
+   "protein_per_100": 27.0,
+   "carbs_per_100": 4.0,
+   "fat_per_100": 8.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "kedelai",
+     "gluten"
+    ],
+    "price_rp": 10000
+   }
+  },
+  {
+   "id": "dada_ayam",
+   "name": "Dada ayam tanpa kulit (rebus/panggang)",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "chicken breast",
+    "dada ayam",
+    "ayam rebus"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 165.0,
+   "protein_per_100": 31.0,
+   "carbs_per_100": 0.0,
+   "fat_per_100": 3.6,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [],
+    "price_rp": 8000
+   }
+  },
+  {
+   "id": "ayam_geprek",
+   "name": "Ayam geprek",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "geprek"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 280.0,
+   "protein_per_100": 20.0,
+   "carbs_per_100": 12.0,
+   "fat_per_100": 17.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "pedas",
+     "gorengan"
+    ],
+    "allergens": [
+     "gluten"
+    ],
+    "price_rp": 12000
+   }
+  },
+  {
+   "id": "opor_ayam",
+   "name": "Opor ayam",
+   "category": "Lauk Hewani",
+   "aliases": [],
+   "serving_label": "1 porsi",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 180.0,
+   "protein_per_100": 14.0,
+   "carbs_per_100": 3.0,
+   "fat_per_100": 12.5,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [],
+    "price_rp": 12000
+   }
+  },
+  {
+   "id": "gulai_ayam",
+   "name": "Gulai ayam",
+   "category": "Lauk Hewani",
+   "aliases": [],
+   "serving_label": "1 potong",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 200.0,
+   "protein_per_100": 16.0,
+   "carbs_per_100": 3.0,
+   "fat_per_100": 14.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [],
+    "price_rp": 12000
+   }
+  },
+  {
+   "id": "ayam_kecap",
+   "name": "Ayam kecap",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "semur ayam"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 210.0,
+   "protein_per_100": 18.0,
+   "carbs_per_100": 9.0,
+   "fat_per_100": 11.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "manis"
+    ],
+    "allergens": [
+     "kedelai",
+     "gluten"
+    ],
+    "price_rp": 10000
+   }
+  },
+  {
+   "id": "telur_rebus",
+   "name": "Telur ayam rebus",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "telur",
+    "telur rebus",
+    "egg",
+    "boiled egg"
+   ],
+   "serving_label": "1 butir",
+   "serving_size": 50.0,
+   "unit": "g",
+   "calories_per_100": 155.0,
+   "protein_per_100": 12.6,
+   "carbs_per_100": 1.1,
+   "fat_per_100": 10.6,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian"
+    ],
+    "allergens": [
+     "telur"
+    ],
+    "price_rp": 2500
+   }
+  },
+  {
+   "id": "telur_ceplok",
+   "name": "Telur ceplok/mata sapi",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "telur goreng",
+    "fried egg",
+    "telur mata sapi"
+   ],
+   "serving_label": "1 butir",
+   "serving_size": 50.0,
+   "unit": "g",
+   "calories_per_100": 196.0,
+   "protein_per_100": 13.6,
+   "carbs_per_100": 0.8,
+   "fat_per_100": 15.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "gorengan"
+    ],
+    "allergens": [
+     "telur"
+    ],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "telur_dadar",
+   "name": "Telur dadar",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "omelet",
+    "telur"
+   ],
+   "serving_label": "1 butir",
+   "serving_size": 60.0,
+   "unit": "g",
+   "calories_per_100": 185.0,
+   "protein_per_100": 11.0,
+   "carbs_per_100": 1.5,
+   "fat_per_100": 15.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian"
+    ],
+    "allergens": [
+     "telur"
+    ],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "telur_balado",
+   "name": "Telur balado",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "telur bumbu balado",
+    "telur rebus balado"
+   ],
+   "serving_label": "1 butir",
+   "serving_size": 60.0,
+   "unit": "g",
+   "calories_per_100": 186.0,
+   "protein_per_100": 11.0,
+   "carbs_per_100": 4.0,
+   "fat_per_100": 14.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "pedas"
+    ],
+    "allergens": [
+     "telur"
+    ],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "ikan_lele_goreng",
+   "name": "Lele goreng",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "pecel lele",
+    "lele",
+    "catfish"
+   ],
+   "serving_label": "1 ekor",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 240.0,
+   "protein_per_100": 18.0,
+   "carbs_per_100": 6.0,
+   "fat_per_100": 16.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "gorengan"
+    ],
+    "allergens": [
+     "seafood"
+    ],
+    "price_rp": 9000
+   }
+  },
+  {
+   "id": "ikan_kembung_goreng",
+   "name": "Ikan kembung goreng",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "ikan goreng",
+    "kembung",
+    "mackerel"
+   ],
+   "serving_label": "1 ekor sedang",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 200.0,
+   "protein_per_100": 22.0,
+   "carbs_per_100": 0.0,
+   "fat_per_100": 12.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "gorengan"
+    ],
+    "allergens": [
+     "seafood"
+    ],
+    "price_rp": 9000
+   }
+  },
+  {
+   "id": "ikan_nila_bakar",
+   "name": "Ikan nila bakar",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "nila",
+    "tilapia",
+    "ikan bakar"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 130.0,
+   "protein_per_100": 24.0,
+   "carbs_per_100": 1.0,
+   "fat_per_100": 3.5,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "seafood"
+    ],
+    "price_rp": 12000
+   }
+  },
+  {
+   "id": "ikan_tongkol_balado",
+   "name": "Ikan tongkol balado",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "tongkol",
+    "tuna"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 80.0,
+   "unit": "g",
+   "calories_per_100": 180.0,
+   "protein_per_100": 22.0,
+   "carbs_per_100": 4.0,
+   "fat_per_100": 8.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "pedas"
+    ],
+    "allergens": [
+     "seafood"
+    ],
+    "price_rp": 8000
+   }
+  },
+  {
+   "id": "ikan_salmon",
+   "name": "Salmon panggang",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "salmon"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 206.0,
+   "protein_per_100": 22.0,
+   "carbs_per_100": 0.0,
+   "fat_per_100": 12.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "seafood"
+    ],
+    "price_rp": 40000
+   }
+  },
+  {
+   "id": "udang_rebus",
+   "name": "Udang rebus",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "udang",
+    "shrimp"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 99.0,
+   "protein_per_100": 24.0,
+   "carbs_per_100": 0.2,
+   "fat_per_100": 0.3,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "seafood"
+    ],
+    "price_rp": 15000
+   }
+  },
+  {
+   "id": "udang_goreng_tepung",
+   "name": "Udang goreng tepung",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "udang crispy",
+    "fried shrimp"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 80.0,
+   "unit": "g",
+   "calories_per_100": 242.0,
+   "protein_per_100": 21.0,
+   "carbs_per_100": 11.0,
+   "fat_per_100": 12.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "gorengan"
+    ],
+    "allergens": [
+     "seafood",
+     "gluten"
+    ],
+    "price_rp": 15000
+   }
+  },
+  {
+   "id": "cumi_goreng_tepung",
+   "name": "Cumi goreng tepung",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "cumi",
+    "calamari"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 80.0,
+   "unit": "g",
+   "calories_per_100": 175.0,
+   "protein_per_100": 18.0,
+   "carbs_per_100": 8.0,
+   "fat_per_100": 7.5,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "gorengan"
+    ],
+    "allergens": [
+     "seafood",
+     "gluten"
+    ],
+    "price_rp": 15000
+   }
+  },
+  {
+   "id": "rendang",
+   "name": "Rendang sapi",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "rendang",
+    "daging sapi",
+    "beef rendang"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 50.0,
+   "unit": "g",
+   "calories_per_100": 230.0,
+   "protein_per_100": 20.0,
+   "carbs_per_100": 5.0,
+   "fat_per_100": 15.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "pedas"
+    ],
+    "allergens": [],
+    "price_rp": 15000
+   }
+  },
+  {
+   "id": "empal",
+   "name": "Empal gepuk",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "gepuk",
+    "empal daging"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 50.0,
+   "unit": "g",
+   "calories_per_100": 248.0,
+   "protein_per_100": 21.0,
+   "carbs_per_100": 10.0,
+   "fat_per_100": 13.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "manis",
+     "gorengan"
+    ],
+    "allergens": [],
+    "price_rp": 12000
+   }
+  },
+  {
+   "id": "semur_daging",
+   "name": "Semur daging",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "daging semur",
+    "beef stew"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 75.0,
+   "unit": "g",
+   "calories_per_100": 180.0,
+   "protein_per_100": 20.0,
+   "carbs_per_100": 6.0,
+   "fat_per_100": 8.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "manis"
+    ],
+    "allergens": [
+     "kedelai",
+     "gluten"
+    ],
+    "price_rp": 12000
+   }
+  },
+  {
+   "id": "steak_sapi",
+   "name": "Steak daging sapi",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "steak",
+    "bistik",
+    "beef steak"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 248.0,
+   "protein_per_100": 26.0,
+   "carbs_per_100": 0.0,
+   "fat_per_100": 16.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [],
+    "price_rp": 50000
+   }
+  },
+  {
+   "id": "sate_ayam",
+   "name": "Sate ayam + bumbu kacang",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "sate",
+    "satay"
+   ],
+   "serving_label": "10 tusuk",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 230.0,
+   "protein_per_100": 20.0,
+   "carbs_per_100": 8.0,
+   "fat_per_100": 13.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "kacang",
+     "kedelai",
+     "gluten"
+    ],
+    "price_rp": 20000
+   }
+  },
+  {
+   "id": "sate_kambing",
+   "name": "Sate kambing",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "sate",
+    "kambing"
+   ],
+   "serving_label": "10 tusuk",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 250.0,
+   "protein_per_100": 22.0,
+   "carbs_per_100": 5.0,
+   "fat_per_100": 16.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "kedelai",
+     "gluten"
+    ],
+    "price_rp": 30000
+   }
+  },
+  {
+   "id": "sosis_ayam",
+   "name": "Sosis ayam",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "sosis",
+    "sausage"
+   ],
+   "serving_label": "1 buah",
+   "serving_size": 25.0,
+   "unit": "g",
+   "calories_per_100": 230.0,
+   "protein_per_100": 12.0,
+   "carbs_per_100": 6.0,
+   "fat_per_100": 18.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "asin"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "nugget_ayam",
+   "name": "Nugget ayam",
+   "category": "Lauk Hewani",
+   "aliases": [
+    "nugget",
+    "chicken nugget"
+   ],
+   "serving_label": "4 buah",
+   "serving_size": 80.0,
+   "unit": "g",
+   "calories_per_100": 297.0,
+   "protein_per_100": 15.0,
+   "carbs_per_100": 16.0,
+   "fat_per_100": 19.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "gorengan",
+     "asin"
+    ],
+    "allergens": [
+     "gluten",
+     "telur"
+    ],
+    "price_rp": 5000
+   }
+  },
+  {
+   "id": "tempe_goreng",
+   "name": "Tempe goreng",
+   "category": "Lauk Nabati",
+   "aliases": [
+    "tempe"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 40.0,
+   "unit": "g",
+   "calories_per_100": 336.0,
+   "protein_per_100": 20.0,
+   "carbs_per_100": 12.0,
+   "fat_per_100": 23.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "gorengan"
+    ],
+    "allergens": [
+     "kedelai"
+    ],
+    "price_rp": 1500
+   }
+  },
+  {
+   "id": "tempe_bacem",
+   "name": "Tempe bacem",
+   "category": "Lauk Nabati",
+   "aliases": [
+    "tempe"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 50.0,
+   "unit": "g",
+   "calories_per_100": 200.0,
+   "protein_per_100": 16.0,
+   "carbs_per_100": 16.0,
+   "fat_per_100": 9.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [
+     "kedelai"
+    ],
+    "price_rp": 2000
+   }
+  },
+  {
+   "id": "tempe_orek",
+   "name": "Tempe orek",
+   "category": "Lauk Nabati",
+   "aliases": [
+    "orek tempe",
+    "tempe kering"
+   ],
+   "serving_label": "2 sdm",
+   "serving_size": 50.0,
+   "unit": "g",
+   "calories_per_100": 230.0,
+   "protein_per_100": 15.0,
+   "carbs_per_100": 18.0,
+   "fat_per_100": 12.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [
+     "kedelai",
+     "gluten"
+    ],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "tempe_kukus",
+   "name": "Tempe kukus/rebus",
+   "category": "Lauk Nabati",
+   "aliases": [
+    "tempe"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 50.0,
+   "unit": "g",
+   "calories_per_100": 201.0,
+   "protein_per_100": 20.8,
+   "carbs_per_100": 13.5,
+   "fat_per_100": 8.8,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [
+     "kedelai"
+    ],
+    "price_rp": 1500
+   }
+  },
+  {
+   "id": "tahu_goreng",
+   "name": "Tahu goreng",
+   "category": "Lauk Nabati",
+   "aliases": [
+    "tahu",
+    "tofu"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 50.0,
+   "unit": "g",
+   "calories_per_100": 175.0,
+   "protein_per_100": 11.0,
+   "carbs_per_100": 4.0,
+   "fat_per_100": 13.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "gorengan"
+    ],
+    "allergens": [
+     "kedelai"
+    ],
+    "price_rp": 1500
+   }
+  },
+  {
+   "id": "tahu_bacem",
+   "name": "Tahu bacem",
+   "category": "Lauk Nabati",
+   "aliases": [
+    "tahu"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 50.0,
+   "unit": "g",
+   "calories_per_100": 150.0,
+   "protein_per_100": 10.0,
+   "carbs_per_100": 12.0,
+   "fat_per_100": 7.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [
+     "kedelai"
+    ],
+    "price_rp": 2000
+   }
+  },
+  {
+   "id": "tahu_kukus",
+   "name": "Tahu kukus/rebus",
+   "category": "Lauk Nabati",
+   "aliases": [
+    "tahu",
+    "tofu"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 80.0,
+   "protein_per_100": 10.9,
+   "carbs_per_100": 0.8,
+   "fat_per_100": 4.7,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [
+     "kedelai"
+    ],
+    "price_rp": 1500
+   }
+  },
+  {
+   "id": "perkedel",
+   "name": "Perkedel kentang",
+   "category": "Lauk Nabati",
+   "aliases": [
+    "bergedel"
+   ],
+   "serving_label": "1 buah",
+   "serving_size": 50.0,
+   "unit": "g",
+   "calories_per_100": 190.0,
+   "protein_per_100": 4.0,
+   "carbs_per_100": 20.0,
+   "fat_per_100": 10.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "gorengan"
+    ],
+    "allergens": [
+     "telur"
+    ],
+    "price_rp": 2500
+   }
+  },
+  {
+   "id": "edamame",
+   "name": "Edamame rebus",
+   "category": "Lauk Nabati",
+   "aliases": [
+    "kedelai jepang"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 121.0,
+   "protein_per_100": 12.0,
+   "carbs_per_100": 9.0,
+   "fat_per_100": 5.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [
+     "kedelai"
+    ],
+    "price_rp": 6000
+   }
+  },
+  {
+   "id": "kacang_tanah",
+   "name": "Kacang tanah sangrai/goreng",
+   "category": "Lauk Nabati",
+   "aliases": [
+    "kacang",
+    "peanut"
+   ],
+   "serving_label": "1 genggam",
+   "serving_size": 30.0,
+   "unit": "g",
+   "calories_per_100": 585.0,
+   "protein_per_100": 24.0,
+   "carbs_per_100": 21.0,
+   "fat_per_100": 50.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [
+     "kacang"
+    ],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "sayur_bening",
+   "name": "Sayur bening bayam",
+   "category": "Sayuran",
+   "aliases": [
+    "bayam",
+    "sayur bayam",
+    "spinach soup"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 200.0,
+   "unit": "g",
+   "calories_per_100": 36.0,
+   "protein_per_100": 1.8,
+   "carbs_per_100": 6.5,
+   "fat_per_100": 0.3,
+   "meta": {
+    "role": "sayur",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "sayur_asem",
+   "name": "Sayur asem",
+   "category": "Sayuran",
+   "aliases": [],
+   "serving_label": "1 mangkuk",
+   "serving_size": 200.0,
+   "unit": "g",
+   "calories_per_100": 45.0,
+   "protein_per_100": 1.5,
+   "carbs_per_100": 8.5,
+   "fat_per_100": 0.8,
+   "meta": {
+    "role": "sayur",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [
+     "kacang"
+    ],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "sayur_sop",
+   "name": "Sayur sop",
+   "category": "Sayuran",
+   "aliases": [
+    "sop sayur",
+    "sup sayur"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 250.0,
+   "unit": "g",
+   "calories_per_100": 45.0,
+   "protein_per_100": 2.0,
+   "carbs_per_100": 6.5,
+   "fat_per_100": 1.5,
+   "meta": {
+    "role": "sayur",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "sayur_lodeh",
+   "name": "Sayur lodeh",
+   "category": "Sayuran",
+   "aliases": [
+    "lodeh"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 200.0,
+   "unit": "g",
+   "calories_per_100": 95.0,
+   "protein_per_100": 2.5,
+   "carbs_per_100": 7.0,
+   "fat_per_100": 6.5,
+   "meta": {
+    "role": "sayur",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "tumis_kangkung",
+   "name": "Tumis kangkung",
+   "category": "Sayuran",
+   "aliases": [
+    "kangkung",
+    "cah kangkung"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 85.0,
+   "protein_per_100": 3.0,
+   "carbs_per_100": 5.5,
+   "fat_per_100": 6.0,
+   "meta": {
+    "role": "sayur",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "seafood"
+    ],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "tumis_buncis",
+   "name": "Tumis buncis",
+   "category": "Sayuran",
+   "aliases": [
+    "buncis"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 80.0,
+   "protein_per_100": 2.5,
+   "carbs_per_100": 8.0,
+   "fat_per_100": 4.5,
+   "meta": {
+    "role": "sayur",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "capcay",
+   "name": "Capcay",
+   "category": "Sayuran",
+   "aliases": [
+    "cap cay"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 200.0,
+   "unit": "g",
+   "calories_per_100": 75.0,
+   "protein_per_100": 4.0,
+   "carbs_per_100": 7.0,
+   "fat_per_100": 3.5,
+   "meta": {
+    "role": "sayur",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "seafood"
+    ],
+    "price_rp": 8000
+   }
+  },
+  {
+   "id": "urap",
+   "name": "Urap sayur",
+   "category": "Sayuran",
+   "aliases": [
+    "urap-urap",
+    "urapan"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 110.0,
+   "protein_per_100": 4.0,
+   "carbs_per_100": 10.0,
+   "fat_per_100": 6.5,
+   "meta": {
+    "role": "sayur",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "terong_balado",
+   "name": "Terong balado",
+   "category": "Sayuran",
+   "aliases": [
+    "terong",
+    "terung"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 130.0,
+   "protein_per_100": 1.5,
+   "carbs_per_100": 10.0,
+   "fat_per_100": 9.5,
+   "meta": {
+    "role": "sayur",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "pedas"
+    ],
+    "allergens": [],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "lalapan",
+   "name": "Lalapan (timun, kol, kemangi)",
+   "category": "Sayuran",
+   "aliases": [
+    "timun",
+    "kol",
+    "lalap"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 18.0,
+   "protein_per_100": 0.8,
+   "carbs_per_100": 3.5,
+   "fat_per_100": 0.1,
+   "meta": {
+    "role": "sayur",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 2000
+   }
+  },
+  {
+   "id": "brokoli_rebus",
+   "name": "Brokoli rebus",
+   "category": "Sayuran",
+   "aliases": [
+    "brokoli",
+    "broccoli"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 35.0,
+   "protein_per_100": 2.4,
+   "carbs_per_100": 7.2,
+   "fat_per_100": 0.4,
+   "meta": {
+    "role": "sayur",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 5000
+   }
+  },
+  {
+   "id": "wortel_rebus",
+   "name": "Wortel rebus",
+   "category": "Sayuran",
+   "aliases": [
+    "wortel",
+    "carrot"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 35.0,
+   "protein_per_100": 0.8,
+   "carbs_per_100": 8.2,
+   "fat_per_100": 0.2,
+   "meta": {
+    "role": "sayur",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 2000
+   }
+  },
+  {
+   "id": "salad_sayur",
+   "name": "Salad sayur (tanpa dressing)",
+   "category": "Sayuran",
+   "aliases": [
+    "salad",
+    "selada"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 20.0,
+   "protein_per_100": 1.4,
+   "carbs_per_100": 3.5,
+   "fat_per_100": 0.2,
+   "meta": {
+    "role": "sayur",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 8000
+   }
+  },
+  {
+   "id": "nasi_goreng",
+   "name": "Nasi goreng",
+   "category": "Hidangan",
+   "aliases": [
+    "nasgor",
+    "fried rice"
+   ],
+   "serving_label": "1 piring",
+   "serving_size": 250.0,
+   "unit": "g",
+   "calories_per_100": 175.0,
+   "protein_per_100": 5.5,
+   "carbs_per_100": 24.0,
+   "fat_per_100": 6.5,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "telur",
+     "kedelai",
+     "gluten"
+    ],
+    "price_rp": 15000
+   }
+  },
+  {
+   "id": "mie_goreng",
+   "name": "Mi goreng",
+   "category": "Hidangan",
+   "aliases": [
+    "mie goreng jawa",
+    "mi goreng",
+    "bakmi goreng"
+   ],
+   "serving_label": "1 piring",
+   "serving_size": 250.0,
+   "unit": "g",
+   "calories_per_100": 160.0,
+   "protein_per_100": 5.0,
+   "carbs_per_100": 22.0,
+   "fat_per_100": 6.0,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "telur",
+     "kedelai",
+     "gluten"
+    ],
+    "price_rp": 15000
+   }
+  },
+  {
+   "id": "kwetiau_goreng",
+   "name": "Kwetiau goreng",
+   "category": "Hidangan",
+   "aliases": [
+    "kwetiau",
+    "kwetiaw"
+   ],
+   "serving_label": "1 piring",
+   "serving_size": 250.0,
+   "unit": "g",
+   "calories_per_100": 165.0,
+   "protein_per_100": 5.0,
+   "carbs_per_100": 22.0,
+   "fat_per_100": 6.5,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "telur",
+     "kedelai",
+     "gluten"
+    ],
+    "price_rp": 18000
+   }
+  },
+  {
+   "id": "mie_ayam",
+   "name": "Mi ayam",
+   "category": "Hidangan",
+   "aliases": [
+    "mie ayam",
+    "bakmi ayam"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 300.0,
+   "unit": "g",
+   "calories_per_100": 140.0,
+   "protein_per_100": 6.5,
+   "carbs_per_100": 19.0,
+   "fat_per_100": 4.2,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "telur",
+     "kedelai",
+     "gluten"
+    ],
+    "price_rp": 15000
+   }
+  },
+  {
+   "id": "bakso",
+   "name": "Bakso kuah",
+   "category": "Hidangan",
+   "aliases": [
+    "baso",
+    "meatball soup"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 300.0,
+   "unit": "g",
+   "calories_per_100": 110.0,
+   "protein_per_100": 6.0,
+   "carbs_per_100": 10.0,
+   "fat_per_100": 5.0,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "gluten"
+    ],
+    "price_rp": 15000
+   }
+  },
+  {
+   "id": "soto_ayam",
+   "name": "Soto ayam (tanpa nasi)",
+   "category": "Hidangan",
+   "aliases": [
+    "soto"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 300.0,
+   "unit": "g",
+   "calories_per_100": 75.0,
+   "protein_per_100": 6.0,
+   "carbs_per_100": 4.0,
+   "fat_per_100": 3.8,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [],
+    "price_rp": 12000
+   }
+  },
+  {
+   "id": "soto_betawi",
+   "name": "Soto betawi (tanpa nasi)",
+   "category": "Hidangan",
+   "aliases": [
+    "soto"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 300.0,
+   "unit": "g",
+   "calories_per_100": 130.0,
+   "protein_per_100": 7.0,
+   "carbs_per_100": 4.0,
+   "fat_per_100": 9.5,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "susu"
+    ],
+    "price_rp": 18000
+   }
+  },
+  {
+   "id": "rawon",
+   "name": "Rawon (tanpa nasi)",
+   "category": "Hidangan",
+   "aliases": [],
+   "serving_label": "1 mangkuk",
+   "serving_size": 300.0,
+   "unit": "g",
+   "calories_per_100": 70.0,
+   "protein_per_100": 6.0,
+   "carbs_per_100": 3.0,
+   "fat_per_100": 3.8,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [],
+    "price_rp": 18000
+   }
+  },
+  {
+   "id": "sop_buntut",
+   "name": "Sop buntut",
+   "category": "Hidangan",
+   "aliases": [
+    "sup buntut",
+    "oxtail soup"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 300.0,
+   "unit": "g",
+   "calories_per_100": 95.0,
+   "protein_per_100": 7.0,
+   "carbs_per_100": 3.0,
+   "fat_per_100": 6.0,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [],
+    "price_rp": 35000
+   }
+  },
+  {
+   "id": "gado_gado",
+   "name": "Gado-gado",
+   "category": "Hidangan",
+   "aliases": [
+    "gado gado"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 300.0,
+   "unit": "g",
+   "calories_per_100": 135.0,
+   "protein_per_100": 6.0,
+   "carbs_per_100": 10.0,
+   "fat_per_100": 8.5,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "kacang",
+     "telur",
+     "kedelai",
+     "seafood"
+    ],
+    "price_rp": 15000
+   }
+  },
+  {
+   "id": "gudeg",
+   "name": "Gudeg",
+   "category": "Hidangan",
+   "aliases": [
+    "gudeg nangka",
+    "nasi gudeg"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 133.0,
+   "protein_per_100": 2.5,
+   "carbs_per_100": 15.0,
+   "fat_per_100": 7.0,
+   "meta": {
+    "role": "sayur",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [],
+    "price_rp": 8000
+   }
+  },
+  {
+   "id": "nasi_padang",
+   "name": "Nasi padang (nasi + lauk + sayur)",
+   "category": "Hidangan",
+   "aliases": [
+    "nasi rames padang",
+    "padang"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 400.0,
+   "unit": "g",
+   "calories_per_100": 167.0,
+   "protein_per_100": 6.0,
+   "carbs_per_100": 20.0,
+   "fat_per_100": 7.0,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "pedas"
+    ],
+    "allergens": [],
+    "price_rp": 25000
+   }
+  },
+  {
+   "id": "pecel",
+   "name": "Pecel sayur",
+   "category": "Hidangan",
+   "aliases": [
+    "nasi pecel",
+    "pecel"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 250.0,
+   "unit": "g",
+   "calories_per_100": 130.0,
+   "protein_per_100": 5.5,
+   "carbs_per_100": 12.0,
+   "fat_per_100": 7.0,
+   "meta": {
+    "role": "sayur",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "pedas"
+    ],
+    "allergens": [
+     "kacang"
+    ],
+    "price_rp": 10000
+   }
+  },
+  {
+   "id": "ketoprak",
+   "name": "Ketoprak",
+   "category": "Hidangan",
+   "aliases": [],
+   "serving_label": "1 porsi",
+   "serving_size": 350.0,
+   "unit": "g",
+   "calories_per_100": 150.0,
+   "protein_per_100": 5.5,
+   "carbs_per_100": 18.0,
+   "fat_per_100": 6.5,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian"
+    ],
+    "allergens": [
+     "kacang",
+     "kedelai",
+     "telur",
+     "gluten"
+    ],
+    "price_rp": 15000
+   }
+  },
+  {
+   "id": "lontong_sayur",
+   "name": "Lontong sayur",
+   "category": "Hidangan",
+   "aliases": [],
+   "serving_label": "1 porsi",
+   "serving_size": 350.0,
+   "unit": "g",
+   "calories_per_100": 110.0,
+   "protein_per_100": 3.5,
+   "carbs_per_100": 14.0,
+   "fat_per_100": 4.5,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "sarapan"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "telur"
+    ],
+    "price_rp": 12000
+   }
+  },
+  {
+   "id": "bubur_ayam",
+   "name": "Bubur ayam",
+   "category": "Hidangan",
+   "aliases": [
+    "bubur"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 300.0,
+   "unit": "g",
+   "calories_per_100": 105.0,
+   "protein_per_100": 5.5,
+   "carbs_per_100": 13.0,
+   "fat_per_100": 3.5,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "sarapan"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "telur",
+     "kedelai",
+     "gluten"
+    ],
+    "price_rp": 12000
+   }
+  },
+  {
+   "id": "pempek",
+   "name": "Pempek + cuko",
+   "category": "Hidangan",
+   "aliases": [
+    "empek-empek",
+    "pempek kapal selam"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 200.0,
+   "unit": "g",
+   "calories_per_100": 180.0,
+   "protein_per_100": 8.0,
+   "carbs_per_100": 27.0,
+   "fat_per_100": 4.5,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "makan_siang",
+     "camilan"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "seafood",
+     "gluten",
+     "telur"
+    ],
+    "price_rp": 15000
+   }
+  },
+  {
+   "id": "siomay",
+   "name": "Siomay + bumbu kacang",
+   "category": "Hidangan",
+   "aliases": [
+    "somay"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 250.0,
+   "unit": "g",
+   "calories_per_100": 140.0,
+   "protein_per_100": 8.0,
+   "carbs_per_100": 16.0,
+   "fat_per_100": 5.0,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "makan_siang",
+     "camilan"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "seafood",
+     "kacang",
+     "kedelai",
+     "telur",
+     "gluten"
+    ],
+    "price_rp": 15000
+   }
+  },
+  {
+   "id": "batagor",
+   "name": "Batagor",
+   "category": "Hidangan",
+   "aliases": [],
+   "serving_label": "1 porsi",
+   "serving_size": 200.0,
+   "unit": "g",
+   "calories_per_100": 220.0,
+   "protein_per_100": 9.0,
+   "carbs_per_100": 20.0,
+   "fat_per_100": 12.0,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "makan_siang",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "gorengan"
+    ],
+    "allergens": [
+     "seafood",
+     "kacang",
+     "kedelai",
+     "gluten"
+    ],
+    "price_rp": 15000
+   }
+  },
+  {
+   "id": "burger",
+   "name": "Burger daging",
+   "category": "Hidangan",
+   "aliases": [
+    "hamburger",
+    "burger"
+   ],
+   "serving_label": "1 buah",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 250.0,
+   "protein_per_100": 13.0,
+   "carbs_per_100": 26.0,
+   "fat_per_100": 10.0,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "gluten",
+     "susu",
+     "telur"
+    ],
+    "price_rp": 25000
+   }
+  },
+  {
+   "id": "pizza",
+   "name": "Pizza",
+   "category": "Hidangan",
+   "aliases": [],
+   "serving_label": "1 potong",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 266.0,
+   "protein_per_100": 11.0,
+   "carbs_per_100": 33.0,
+   "fat_per_100": 10.0,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "gluten",
+     "susu"
+    ],
+    "price_rp": 25000
+   }
+  },
+  {
+   "id": "spaghetti",
+   "name": "Spaghetti bolognese",
+   "category": "Hidangan",
+   "aliases": [
+    "pasta",
+    "spageti"
+   ],
+   "serving_label": "1 piring",
+   "serving_size": 300.0,
+   "unit": "g",
+   "calories_per_100": 130.0,
+   "protein_per_100": 6.0,
+   "carbs_per_100": 17.0,
+   "fat_per_100": 4.0,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [
+     "gluten",
+     "susu"
+    ],
+    "price_rp": 25000
+   }
+  },
+  {
+   "id": "bakwan",
+   "name": "Bakwan sayur",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "bala-bala",
+    "ote-ote",
+    "gorengan"
+   ],
+   "serving_label": "1 buah",
+   "serving_size": 40.0,
+   "unit": "g",
+   "calories_per_100": 280.0,
+   "protein_per_100": 5.0,
+   "carbs_per_100": 28.0,
+   "fat_per_100": 16.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "gorengan"
+    ],
+    "allergens": [
+     "gluten"
+    ],
+    "price_rp": 1500
+   }
+  },
+  {
+   "id": "tahu_isi",
+   "name": "Tahu isi goreng",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "tahu isi",
+    "gorengan"
+   ],
+   "serving_label": "1 buah",
+   "serving_size": 50.0,
+   "unit": "g",
+   "calories_per_100": 230.0,
+   "protein_per_100": 7.0,
+   "carbs_per_100": 18.0,
+   "fat_per_100": 14.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "gorengan"
+    ],
+    "allergens": [
+     "kedelai",
+     "gluten"
+    ],
+    "price_rp": 1500
+   }
+  },
+  {
+   "id": "pisang_goreng",
+   "name": "Pisang goreng",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "gorengan",
+    "pisang molen"
+   ],
+   "serving_label": "1 buah",
+   "serving_size": 75.0,
+   "unit": "g",
+   "calories_per_100": 210.0,
+   "protein_per_100": 1.8,
+   "carbs_per_100": 32.0,
+   "fat_per_100": 9.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "gorengan",
+     "manis"
+    ],
+    "allergens": [
+     "gluten"
+    ],
+    "price_rp": 2000
+   }
+  },
+  {
+   "id": "mendoan",
+   "name": "Tempe mendoan",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "mendoan",
+    "gorengan"
+   ],
+   "serving_label": "1 buah",
+   "serving_size": 50.0,
+   "unit": "g",
+   "calories_per_100": 290.0,
+   "protein_per_100": 13.0,
+   "carbs_per_100": 20.0,
+   "fat_per_100": 18.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "gorengan"
+    ],
+    "allergens": [
+     "kedelai",
+     "gluten"
+    ],
+    "price_rp": 1500
+   }
+  },
+  {
+   "id": "risoles",
+   "name": "Risoles",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "risol"
+   ],
+   "serving_label": "1 buah",
+   "serving_size": 60.0,
+   "unit": "g",
+   "calories_per_100": 250.0,
+   "protein_per_100": 6.0,
+   "carbs_per_100": 26.0,
+   "fat_per_100": 13.5,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "gorengan"
+    ],
+    "allergens": [
+     "gluten",
+     "telur",
+     "susu"
+    ],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "lemper",
+   "name": "Lemper ayam",
+   "category": "Jajanan & Gorengan",
+   "aliases": [],
+   "serving_label": "1 buah",
+   "serving_size": 60.0,
+   "unit": "g",
+   "calories_per_100": 190.0,
+   "protein_per_100": 6.0,
+   "carbs_per_100": 30.0,
+   "fat_per_100": 5.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "martabak_manis",
+   "name": "Martabak manis",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "terang bulan",
+    "martabak"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 75.0,
+   "unit": "g",
+   "calories_per_100": 340.0,
+   "protein_per_100": 6.0,
+   "carbs_per_100": 48.0,
+   "fat_per_100": 14.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [
+     "gluten",
+     "telur",
+     "susu"
+    ],
+    "price_rp": 10000
+   }
+  },
+  {
+   "id": "martabak_telur",
+   "name": "Martabak telur",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "martabak"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 80.0,
+   "unit": "g",
+   "calories_per_100": 260.0,
+   "protein_per_100": 10.0,
+   "carbs_per_100": 18.0,
+   "fat_per_100": 16.5,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "gorengan"
+    ],
+    "allergens": [
+     "gluten",
+     "telur"
+    ],
+    "price_rp": 10000
+   }
+  },
+  {
+   "id": "donat",
+   "name": "Donat",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "donut",
+    "doughnut"
+   ],
+   "serving_label": "1 buah",
+   "serving_size": 60.0,
+   "unit": "g",
+   "calories_per_100": 400.0,
+   "protein_per_100": 6.0,
+   "carbs_per_100": 48.0,
+   "fat_per_100": 20.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "manis",
+     "gorengan"
+    ],
+    "allergens": [
+     "gluten",
+     "telur",
+     "susu"
+    ],
+    "price_rp": 5000
+   }
+  },
+  {
+   "id": "kue_lapis",
+   "name": "Kue lapis",
+   "category": "Jajanan & Gorengan",
+   "aliases": [],
+   "serving_label": "1 potong",
+   "serving_size": 50.0,
+   "unit": "g",
+   "calories_per_100": 220.0,
+   "protein_per_100": 2.0,
+   "carbs_per_100": 40.0,
+   "fat_per_100": 6.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [],
+    "price_rp": 2000
+   }
+  },
+  {
+   "id": "klepon",
+   "name": "Klepon",
+   "category": "Jajanan & Gorengan",
+   "aliases": [],
+   "serving_label": "5 buah",
+   "serving_size": 60.0,
+   "unit": "g",
+   "calories_per_100": 210.0,
+   "protein_per_100": 2.0,
+   "carbs_per_100": 40.0,
+   "fat_per_100": 5.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "onde_onde",
+   "name": "Onde-onde",
+   "category": "Jajanan & Gorengan",
+   "aliases": [],
+   "serving_label": "1 buah",
+   "serving_size": 50.0,
+   "unit": "g",
+   "calories_per_100": 320.0,
+   "protein_per_100": 6.0,
+   "carbs_per_100": 45.0,
+   "fat_per_100": 13.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis",
+     "gorengan"
+    ],
+    "allergens": [
+     "kacang"
+    ],
+    "price_rp": 2000
+   }
+  },
+  {
+   "id": "cireng",
+   "name": "Cireng",
+   "category": "Jajanan & Gorengan",
+   "aliases": [],
+   "serving_label": "1 porsi",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 280.0,
+   "protein_per_100": 1.0,
+   "carbs_per_100": 45.0,
+   "fat_per_100": 11.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "gorengan"
+    ],
+    "allergens": [],
+    "price_rp": 5000
+   }
+  },
+  {
+   "id": "kerupuk",
+   "name": "Kerupuk",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "krupuk",
+    "kerupuk udang"
+   ],
+   "serving_label": "1 genggam",
+   "serving_size": 20.0,
+   "unit": "g",
+   "calories_per_100": 480.0,
+   "protein_per_100": 4.0,
+   "carbs_per_100": 60.0,
+   "fat_per_100": 25.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "gorengan",
+     "asin"
+    ],
+    "allergens": [
+     "seafood"
+    ],
+    "price_rp": 1000
+   }
+  },
+  {
+   "id": "keripik_singkong",
+   "name": "Keripik singkong",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "keripik",
+    "chips"
+   ],
+   "serving_label": "1 bungkus kecil",
+   "serving_size": 30.0,
+   "unit": "g",
+   "calories_per_100": 520.0,
+   "protein_per_100": 1.5,
+   "carbs_per_100": 62.0,
+   "fat_per_100": 30.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "gorengan",
+     "asin"
+    ],
+    "allergens": [],
+    "price_rp": 5000
+   }
+  },
+  {
+   "id": "kentang_goreng",
+   "name": "Kentang goreng",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "french fries",
+    "fries"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 312.0,
+   "protein_per_100": 3.4,
+   "carbs_per_100": 41.0,
+   "fat_per_100": 15.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "gorengan"
+    ],
+    "allergens": [],
+    "price_rp": 10000
+   }
+  },
+  {
+   "id": "roti_bakar",
+   "name": "Roti bakar cokelat",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "roti bakar"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 330.0,
+   "protein_per_100": 8.0,
+   "carbs_per_100": 45.0,
+   "fat_per_100": 13.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [
+     "gluten",
+     "susu"
+    ],
+    "price_rp": 12000
+   }
+  },
+  {
+   "id": "biskuit",
+   "name": "Biskuit",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "biscuit",
+    "cookies",
+    "kue kering"
+   ],
+   "serving_label": "3 keping",
+   "serving_size": 30.0,
+   "unit": "g",
+   "calories_per_100": 480.0,
+   "protein_per_100": 7.0,
+   "carbs_per_100": 68.0,
+   "fat_per_100": 20.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [
+     "gluten",
+     "susu"
+    ],
+    "price_rp": 2000
+   }
+  },
+  {
+   "id": "cokelat_batang",
+   "name": "Cokelat batang susu",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "coklat",
+    "chocolate"
+   ],
+   "serving_label": "1 batang",
+   "serving_size": 40.0,
+   "unit": "g",
+   "calories_per_100": 535.0,
+   "protein_per_100": 7.6,
+   "carbs_per_100": 59.0,
+   "fat_per_100": 30.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [
+     "susu"
+    ],
+    "price_rp": 8000
+   }
+  },
+  {
+   "id": "es_krim",
+   "name": "Es krim vanila",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "ice cream",
+    "eskrim"
+   ],
+   "serving_label": "1 cup",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 207.0,
+   "protein_per_100": 3.5,
+   "carbs_per_100": 24.0,
+   "fat_per_100": 11.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [
+     "susu"
+    ],
+    "price_rp": 8000
+   }
+  },
+  {
+   "id": "pisang",
+   "name": "Pisang ambon",
+   "category": "Buah",
+   "aliases": [
+    "pisang",
+    "banana"
+   ],
+   "serving_label": "1 buah",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 92.0,
+   "protein_per_100": 1.0,
+   "carbs_per_100": 23.0,
+   "fat_per_100": 0.2,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 2000
+   }
+  },
+  {
+   "id": "apel",
+   "name": "Apel",
+   "category": "Buah",
+   "aliases": [
+    "apple"
+   ],
+   "serving_label": "1 buah",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 52.0,
+   "protein_per_100": 0.3,
+   "carbs_per_100": 14.0,
+   "fat_per_100": 0.2,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 5000
+   }
+  },
+  {
+   "id": "jeruk",
+   "name": "Jeruk manis",
+   "category": "Buah",
+   "aliases": [
+    "jeruk",
+    "orange"
+   ],
+   "serving_label": "1 buah",
+   "serving_size": 130.0,
+   "unit": "g",
+   "calories_per_100": 45.0,
+   "protein_per_100": 0.9,
+   "carbs_per_100": 11.0,
+   "fat_per_100": 0.2,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "pepaya",
+   "name": "Pepaya",
+   "category": "Buah",
+   "aliases": [
+    "papaya",
+    "kates"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 46.0,
+   "protein_per_100": 0.5,
+   "carbs_per_100": 12.0,
+   "fat_per_100": 0.1,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "semangka",
+   "name": "Semangka",
+   "category": "Buah",
+   "aliases": [
+    "watermelon"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 200.0,
+   "unit": "g",
+   "calories_per_100": 30.0,
+   "protein_per_100": 0.6,
+   "carbs_per_100": 7.6,
+   "fat_per_100": 0.2,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "mangga",
+   "name": "Mangga",
+   "category": "Buah",
+   "aliases": [
+    "mango"
+   ],
+   "serving_label": "1 buah sedang",
+   "serving_size": 200.0,
+   "unit": "g",
+   "calories_per_100": 60.0,
+   "protein_per_100": 0.8,
+   "carbs_per_100": 15.0,
+   "fat_per_100": 0.4,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 6000
+   }
+  },
+  {
+   "id": "melon",
+   "name": "Melon",
+   "category": "Buah",
+   "aliases": [],
+   "serving_label": "1 potong",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 34.0,
+   "protein_per_100": 0.8,
+   "carbs_per_100": 8.0,
+   "fat_per_100": 0.2,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "nanas",
+   "name": "Nanas",
+   "category": "Buah",
+   "aliases": [
+    "nenas",
+    "pineapple"
+   ],
+   "serving_label": "1 potong",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 50.0,
+   "protein_per_100": 0.5,
+   "carbs_per_100": 13.0,
+   "fat_per_100": 0.1,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "alpukat",
+   "name": "Alpukat",
+   "category": "Buah",
+   "aliases": [
+    "avocado",
+    "avokad"
+   ],
+   "serving_label": "1/2 buah",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 140.0,
+   "protein_per_100": 1.9,
+   "carbs_per_100": 7.5,
+   "fat_per_100": 12.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 6000
+   }
+  },
+  {
+   "id": "salak",
+   "name": "Salak",
+   "category": "Buah",
+   "aliases": [
+    "snake fruit"
+   ],
+   "serving_label": "3 buah",
+   "serving_size": 90.0,
+   "unit": "g",
+   "calories_per_100": 77.0,
+   "protein_per_100": 0.4,
+   "carbs_per_100": 20.9,
+   "fat_per_100": 0.1,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "rambutan",
+   "name": "Rambutan",
+   "category": "Buah",
+   "aliases": [],
+   "serving_label": "5 buah",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 69.0,
+   "protein_per_100": 0.9,
+   "carbs_per_100": 18.0,
+   "fat_per_100": 0.1,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "jambu_biji",
+   "name": "Jambu biji",
+   "category": "Buah",
+   "aliases": [
+    "jambu",
+    "guava"
+   ],
+   "serving_label": "1 buah",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 68.0,
+   "protein_per_100": 2.6,
+   "carbs_per_100": 14.0,
+   "fat_per_100": 1.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "anggur",
+   "name": "Anggur",
+   "category": "Buah",
+   "aliases": [
+    "grape"
+   ],
+   "serving_label": "1 genggam",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 69.0,
+   "protein_per_100": 0.7,
+   "carbs_per_100": 18.0,
+   "fat_per_100": 0.2,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 8000
+   }
+  },
+  {
+   "id": "buah_naga",
+   "name": "Buah naga",
+   "category": "Buah",
+   "aliases": [
+    "dragon fruit"
+   ],
+   "serving_label": "1/2 buah",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 60.0,
+   "protein_per_100": 1.2,
+   "carbs_per_100": 13.0,
+   "fat_per_100": 0.1,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 6000
+   }
+  },
+  {
+   "id": "durian",
+   "name": "Durian",
+   "category": "Buah",
+   "aliases": [],
+   "serving_label": "1 porsi",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 147.0,
+   "protein_per_100": 1.5,
+   "carbs_per_100": 27.0,
+   "fat_per_100": 5.3,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [],
+    "price_rp": 20000
+   }
+  },
+  {
+   "id": "kurma",
+   "name": "Kurma",
+   "category": "Buah",
+   "aliases": [
+    "dates"
+   ],
+   "serving_label": "3 buah",
+   "serving_size": 24.0,
+   "unit": "g",
+   "calories_per_100": 282.0,
+   "protein_per_100": 2.5,
+   "carbs_per_100": 75.0,
+   "fat_per_100": 0.4,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "kiwi",
+   "name": "Kiwi",
+   "category": "Buah",
+   "aliases": [],
+   "serving_label": "1 buah",
+   "serving_size": 75.0,
+   "unit": "g",
+   "calories_per_100": 61.0,
+   "protein_per_100": 1.1,
+   "carbs_per_100": 13.5,
+   "fat_per_100": 0.5,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 6000
+   }
+  },
+  {
+   "id": "stroberi",
+   "name": "Stroberi",
+   "category": "Buah",
+   "aliases": [
+    "strawberry",
+    "strawberi"
+   ],
+   "serving_label": "1 mangkuk kecil",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 32.0,
+   "protein_per_100": 0.7,
+   "carbs_per_100": 7.7,
+   "fat_per_100": 0.3,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 10000
+   }
+  },
+  {
+   "id": "air_putih",
+   "name": "Air putih",
+   "category": "Minuman",
+   "aliases": [
+    "air mineral",
+    "water"
+   ],
+   "serving_label": "1 gelas",
+   "serving_size": 250.0,
+   "unit": "ml",
+   "calories_per_100": 0.0,
+   "protein_per_100": 0.0,
+   "carbs_per_100": 0.0,
+   "fat_per_100": 0.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 0
+   }
+  },
+  {
+   "id": "teh_manis",
+   "name": "Teh manis",
+   "category": "Minuman",
+   "aliases": [
+    "teh",
+    "sweet tea"
+   ],
+   "serving_label": "1 gelas",
+   "serving_size": 250.0,
+   "unit": "ml",
+   "calories_per_100": 30.0,
+   "protein_per_100": 0.0,
+   "carbs_per_100": 7.5,
+   "fat_per_100": 0.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "es_teh_manis",
+   "name": "Es teh manis",
+   "category": "Minuman",
+   "aliases": [
+    "es teh",
+    "teh"
+   ],
+   "serving_label": "1 gelas besar",
+   "serving_size": 300.0,
+   "unit": "ml",
+   "calories_per_100": 32.0,
+   "protein_per_100": 0.0,
+   "carbs_per_100": 8.0,
+   "fat_per_100": 0.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "teh_tawar",
+   "name": "Teh tawar",
+   "category": "Minuman",
+   "aliases": [
+    "teh tanpa gula",
+    "teh"
+   ],
+   "serving_label": "1 gelas",
+   "serving_size": 250.0,
+   "unit": "ml",
+   "calories_per_100": 1.0,
+   "protein_per_100": 0.0,
+   "carbs_per_100": 0.2,
+   "fat_per_100": 0.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 2000
+   }
+  },
+  {
+   "id": "kopi_hitam",
+   "name": "Kopi hitam tanpa gula",
+   "category": "Minuman",
+   "aliases": [
+    "kopi",
+    "americano",
+    "coffee"
+   ],
+   "serving_label": "1 cangkir",
+   "serving_size": 200.0,
+   "unit": "ml",
+   "calories_per_100": 2.0,
+   "protein_per_100": 0.1,
+   "carbs_per_100": 0.0,
+   "fat_per_100": 0.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 5000
+   }
+  },
+  {
+   "id": "kopi_susu",
+   "name": "Es kopi susu gula aren",
+   "category": "Minuman",
+   "aliases": [
+    "kopi susu",
+    "kopi kekinian",
+    "latte"
+   ],
+   "serving_label": "1 gelas",
+   "serving_size": 250.0,
+   "unit": "ml",
+   "calories_per_100": 80.0,
+   "protein_per_100": 2.0,
+   "carbs_per_100": 12.0,
+   "fat_per_100": 2.5,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [
+     "susu"
+    ],
+    "price_rp": 20000
+   }
+  },
+  {
+   "id": "kopi_sachet",
+   "name": "Kopi sachet 3-in-1",
+   "category": "Minuman",
+   "aliases": [
+    "kopi instan",
+    "kopi"
+   ],
+   "serving_label": "1 sachet",
+   "serving_size": 20.0,
+   "unit": "g",
+   "calories_per_100": 450.0,
+   "protein_per_100": 3.0,
+   "carbs_per_100": 75.0,
+   "fat_per_100": 15.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [
+     "susu"
+    ],
+    "price_rp": 2000
+   }
+  },
+  {
+   "id": "susu_full_cream",
+   "name": "Susu sapi full cream",
+   "category": "Minuman",
+   "aliases": [
+    "susu",
+    "milk"
+   ],
+   "serving_label": "1 gelas",
+   "serving_size": 200.0,
+   "unit": "ml",
+   "calories_per_100": 61.0,
+   "protein_per_100": 3.2,
+   "carbs_per_100": 4.8,
+   "fat_per_100": 3.3,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian"
+    ],
+    "allergens": [
+     "susu"
+    ],
+    "price_rp": 6000
+   }
+  },
+  {
+   "id": "susu_rendah_lemak",
+   "name": "Susu rendah lemak",
+   "category": "Minuman",
+   "aliases": [
+    "susu low fat",
+    "susu",
+    "milk"
+   ],
+   "serving_label": "1 gelas",
+   "serving_size": 200.0,
+   "unit": "ml",
+   "calories_per_100": 42.0,
+   "protein_per_100": 3.4,
+   "carbs_per_100": 5.0,
+   "fat_per_100": 1.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian"
+    ],
+    "allergens": [
+     "susu"
+    ],
+    "price_rp": 6000
+   }
+  },
+  {
+   "id": "susu_kedelai",
+   "name": "Susu kedelai",
+   "category": "Minuman",
+   "aliases": [
+    "soy milk",
+    "sari kedelai"
+   ],
+   "serving_label": "1 gelas",
+   "serving_size": 200.0,
+   "unit": "ml",
+   "calories_per_100": 45.0,
+   "protein_per_100": 3.0,
+   "carbs_per_100": 5.0,
+   "fat_per_100": 1.8,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [
+     "kedelai"
+    ],
+    "price_rp": 5000
+   }
+  },
+  {
+   "id": "jus_jeruk",
+   "name": "Jus jeruk tanpa gula",
+   "category": "Minuman",
+   "aliases": [
+    "jus",
+    "orange juice"
+   ],
+   "serving_label": "1 gelas",
+   "serving_size": 250.0,
+   "unit": "ml",
+   "calories_per_100": 45.0,
+   "protein_per_100": 0.7,
+   "carbs_per_100": 10.4,
+   "fat_per_100": 0.2,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 8000
+   }
+  },
+  {
+   "id": "jus_alpukat",
+   "name": "Jus alpukat + susu kental manis",
+   "category": "Minuman",
+   "aliases": [
+    "jus",
+    "avocado juice"
+   ],
+   "serving_label": "1 gelas",
+   "serving_size": 300.0,
+   "unit": "ml",
+   "calories_per_100": 110.0,
+   "protein_per_100": 1.5,
+   "carbs_per_100": 14.0,
+   "fat_per_100": 5.5,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [
+     "susu"
+    ],
+    "price_rp": 12000
+   }
+  },
+  {
+   "id": "es_jeruk",
+   "name": "Es jeruk",
+   "category": "Minuman",
+   "aliases": [
+    "jeruk peras"
+   ],
+   "serving_label": "1 gelas",
+   "serving_size": 250.0,
+   "unit": "ml",
+   "calories_per_100": 50.0,
+   "protein_per_100": 0.4,
+   "carbs_per_100": 12.5,
+   "fat_per_100": 0.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [],
+    "price_rp": 5000
+   }
+  },
+  {
+   "id": "minuman_soda",
+   "name": "Minuman bersoda",
+   "category": "Minuman",
+   "aliases": [
+    "soda",
+    "cola",
+    "soft drink"
+   ],
+   "serving_label": "1 kaleng",
+   "serving_size": 330.0,
+   "unit": "ml",
+   "calories_per_100": 42.0,
+   "protein_per_100": 0.0,
+   "carbs_per_100": 10.6,
+   "fat_per_100": 0.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [],
+    "price_rp": 8000
+   }
+  },
+  {
+   "id": "boba",
+   "name": "Boba milk tea",
+   "category": "Minuman",
+   "aliases": [
+    "bubble tea",
+    "milk tea",
+    "boba"
+   ],
+   "serving_label": "1 cup",
+   "serving_size": 500.0,
+   "unit": "ml",
+   "calories_per_100": 70.0,
+   "protein_per_100": 0.8,
+   "carbs_per_100": 13.0,
+   "fat_per_100": 1.8,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [
+     "susu"
+    ],
+    "price_rp": 20000
+   }
+  },
+  {
+   "id": "es_kelapa",
+   "name": "Es kelapa muda",
+   "category": "Minuman",
+   "aliases": [
+    "kelapa muda",
+    "coconut"
+   ],
+   "serving_label": "1 gelas",
+   "serving_size": 250.0,
+   "unit": "ml",
+   "calories_per_100": 45.0,
+   "protein_per_100": 0.3,
+   "carbs_per_100": 10.0,
+   "fat_per_100": 0.5,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [],
+    "price_rp": 8000
+   }
+  },
+  {
+   "id": "yogurt_plain",
+   "name": "Yogurt plain",
+   "category": "Lainnya",
+   "aliases": [
+    "yoghurt",
+    "yogurt"
+   ],
+   "serving_label": "1 cup",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 61.0,
+   "protein_per_100": 3.5,
+   "carbs_per_100": 4.7,
+   "fat_per_100": 3.3,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian"
+    ],
+    "allergens": [
+     "susu"
+    ],
+    "price_rp": 7000
+   }
+  },
+  {
+   "id": "keju",
+   "name": "Keju cheddar",
+   "category": "Lainnya",
+   "aliases": [
+    "cheese"
+   ],
+   "serving_label": "1 lembar",
+   "serving_size": 20.0,
+   "unit": "g",
+   "calories_per_100": 403.0,
+   "protein_per_100": 25.0,
+   "carbs_per_100": 1.3,
+   "fat_per_100": 33.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "asin"
+    ],
+    "allergens": [
+     "susu"
+    ],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "selai_kacang",
+   "name": "Selai kacang",
+   "category": "Lainnya",
+   "aliases": [
+    "peanut butter"
+   ],
+   "serving_label": "1 sdm",
+   "serving_size": 16.0,
+   "unit": "g",
+   "calories_per_100": 588.0,
+   "protein_per_100": 25.0,
+   "carbs_per_100": 20.0,
+   "fat_per_100": 50.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [
+     "kacang"
+    ],
+    "price_rp": 2000
+   }
+  },
+  {
+   "id": "madu",
+   "name": "Madu",
+   "category": "Lainnya",
+   "aliases": [
+    "honey"
+   ],
+   "serving_label": "1 sdm",
+   "serving_size": 21.0,
+   "unit": "g",
+   "calories_per_100": 304.0,
+   "protein_per_100": 0.3,
+   "carbs_per_100": 82.0,
+   "fat_per_100": 0.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [],
+    "price_rp": 2000
+   }
+  },
+  {
+   "id": "gula_pasir",
+   "name": "Gula pasir",
+   "category": "Lainnya",
+   "aliases": [
+    "gula",
+    "sugar"
+   ],
+   "serving_label": "1 sdt",
+   "serving_size": 5.0,
+   "unit": "g",
+   "calories_per_100": 387.0,
+   "protein_per_100": 0.0,
+   "carbs_per_100": 100.0,
+   "fat_per_100": 0.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [],
+    "price_rp": 200
+   }
+  },
+  {
+   "id": "susu_kental_manis",
+   "name": "Susu kental manis",
+   "category": "Lainnya",
+   "aliases": [
+    "skm",
+    "kental manis"
+   ],
+   "serving_label": "1 sdm",
+   "serving_size": 20.0,
+   "unit": "g",
+   "calories_per_100": 321.0,
+   "protein_per_100": 7.9,
+   "carbs_per_100": 54.0,
+   "fat_per_100": 8.7,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [
+     "susu"
+    ],
+    "price_rp": 1000
+   }
+  },
+  {
+   "id": "minyak_goreng",
+   "name": "Minyak goreng",
+   "category": "Lainnya",
+   "aliases": [
+    "minyak",
+    "oil"
+   ],
+   "serving_label": "1 sdm",
+   "serving_size": 13.0,
+   "unit": "g",
+   "calories_per_100": 884.0,
+   "protein_per_100": 0.0,
+   "carbs_per_100": 0.0,
+   "fat_per_100": 100.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 300
+   }
+  },
+  {
+   "id": "sambal",
+   "name": "Sambal",
+   "category": "Lainnya",
+   "aliases": [
+    "sambel",
+    "chili sauce"
+   ],
+   "serving_label": "1 sdm",
+   "serving_size": 15.0,
+   "unit": "g",
+   "calories_per_100": 100.0,
+   "protein_per_100": 1.5,
+   "carbs_per_100": 8.0,
+   "fat_per_100": 7.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "pedas"
+    ],
+    "allergens": [],
+    "price_rp": 1000
+   }
+  },
+  {
+   "id": "kecap_manis",
+   "name": "Kecap manis",
+   "category": "Lainnya",
+   "aliases": [
+    "kecap",
+    "soy sauce"
+   ],
+   "serving_label": "1 sdm",
+   "serving_size": 15.0,
+   "unit": "g",
+   "calories_per_100": 250.0,
+   "protein_per_100": 3.0,
+   "carbs_per_100": 60.0,
+   "fat_per_100": 0.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [
+     "kedelai",
+     "gluten"
+    ],
+    "price_rp": 500
+   }
+  },
+  {
+   "id": "mayones",
+   "name": "Mayones",
+   "category": "Lainnya",
+   "aliases": [
+    "mayonnaise",
+    "mayo"
+   ],
+   "serving_label": "1 sdm",
+   "serving_size": 14.0,
+   "unit": "g",
+   "calories_per_100": 680.0,
+   "protein_per_100": 1.0,
+   "carbs_per_100": 0.6,
+   "fat_per_100": 75.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegetarian"
+    ],
+    "allergens": [
+     "telur"
+    ],
+    "price_rp": 1000
+   }
+  },
+  {
+   "id": "whey_protein",
+   "name": "Whey protein",
+   "category": "Lainnya",
+   "aliases": [
+    "protein shake",
+    "whey"
+   ],
+   "serving_label": "1 scoop",
+   "serving_size": 30.0,
+   "unit": "g",
+   "calories_per_100": 400.0,
+   "protein_per_100": 80.0,
+   "carbs_per_100": 8.0,
+   "fat_per_100": 6.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [],
+    "tags": [
+     "halal",
+     "vegetarian"
+    ],
+    "allergens": [
+     "susu"
+    ],
+    "price_rp": 15000
+   }
+  },
+  {
+   "id": "bubur_kacang_hijau",
+   "name": "Bubur kacang hijau",
+   "category": "Hidangan",
+   "aliases": [
+    "burjo",
+    "bubur kacang ijo"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 200.0,
+   "unit": "g",
+   "calories_per_100": 110.0,
+   "protein_per_100": 4.5,
+   "carbs_per_100": 19.0,
+   "fat_per_100": 2.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "sarapan",
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [],
+    "price_rp": 6000
+   }
+  },
+  {
+   "id": "nasi_tim_ayam",
+   "name": "Nasi tim ayam",
+   "category": "Hidangan",
+   "aliases": [
+    "nasi tim"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 250.0,
+   "unit": "g",
+   "calories_per_100": 110.0,
+   "protein_per_100": 6.0,
+   "carbs_per_100": 15.0,
+   "fat_per_100": 3.0,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "sarapan",
+     "makan_siang"
+    ],
+    "tags": [
+     "halal"
+    ],
+    "allergens": [],
+    "price_rp": 12000
+   }
+  },
+  {
+   "id": "oatmeal_pisang",
+   "name": "Oatmeal pisang",
+   "category": "Hidangan",
+   "aliases": [
+    "oatmeal",
+    "overnight oat"
+   ],
+   "serving_label": "1 mangkuk",
+   "serving_size": 250.0,
+   "unit": "g",
+   "calories_per_100": 95.0,
+   "protein_per_100": 3.0,
+   "carbs_per_100": 17.0,
+   "fat_per_100": 1.8,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "sarapan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [
+     "gluten"
+    ],
+    "price_rp": 7000
+   }
+  },
+  {
+   "id": "roti_gandum_telur",
+   "name": "Roti gandum isi telur",
+   "category": "Hidangan",
+   "aliases": [
+    "sandwich telur",
+    "roti isi telur"
+   ],
+   "serving_label": "1 tangkup",
+   "serving_size": 120.0,
+   "unit": "g",
+   "calories_per_100": 220.0,
+   "protein_per_100": 11.0,
+   "carbs_per_100": 24.0,
+   "fat_per_100": 8.0,
+   "meta": {
+    "role": "lengkap",
+    "meal_times": [
+     "sarapan"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian"
+    ],
+    "allergens": [
+     "gluten",
+     "telur"
+    ],
+    "price_rp": 9000
+   }
+  },
+  {
+   "id": "pepes_tahu",
+   "name": "Pepes tahu",
+   "category": "Lauk Nabati",
+   "aliases": [
+    "pepes"
+   ],
+   "serving_label": "1 bungkus",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 95.0,
+   "protein_per_100": 8.0,
+   "carbs_per_100": 3.0,
+   "fat_per_100": 5.5,
+   "meta": {
+    "role": "lauk",
+    "meal_times": [
+     "sarapan",
+     "makan_siang",
+     "makan_malam"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian"
+    ],
+    "allergens": [
+     "kedelai",
+     "telur"
+    ],
+    "price_rp": 4000
+   }
+  },
+  {
+   "id": "jagung_bakar",
+   "name": "Jagung bakar",
+   "category": "Jajanan & Gorengan",
+   "aliases": [],
+   "serving_label": "1 buah",
+   "serving_size": 150.0,
+   "unit": "g",
+   "calories_per_100": 120.0,
+   "protein_per_100": 3.5,
+   "carbs_per_100": 25.0,
+   "fat_per_100": 1.5,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian"
+    ],
+    "allergens": [],
+    "price_rp": 8000
+   }
+  },
+  {
+   "id": "getuk",
+   "name": "Getuk singkong",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "gethuk"
+   ],
+   "serving_label": "2 potong",
+   "serving_size": 70.0,
+   "unit": "g",
+   "calories_per_100": 210.0,
+   "protein_per_100": 1.0,
+   "carbs_per_100": 45.0,
+   "fat_per_100": 3.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [],
+    "price_rp": 3000
+   }
+  },
+  {
+   "id": "puding_susu",
+   "name": "Puding susu",
+   "category": "Jajanan & Gorengan",
+   "aliases": [
+    "puding"
+   ],
+   "serving_label": "1 cup",
+   "serving_size": 100.0,
+   "unit": "g",
+   "calories_per_100": 110.0,
+   "protein_per_100": 3.0,
+   "carbs_per_100": 18.0,
+   "fat_per_100": 3.0,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegetarian",
+     "manis"
+    ],
+    "allergens": [
+     "susu"
+    ],
+    "price_rp": 5000
+   }
+  },
+  {
+   "id": "rujak_buah",
+   "name": "Rujak buah",
+   "category": "Buah",
+   "aliases": [
+    "rujak"
+   ],
+   "serving_label": "1 porsi",
+   "serving_size": 200.0,
+   "unit": "g",
+   "calories_per_100": 90.0,
+   "protein_per_100": 1.0,
+   "carbs_per_100": 20.0,
+   "fat_per_100": 1.5,
+   "meta": {
+    "role": "camilan",
+    "meal_times": [
+     "camilan"
+    ],
+    "tags": [
+     "halal",
+     "vegan",
+     "vegetarian",
+     "pedas",
+     "manis"
+    ],
+    "allergens": [
+     "kacang"
+    ],
+    "price_rp": 8000
+   }
+  }
+ ]
+}

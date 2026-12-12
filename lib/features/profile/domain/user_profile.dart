@@ -1,4 +1,5 @@
 import 'package:purefit/core/utils/calorie_calculator.dart';
+import 'package:purefit/features/ai_coach/engine/nutrition_needs.dart';
 
 /// Profil pengguna yang dipakai untuk menghitung BMR, TDEE, target kalori,
 /// dan konteks AI Coach.
@@ -89,19 +90,26 @@ class UserProfile {
 
   double get tdee => CalorieCalculator.calculateTDEE(bmr, activityLevel);
 
-  int get minimumCalories => gender == 'male' ? 1500 : 1200;
+  /// Kebutuhan kalori & makro dari mesin hitung (satu sumber kebenaran).
+  NutritionNeeds get needs => NutritionNeeds.calculate(
+        weightKg: currentWeightKg,
+        heightCm: heightCm,
+        age: age,
+        gender: gender,
+        activityLevel: activityLevel,
+        goalType: goalType,
+        targetWeightKg: targetWeightKg,
+        targetWeeks: targetWeeks,
+        pregnantOrBreastfeeding: pregnantOrBreastfeeding,
+      );
 
   bool get pregnantOrBreastfeeding => healthConditions.contains('Hamil/menyusui');
 
-  int get dailyCalorieTarget {
-    // Hamil/menyusui: tidak ada defisit, targetnya sama dengan TDEE.
-    final goal = goalType == 'weight_loss' && pregnantOrBreastfeeding ? 'maintain' : goalType;
-    final target = CalorieCalculator.calculateDailyTarget(tdee, goal);
-    return target < minimumCalories ? minimumCalories : target;
-  }
+  int get minimumCalories => NutritionNeeds.minimumFor(gender);
 
-  Map<String, int> get macroTargets =>
-      CalorieCalculator.calculateMacros(dailyCalorieTarget, weightKg: currentWeightKg);
+  int get dailyCalorieTarget => needs.targetCalories;
+
+  Map<String, int> get macroTargets => needs.macros;
 
   /// Perubahan berat yang diminta per minggu (kg, nilai absolut).
   double get requestedWeeklyChange {
@@ -123,7 +131,8 @@ class UserProfile {
   }
 
   bool get targetWeeksTooShort =>
-      estimatedWeeksToTarget != null && estimatedWeeksToTarget! > targetWeeks;
+      // Selisih 1 minggu hanyalah pembulatan target kalori, bukan target yang terlalu singkat.
+      estimatedWeeksToTarget != null && estimatedWeeksToTarget! > targetWeeks + 1;
 
   String get bmiCategory {
     if (bmi <= 0) return 'Belum dihitung';

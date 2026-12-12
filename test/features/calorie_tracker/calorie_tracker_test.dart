@@ -119,19 +119,19 @@ void main() {
       expect(notifier.state.foodLogs, hasLength(1));
     });
 
-    test('Urungkan hapus mengembalikan catatan dan menyimpannya lagi', () async {
+    test('Batalkan hapus mengembalikan catatan; server belum disentuh', () async {
       final repo = InMemoryFoodLogRepository();
       final notifier = TrackingNotifier(TrackingState(date: DateTime.now()), repository: repo);
       notifier.addFoodLog(name: 'Nasi', calories: 200, mealType: 'sarapan');
       await pumpEventQueue();
       final entry = notifier.state.foodLogs.single;
 
-      notifier.removeFoodLog(entry.id);
+      final removed = notifier.hideFoodLog(entry.id)!;
       await pumpEventQueue();
       expect(notifier.state.foodLogs, isEmpty);
-      expect(repo.entries, isEmpty);
+      expect(repo.entries, hasLength(1));
 
-      notifier.restoreFoodLog(entry);
+      notifier.restoreFoodLog(removed);
       await pumpEventQueue();
       final back = notifier.state.foodLogs.single;
       expect(back.name, 'Nasi');
@@ -163,10 +163,6 @@ void main() {
       expect(repo.entries.single.calories, 200);
       expect(notifier.state.syncError, contains('"Nasi" belum tersimpan'));
     });
-  });
-  test('macroTargets memakai batas protein 2 g/kg', () {
-    final s = TrackingState(date: DateTime.now(), targetCalories: 3312, weightKg: 60);
-    expect(s.macroTargets['protein'], 120);
   });
 }
 

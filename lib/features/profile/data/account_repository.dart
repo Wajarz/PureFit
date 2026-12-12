@@ -34,6 +34,16 @@ const exportTables = [
   'chat_messages',
   'ai_usage_logs',
   'food_items',
+  'water_logs',
+  'workout_logs',
+  'meal_plans',
+  'check_ins',
+  'xp_events',
+  'user_badges',
+  'coach_memory',
+  'coach_feedback',
+  'ai_usage',
+  'user_plans',
 ];
 
 /// Tabel yang gagal dibaca (mis. belum ada di produksi) dicatat di `unavailable`.
@@ -81,7 +91,10 @@ class SupabaseAccountRepository implements AccountRepository {
         final (filterCol, orderCol) = switch (table) {
           'profiles' => ('id', 'id'),
           'food_items' => ('created_by', 'created_at'),
-          'chat_messages' || 'ai_usage_logs' => ('user_id', 'created_at'),
+          'chat_messages' || 'ai_usage_logs' || 'ai_usage' || 'meal_plans' || 'coach_feedback' => ('user_id', 'created_at'),
+          'water_logs' || 'check_ins' || 'xp_events' => ('user_id', 'day'),
+          'user_badges' => ('user_id', 'earned_at'),
+          'coach_memory' || 'user_plans' => ('user_id', 'updated_at'),
           _ => ('user_id', 'logged_at'),
         };
         return fetchAllPages((from, to) => _client

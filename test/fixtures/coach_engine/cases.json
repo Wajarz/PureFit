@@ -1,0 +1,1038 @@
+{
+ "catatan": "DIBUAT OTOMATIS oleh test/features/ai_coach/engine/engine_fixture_test.dart. Keluaran mesin Dart yang harus sama persis di versi TypeScript.",
+ "cases": [
+  {
+   "name": "random seed 0",
+   "module": "random",
+   "input": {
+    "seed": 0
+   },
+   "expected": [
+    316,
+    875,
+    483,
+    5,
+    899,
+    974,
+    727,
+    988,
+    659,
+    708
+   ]
+  },
+  {
+   "name": "random seed 42",
+   "module": "random",
+   "input": {
+    "seed": 42
+   },
+   "expected": [
+    318,
+    285,
+    405,
+    847,
+    24,
+    673,
+    404,
+    422,
+    67,
+    542
+   ]
+  },
+  {
+   "name": "random seed besar",
+   "module": "random",
+   "input": {
+    "seed": 3000000000
+   },
+   "expected": [
+    789,
+    364,
+    819,
+    917,
+    354,
+    306,
+    833,
+    279,
+    473,
+    841
+   ]
+  },
+  {
+   "name": "kebutuhan Rina",
+   "module": "needs",
+   "input": {
+    "weight_kg": 62,
+    "height_cm": 158,
+    "age": 28,
+    "gender": "female",
+    "activity_level": "lightly_active",
+    "goal_type": "weight_loss",
+    "target_weight_kg": 55,
+    "target_weeks": 20
+   },
+   "expected": {
+    "bmr": 1306.5,
+    "tdee": 1796.4375,
+    "adjustment": 385,
+    "raw_target": 1411,
+    "target": 1411,
+    "minimum": 1200,
+    "protein": 106,
+    "carbs": 141,
+    "fat": 47,
+    "clamped": false
+   }
+  },
+  {
+   "name": "kebutuhan pria dibatasi minimum",
+   "module": "needs",
+   "input": {
+    "weight_kg": 55,
+    "height_cm": 160,
+    "age": 65,
+    "gender": "male",
+    "activity_level": "sedentary",
+    "goal_type": "weight_loss",
+    "target_weight_kg": 50,
+    "target_weeks": 4
+   },
+   "expected": {
+    "bmr": 1230.0,
+    "tdee": 1476.0,
+    "adjustment": 500,
+    "raw_target": 976,
+    "target": 1500,
+    "minimum": 1500,
+    "protein": 113,
+    "carbs": 150,
+    "fat": 50,
+    "clamped": true
+   }
+  },
+  {
+   "name": "kebutuhan naik berat",
+   "module": "needs",
+   "input": {
+    "weight_kg": 50,
+    "height_cm": 170,
+    "age": 22,
+    "gender": "male",
+    "activity_level": "moderately_active",
+    "goal_type": "weight_gain",
+    "target_weight_kg": 55,
+    "target_weeks": 20
+   },
+   "expected": {
+    "bmr": 1457.5,
+    "tdee": 2259.125,
+    "adjustment": 300,
+    "raw_target": 2559,
+    "target": 2559,
+    "minimum": 1500,
+    "protein": 192,
+    "carbs": 256,
+    "fat": 85,
+    "clamped": false
+   }
+  },
+  {
+   "name": "kebutuhan jaga berat",
+   "module": "needs",
+   "input": {
+    "weight_kg": 60.5,
+    "height_cm": 165.5,
+    "age": 30,
+    "gender": "female",
+    "activity_level": "extra_active",
+    "goal_type": "maintain"
+   },
+   "expected": {
+    "bmr": 1328.375,
+    "tdee": 2523.9125,
+    "adjustment": 0,
+    "raw_target": 2524,
+    "target": 2524,
+    "minimum": 1200,
+    "protein": 189,
+    "carbs": 252,
+    "fat": 84,
+    "clamped": false
+   }
+  },
+  {
+   "name": "meal plan Rina 7 hari tanpa seafood & kacang",
+   "module": "meal_plan",
+   "input": {
+    "target": 1411,
+    "protein": 106,
+    "minimum": 1200,
+    "days": 7,
+    "seed": 1,
+    "filter": {
+     "allergens": [
+      "seafood",
+      "kacang"
+     ],
+     "blocked": [
+      "udang"
+     ]
+    }
+   },
+   "expected": {
+    "days": [
+     {
+      "calories": 1409,
+      "price": 99125,
+      "meals": [
+       "singkong_rebus*1.25+dada_ayam*1.0",
+       "mie_telur*0.5+steak_sapi*1.0+lalapan*1.0",
+       "kentang_rebus*0.5+soto_ayam*1.5+salad_sayur*1.0",
+       "alpukat*1.0"
+      ]
+     },
+     {
+      "calories": 1408,
+      "price": 94750,
+      "meals": [
+       "oat*1.5+tahu_kukus*1.5",
+       "mie_telur*0.5+steak_sapi*1.0+lalapan*1.0",
+       "kentang_rebus*0.5+dada_ayam*1.5+urap*1.0",
+       "anggur*2.0"
+      ]
+     },
+     {
+      "calories": 1399,
+      "price": 60000,
+      "meals": [
+       "roti_gandum*0.5+soto_ayam*1.5",
+       "kentang_rebus*1.0+ayam_bakar*1.5+sayur_sop*1.0",
+       "kentang_rebus*0.5+tahu_kukus*2.0+sayur_lodeh*1.0",
+       "susu_rendah_lemak*1.5"
+      ]
+     },
+     {
+      "calories": 1395,
+      "price": 61250,
+      "meals": [
+       "oat*1.25+telur_rebus*2.0",
+       "kentang_rebus*0.5+ayam_bakar*2.0+urap*1.0",
+       "lontong*0.5+edamame*2.0+urap*1.0",
+       "susu_rendah_lemak*1.5"
+      ]
+     },
+     {
+      "calories": 1404,
+      "price": 62500,
+      "meals": [
+       "roti_gandum*2.0+tempe_kukus*2.0",
+       "kentang_rebus*0.5+gulai_ayam*2.0+brokoli_rebus*1.0",
+       "mie_telur*0.5+edamame*2.0+sayur_bening*1.0",
+       "susu_kedelai*1.5"
+      ]
+     },
+     {
+      "calories": 1414,
+      "price": 82000,
+      "meals": [
+       "roti_gandum*2.0+tempe_kukus*2.0",
+       "bihun*0.5+rawon*2.0+salad_sayur*1.0",
+       "mie_telur*0.5+gulai_ayam*1.5+salad_sayur*1.0",
+       "mendoan*1.0"
+      ]
+     },
+     {
+      "calories": 1406,
+      "price": 79000,
+      "meals": [
+       "nasi_tim_ayam*1.25",
+       "mie_telur*0.5+sate_kambing*1.0+salad_sayur*1.0",
+       "ubi_rebus*0.5+ayam_goreng*1.5+sayur_bening*1.0",
+       "susu_kedelai*1.5"
+      ]
+     }
+    ],
+    "issues": [],
+    "notes": []
+   }
+  },
+  {
+   "name": "meal plan 1600 tanpa seafood",
+   "module": "meal_plan",
+   "input": {
+    "target": 1600,
+    "protein": 120,
+    "minimum": 1200,
+    "days": 1,
+    "seed": 7,
+    "filter": {
+     "allergens": [
+      "seafood"
+     ]
+    }
+   },
+   "expected": {
+    "days": [
+     {
+      "calories": 1608,
+      "price": 78000,
+      "meals": [
+       "jagung_rebus*0.75+dada_ayam*2.0",
+       "bihun*1.0+soto_ayam*1.5+sayur_sop*1.0",
+       "bihun*1.0+ayam_bakar*1.5+terong_balado*1.0",
+       "susu_rendah_lemak*2.0"
+      ]
+     }
+    ],
+    "issues": [],
+    "notes": []
+   }
+  },
+  {
+   "name": "meal plan vegan 1200",
+   "module": "meal_plan",
+   "input": {
+    "target": 1200,
+    "protein": 90,
+    "minimum": 1200,
+    "days": 7,
+    "seed": 3,
+    "filter": {
+     "vegan": true,
+     "vegetarian": true
+    }
+   },
+   "expected": {
+    "days": [
+     {
+      "calories": 1251,
+      "price": 35250,
+      "meals": [
+       "singkong_rebus*1.0+tahu_kukus*2.0",
+       "kentang_rebus*1.25+tempe_bacem*2.0+sayur_bening*1.0",
+       "ubi_rebus*0.75+tempe_goreng*2.0+brokoli_rebus*1.0",
+       "susu_kedelai*1.5"
+      ]
+     },
+     {
+      "calories": 1235,
+      "price": 32500,
+      "meals": [
+       "lontong*0.75+tempe_kukus*2.0",
+       "kentang_rebus*1.25+tempe_bacem*2.0+sayur_bening*1.0",
+       "ketupat*0.75+tahu_kukus*2.0+urap*1.0",
+       "semangka*2.0"
+      ]
+     },
+     {
+      "calories": 1240,
+      "price": 42000,
+      "meals": [
+       "jagung_rebus*0.5+tempe_goreng*2.0",
+       "kentang_rebus*0.75+edamame*2.0+sayur_asem*1.0",
+       "kentang_rebus*1.25+tahu_goreng*2.0+brokoli_rebus*1.0",
+       "mangga*1.0"
+      ]
+     },
+     {
+      "calories": 1249,
+      "price": 46250,
+      "meals": [
+       "oatmeal_pisang*1.25",
+       "kentang_rebus*0.75+tempe_orek*2.0+urap*1.0",
+       "kentang_rebus*0.5+edamame*2.0+sayur_bening*1.0",
+       "susu_kedelai*1.5"
+      ]
+     },
+     {
+      "calories": 1236,
+      "price": 35750,
+      "meals": [
+       "oatmeal_pisang*1.25",
+       "kentang_rebus*1.5+tahu_goreng*2.0+sayur_bening*1.0",
+       "kentang_rebus*0.5+tempe_kukus*2.0+urap*1.0",
+       "semangka*2.0"
+      ]
+     },
+     {
+      "calories": 1239,
+      "price": 35000,
+      "meals": [
+       "jagung_rebus*0.5+tempe_goreng*2.0",
+       "kentang_rebus*1.5+tempe_kukus*2.0+brokoli_rebus*1.0",
+       "kentang_rebus*0.75+tempe_bacem*2.0+sayur_bening*1.0",
+       "edamame*1.0"
+      ]
+     },
+     {
+      "calories": 1235,
+      "price": 46750,
+      "meals": [
+       "oatmeal_pisang*1.25",
+       "kentang_rebus*2.0+tahu_kukus*2.0+salad_sayur*1.0",
+       "nasi_merah*0.5+tempe_orek*2.0+brokoli_rebus*1.0",
+       "mangga*1.0"
+      ]
+     }
+    ],
+    "issues": [],
+    "notes": [
+     "Pilihan makanan untuk preferensimu masih terbatas, jadi beberapa lauk muncul sampai 3 kali seminggu."
+    ]
+   }
+  },
+  {
+   "name": "meal plan tinggi protein + budget",
+   "module": "meal_plan",
+   "input": {
+    "target": 2200,
+    "protein": 165,
+    "minimum": 1500,
+    "days": 7,
+    "seed": 11,
+    "filter": {
+     "high_protein": true,
+     "daily_budget_rp": 50000
+    }
+   },
+   "expected": {
+    "days": [
+     {
+      "calories": 2212,
+      "price": 56000,
+      "meals": [
+       "nasi_putih*1.5+dada_ayam*1.0",
+       "mie_telur*0.75+ayam_goreng*2.0+sayur_lodeh*1.0",
+       "nasi_putih*0.5+tempe_kukus*2.0+pecel*1.0",
+       "bubur_kacang_hijau*1.0"
+      ]
+     },
+     {
+      "calories": 2207,
+      "price": 51750,
+      "meals": [
+       "oat*2.0+tempe_kukus*2.0",
+       "nasi_putih*1.25+ayam_goreng*2.0+wortel_rebus*1.0",
+       "mie_telur*2.0+tahu_kukus*2.0+sayur_sop*1.0",
+       "bubur_kacang_hijau*1.0"
+      ]
+     },
+     {
+      "calories": 2233,
+      "price": 57500,
+      "meals": [
+       "oat*2.0+tahu_kukus*2.0",
+       "nasi_putih*2.0+dada_ayam*1.5+lalapan*1.0",
+       "mie_telur*0.5+ikan_kembung_goreng*2.0+sayur_lodeh*1.0",
+       "kacang_tanah*1.5"
+      ]
+     },
+     {
+      "calories": 2204,
+      "price": 55000,
+      "meals": [
+       "oat*2.0+telur_dadar*2.0",
+       "nasi_putih*0.5+ayam_geprek*1.5+lalapan*1.0",
+       "nasi_putih*0.5+tempe_bacem*2.0+pecel*1.0",
+       "lemper*2.0"
+      ]
+     },
+     {
+      "calories": 2239,
+      "price": 58500,
+      "meals": [
+       "oat*2.0+telur_balado*2.0",
+       "nasi_putih*1.0+ikan_kembung_goreng*2.0+sayur_sop*1.0",
+       "kentang_rebus*0.5+tempe_goreng*2.0+pecel*1.0",
+       "kacang_tanah*1.5"
+      ]
+     },
+     {
+      "calories": 2210,
+      "price": 61000,
+      "meals": [
+       "oat*2.0+telur_balado*2.0",
+       "nasi_putih*1.0+ayam_bakar*2.0+sayur_lodeh*1.0",
+       "mie_telur*1.5+telur_rebus*2.0+sayur_lodeh*1.0",
+       "donat*1.0"
+      ]
+     },
+     {
+      "calories": 2203,
+      "price": 56500,
+      "meals": [
+       "oat*2.0+telur_dadar*2.0",
+       "nasi_putih*1.5+ikan_tongkol_balado*2.0+sayur_asem*1.0",
+       "kentang_rebus*0.5+tempe_goreng*2.0+pecel*1.0",
+       "lemper*2.0"
+      ]
+     }
+    ],
+    "issues": [],
+    "notes": []
+   }
+  },
+  {
+   "name": "meal plan diabetes hipertensi kolesterol",
+   "module": "meal_plan",
+   "input": {
+    "target": 1800,
+    "protein": 135,
+    "minimum": 1200,
+    "days": 3,
+    "seed": 5,
+    "filter": {
+     "low_sugar": true,
+     "low_salt": true,
+     "avoid_spicy": true,
+     "fried_penalty": 0.25
+    }
+   },
+   "expected": {
+    "days": [
+     {
+      "calories": 1800,
+      "price": 108500,
+      "meals": [
+       "jagung_rebus*1.25+dada_ayam*2.0",
+       "kentang_rebus*0.75+rawon*2.0+sayur_sop*1.0",
+       "bihun*0.5+sate_kambing*1.0+urap*1.0",
+       "mangga*1.5"
+      ]
+     },
+     {
+      "calories": 1803,
+      "price": 105000,
+      "meals": [
+       "oat*2.0+tahu_kukus*2.0",
+       "kentang_rebus*0.75+steak_sapi*1.0+capcay*1.0",
+       "ketupat*1.0+dada_ayam*1.5+capcay*1.0",
+       "buah_naga*2.0"
+      ]
+     },
+     {
+      "calories": 1799,
+      "price": 135000,
+      "meals": [
+       "oat*1.5+tempe_kukus*2.0",
+       "mie_telur*1.0+ikan_salmon*2.0+lalapan*1.0",
+       "lontong*2.0+udang_rebus*1.5+urap*1.0",
+       "edamame*1.5"
+      ]
+     }
+    ],
+    "issues": [],
+    "notes": []
+   }
+  },
+  {
+   "name": "menu sarapan",
+   "module": "menu",
+   "input": {
+    "remaining_calories": 450,
+    "remaining_protein": 30,
+    "hour": 7
+   },
+   "expected": {
+    "meal_time": "sarapan",
+    "options": [
+     {
+      "key": "bubur_nasi*0.75+dada_ayam*1.5",
+      "calories": 383
+     },
+     {
+      "key": "oat*1.5+tahu_kukus*2.0",
+      "calories": 393
+     },
+     {
+      "key": "oat*0.5+soto_ayam*1.5",
+      "calories": 415
+     },
+     {
+      "key": "oat*1.25+tempe_kukus*2.0",
+      "calories": 396
+     },
+     {
+      "key": "oat*1.25+pepes_tahu*2.0",
+      "calories": 385
+     }
+    ],
+    "note": null
+   }
+  },
+  {
+   "name": "menu siang sudah makan nasi & tempe",
+   "module": "menu",
+   "input": {
+    "remaining_calories": 650,
+    "remaining_protein": 40,
+    "hour": 12,
+    "eaten": [
+     "nasi_putih",
+     "Tempe goreng"
+    ]
+   },
+   "expected": {
+    "meal_time": "makan_siang",
+    "options": [
+     {
+      "key": "bihun*0.5+ikan_salmon*2.0+tumis_kangkung*1.0",
+      "calories": 552
+     },
+     {
+      "key": "bihun*0.75+ayam_bakar*2.0+capcay*1.0",
+      "calories": 552
+     },
+     {
+      "key": "bihun*1.0+dada_ayam*2.0+sayur_sop*1.0",
+      "calories": 552
+     },
+     {
+      "key": "bihun*1.0+steak_sapi*1.0+sayur_bening*1.0",
+      "calories": 553
+     },
+     {
+      "key": "bihun*1.5+udang_rebus*2.0+sayur_lodeh*1.0",
+      "calories": 552
+     }
+    ],
+    "note": null
+   }
+  },
+  {
+   "name": "menu camilan sore",
+   "module": "menu",
+   "input": {
+    "remaining_calories": 200,
+    "remaining_protein": 10,
+    "hour": 16
+   },
+   "expected": {
+    "meal_time": "camilan",
+    "options": [
+     {
+      "key": "susu_rendah_lemak*2.0",
+      "calories": 168
+     },
+     {
+      "key": "susu_kedelai*2.0",
+      "calories": 180
+     },
+     {
+      "key": "edamame*1.5",
+      "calories": 182
+     },
+     {
+      "key": "susu_full_cream*1.5",
+      "calories": 183
+     },
+     {
+      "key": "kacang_tanah*1.0",
+      "calories": 176
+     }
+    ],
+    "note": null
+   }
+  },
+  {
+   "name": "menu malam sisa kecil",
+   "module": "menu",
+   "input": {
+    "remaining_calories": 150,
+    "remaining_protein": 10,
+    "hour": 19
+   },
+   "expected": {
+    "meal_time": "makan_malam",
+    "options": [
+     {
+      "key": "ubi_rebus*0.5+tahu_kukus*1.0+lalapan*1.0",
+      "calories": 143
+     },
+     {
+      "key": "ubi_rebus*0.5+telur_rebus*1.0+salad_sayur*1.0",
+      "calories": 143
+     },
+     {
+      "key": "ubi_rebus*0.5+tahu_bacem*1.0+lalapan*1.0",
+      "calories": 138
+     }
+    ],
+    "note": null
+   }
+  },
+  {
+   "name": "menu target tercapai",
+   "module": "menu",
+   "input": {
+    "remaining_calories": -50,
+    "remaining_protein": 0,
+    "hour": 20
+   },
+   "expected": {
+    "meal_time": "makan_malam",
+    "options": [],
+    "note": "Target kalori hari ini sudah tercapai. Kalau masih lapar, pilih air putih, teh tawar, atau sayur rebus."
+   }
+  },
+  {
+   "name": "menu malam alergi",
+   "module": "menu",
+   "input": {
+    "remaining_calories": 600,
+    "remaining_protein": 50,
+    "hour": 19,
+    "filter": {
+     "allergens": [
+      "seafood",
+      "kedelai"
+     ]
+    }
+   },
+   "expected": {
+    "meal_time": "makan_malam",
+    "options": [
+     {
+      "key": "ketupat*0.5+dada_ayam*2.0+sayur_sop*1.0",
+      "calories": 510
+     },
+     {
+      "key": "mie_telur*0.5+ayam_goreng*2.0+sayur_bening*1.0",
+      "calories": 592
+     },
+     {
+      "key": "mie_telur*0.5+steak_sapi*1.0+urap*1.0",
+      "calories": 586
+     },
+     {
+      "key": "mie_telur*0.5+rawon*2.0+sayur_bening*1.0",
+      "calories": 596
+     },
+     {
+      "key": "ubi_rebus*0.5+soto_ayam*2.0+sayur_bening*1.0",
+      "calories": 567
+     }
+    ],
+    "note": null
+   }
+  },
+  {
+   "name": "olahraga dasar",
+   "module": "exercise_plan",
+   "input": {
+    "weight_kg": 65,
+    "activity_level": "sedentary",
+    "goal_type": "weight_loss"
+   },
+   "expected": {
+    "target": 180,
+    "moderate": 180,
+    "strength_days": 2,
+    "total_calories": 1258,
+    "meets_who": true,
+    "days": [
+     [
+      "jalan_cepat:30:140",
+      "latihan_beban_tubuh:20:82"
+     ],
+     [
+      "senam_aerobik:30:211"
+     ],
+     [
+      "jalan_cepat:30:140"
+     ],
+     [
+      "senam_aerobik:30:211",
+      "latihan_beban_tubuh:20:82"
+     ],
+     [
+      "jalan_cepat:30:140"
+     ],
+     [
+      "senam_aerobik:30:211"
+     ],
+     [
+      "yoga:15:41"
+     ]
+    ],
+    "notes": []
+   }
+  },
+  {
+   "name": "olahraga waktu terbatas",
+   "module": "exercise_plan",
+   "input": {
+    "weight_kg": 65,
+    "activity_level": "sedentary",
+    "goal_type": "maintain",
+    "minutes_per_day": 25
+   },
+   "expected": {
+    "target": 150,
+    "moderate": 150,
+    "strength_days": 2,
+    "total_calories": 775,
+    "meets_who": true,
+    "days": [
+     [
+      "latihan_beban_tubuh:20:82"
+     ],
+     [
+      "jogging:20:152"
+     ],
+     [
+      "jogging:20:152"
+     ],
+     [
+      "latihan_beban_tubuh:20:82"
+     ],
+     [
+      "jogging:20:152"
+     ],
+     [
+      "jogging:15:114"
+     ],
+     [
+      "yoga:15:41"
+     ]
+    ],
+    "notes": []
+   }
+  },
+  {
+   "name": "olahraga dengan alat + progresi + kondisi",
+   "module": "exercise_plan",
+   "input": {
+    "weight_kg": 80.5,
+    "activity_level": "moderately_active",
+    "goal_type": "weight_gain",
+    "minutes_per_day": 45,
+    "equipment": [
+     "sepeda",
+     "dumbbell",
+     "tali"
+    ],
+    "consistent_weeks": 3,
+    "health_conditions": [
+     "Hipertensi"
+    ]
+   },
+   "expected": {
+    "target": 265,
+    "moderate": 265,
+    "strength_days": 3,
+    "total_calories": 2060,
+    "meets_who": true,
+    "days": [
+     [
+      "jogging:25:235",
+      "angkat_beban:20:134"
+     ],
+     [
+      "bersepeda_santai:45:242"
+     ],
+     [
+      "lompat_tali:25:369",
+      "angkat_beban:20:134"
+     ],
+     [
+      "jalan_cepat:40:231"
+     ],
+     [
+      "bersepeda:20:182",
+      "angkat_beban:20:134"
+     ],
+     [
+      "senam_aerobik:40:349"
+     ],
+     [
+      "yoga:15:50"
+     ]
+    ],
+    "notes": [
+     "Kamu konsisten 3 minggu, durasi dinaikkan sekitar 10% per minggu.",
+     "Karena ada kondisi kesehatan, konsultasikan jenis dan intensitas olahraga ke dokter."
+    ]
+   }
+  },
+  {
+   "name": "olahraga 10 menit",
+   "module": "exercise_plan",
+   "input": {
+    "weight_kg": 55,
+    "activity_level": "very_active",
+    "goal_type": "maintain",
+    "minutes_per_day": 10
+   },
+   "expected": {
+    "target": 250,
+    "moderate": 80,
+    "strength_days": 2,
+    "total_calories": 349,
+    "meets_who": false,
+    "days": [
+     [
+      "latihan_beban_tubuh:10:35"
+     ],
+     [
+      "jogging:10:64"
+     ],
+     [
+      "jogging:10:64"
+     ],
+     [
+      "latihan_beban_tubuh:10:35"
+     ],
+     [
+      "jogging:10:64"
+     ],
+     [
+      "jogging:10:64"
+     ],
+     [
+      "yoga:10:23"
+     ]
+    ],
+    "notes": [
+     "Waktu yang tersedia belum cukup untuk 150 menit aktivitas sedang per minggu. Tambah sedikit demi sedikit, misalnya 5 menit per hari."
+    ]
+   }
+  },
+  {
+   "name": "terbakar jalan cepat",
+   "module": "burned",
+   "input": {
+    "activity": "jalan cepat",
+    "weight_kg": 60,
+    "minutes": 30
+   },
+   "expected": {
+    "id": "jalan_cepat",
+    "kcal": 129
+   }
+  },
+  {
+   "name": "terbakar lari",
+   "module": "burned",
+   "input": {
+    "activity": "lari pagi",
+    "weight_kg": 72.5,
+    "minutes": 45
+   },
+   "expected": {
+    "id": "jogging",
+    "kcal": 381
+   }
+  },
+  {
+   "name": "terbakar tidak dikenal",
+   "module": "burned",
+   "input": {
+    "activity": "main catur",
+    "weight_kg": 60,
+    "minutes": 30
+   },
+   "expected": null
+  },
+  {
+   "name": "gizi nasi putih",
+   "module": "lookup",
+   "input": {
+    "query": "nasi putih"
+   },
+   "expected": {
+    "id": "nasi_putih",
+    "nama": "Nasi putih",
+    "jumlah": "150 g",
+    "porsi_standar": "1 porsi (150 g)",
+    "kalori_kkal": 270,
+    "protein_g": 4.5,
+    "karbohidrat_g": 59.7,
+    "lemak_g": 0.5,
+    "sumber": "Database PureFit (TKPI)"
+   }
+  },
+  {
+   "name": "gizi tempe goreng 80 g",
+   "module": "lookup",
+   "input": {
+    "query": "tempe goreng 2 potong",
+    "amount": 80
+   },
+   "expected": {
+    "id": "tempe_goreng",
+    "nama": "Tempe goreng",
+    "jumlah": "80 g",
+    "porsi_standar": "1 potong (40 g)",
+    "kalori_kkal": 269,
+    "protein_g": 16.0,
+    "karbohidrat_g": 9.6,
+    "lemak_g": 18.4,
+    "sumber": "Database PureFit (TKPI)"
+   }
+  },
+  {
+   "name": "gizi alias nasi",
+   "module": "lookup",
+   "input": {
+    "query": "Nasi"
+   },
+   "expected": {
+    "id": "nasi_putih",
+    "nama": "Nasi putih",
+    "jumlah": "150 g",
+    "porsi_standar": "1 porsi (150 g)",
+    "kalori_kkal": 270,
+    "protein_g": 4.5,
+    "karbohidrat_g": 59.7,
+    "lemak_g": 0.5,
+    "sumber": "Database PureFit (TKPI)"
+   }
+  },
+  {
+   "name": "gizi es teh manis",
+   "module": "lookup",
+   "input": {
+    "query": "es teh manis",
+    "amount": 500
+   },
+   "expected": {
+    "id": "es_teh_manis",
+    "nama": "Es teh manis",
+    "jumlah": "500 ml",
+    "porsi_standar": "1 gelas besar (300 ml)",
+    "kalori_kkal": 160,
+    "protein_g": 0.0,
+    "karbohidrat_g": 40.0,
+    "lemak_g": 0.0,
+    "sumber": "Database PureFit (TKPI)"
+   }
+  },
+  {
+   "name": "gizi pizza keju",
+   "module": "lookup",
+   "input": {
+    "query": "pizza keju"
+   },
+   "expected": {
+    "id": "pizza",
+    "nama": "Pizza",
+    "jumlah": "100 g",
+    "porsi_standar": "1 potong (100 g)",
+    "kalori_kkal": 266,
+    "protein_g": 11.0,
+    "karbohidrat_g": 33.0,
+    "lemak_g": 10.0,
+    "sumber": "Database PureFit (TKPI)"
+   }
+  },
+  {
+   "name": "gizi tidak ada",
+   "module": "lookup",
+   "input": {
+    "query": "zzz makanan fiktif"
+   },
+   "expected": null
+  }
+ ]
+}

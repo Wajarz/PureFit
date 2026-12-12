@@ -8,6 +8,7 @@ import 'package:purefit/features/profile/presentation/profile_provider.dart';
 import 'package:purefit/features/workout_tracker/data/location_source.dart';
 import 'package:purefit/features/workout_tracker/data/workout_repository.dart';
 import 'package:purefit/features/workout_tracker/domain/gps_track.dart';
+import 'package:purefit/features/workout_tracker/domain/workout_log.dart';
 
 class WorkoutSession {
   final String id;
@@ -60,6 +61,11 @@ class WorkoutState {
     this.gpsMessage,
   });
 
+  /// Riwayat dalam bentuk yang dibaca check-in, XP, badge, dan AI Coach.
+  List<WorkoutLog> get logs => [for (final s in history) _asLog(s)];
+
+  WorkoutWeekSummary weekSummary(DateTime now) => WorkoutWeekSummary.of(logs, now);
+
   WorkoutState copyWith({
     String? activityType,
     bool? isTracking,
@@ -87,6 +93,40 @@ class WorkoutState {
 }
 
 /// Kalori terbakar hari ini (hari kalender lokal) dari sesi yang sudah tersimpan.
+// Jenis sesi aplikasi <-> aktivitas MET milik check-in dan AI Coach.
+const _activityByType = {
+  'running': 'jogging',
+  'walking': 'jalan_cepat',
+  'cycling': 'bersepeda_santai',
+  'yoga': 'yoga',
+  'swimming': 'renang',
+  'gym': 'angkat_beban',
+};
+
+// shortcut: senam, lompat tali dan "lainnya" tersimpan sebagai Gym; tambah jenis
+// sesi baru (dan labelnya) kalau pengguna perlu membedakannya di riwayat.
+String _typeForActivity(String id) => switch (id) {
+      'jalan_santai' || 'jalan_cepat' => 'walking',
+      'jogging' => 'running',
+      'bersepeda_santai' || 'bersepeda' => 'cycling',
+      'yoga' => 'yoga',
+      'renang' => 'swimming',
+      _ => 'gym',
+    };
+
+WorkoutLog _asLog(WorkoutSession s) {
+  final activity = activityById(_activityByType[s.type] ?? 'lainnya');
+  return WorkoutLog(
+    id: s.id,
+    activityId: activity.id,
+    activityName: activity.name,
+    minutes: s.durationMinutes.round(),
+    distanceKm: s.distanceKm > 0 ? s.distanceKm : null,
+    calories: s.calories.round(),
+    loggedAt: s.date,
+  );
+}
+
 int todayBurnedKcal(List<WorkoutSession> history, DateTime now) {
   var total = 0.0;
   for (final s in history) {
@@ -296,6 +336,18 @@ class WorkoutNotifier extends StateNotifier<WorkoutState> {
   }
 
   Future<bool> saveSession(WorkoutSession draft) => _add(draft);
+
+  /// Latihan dari kartu AI Coach: kalori dan durasi mengikuti kartunya.
+  Future<bool> add(WorkoutLog log) => _add(
+        WorkoutSession(
+          id: '',
+          type: _typeForActivity(log.activityId),
+          durationMinutes: log.minutes.toDouble(),
+          distanceKm: log.distanceKm ?? 0,
+          calories: log.calories.toDouble(),
+          date: log.loggedAt,
+        ),
+      );
 
   Future<bool> addManualSession({
     required String type,

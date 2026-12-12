@@ -76,7 +76,7 @@ void main() {
     expect(p.estimatedWeeksToTarget, isNull);
     expect(_p(gender: 'female').dailyCalorieTarget, p.tdee.round() - 500);
     final gain = _p(gender: 'female', goal: 'weight_gain', target: 100, conditions: ['Hamil/menyusui']);
-    expect(gain.dailyCalorieTarget, gain.tdee.round() + 500);
+    expect(gain.dailyCalorieTarget, gain.tdee.round() + 300); // 4 kg / 32 minggu: batas bawah 300
   });
 
   test('hamil/menyusui, tubuh kecil: tetap minimal 1200', () {
@@ -84,10 +84,5 @@ void main() {
         gender: 'female', height: 140, age: 60, weight: 40,
         activity: 'sedentary', target: 38, conditions: ['Hamil/menyusui']);
     expect(p.dailyCalorieTarget, 1200);
-  });
-
-  test('pria 60 kg ekstra aktif naik berat: protein maks 120 g', () {
-    final p = _p(weight: 60, activity: 'extra_active', goal: 'weight_gain', target: 65);
-    expect(p.macroTargets['protein'], lessThanOrEqualTo(120));
   });
 }

@@ -1,15 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/supabase/supabase_provider.dart';
-import 'package:purefit/core/utils/calorie_calculator.dart';
+import 'package:purefit/features/ai_coach/engine/nutrition_needs.dart';
 import 'package:purefit/features/auth/presentation/auth_providers.dart';
 import 'package:purefit/features/calorie_tracker/data/food_log_repository.dart';
+import 'package:purefit/features/calorie_tracker/data/water_repository.dart';
+import 'package:purefit/features/calorie_tracker/domain/food_merge.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
 import 'package:purefit/features/workout_tracker/presentation/workout_provider.dart';
 
 class FoodEntry {
   final String id;
   final String name;
+
+  /// Total untuk semua porsi (per porsi × [servings]).
   final int calories;
   final int protein;
   final int carbs;
@@ -27,6 +33,9 @@ class FoodEntry {
   /// 'manual', 'database', 'ai_photo', 'meal_plan', 'quick_add'.
   final String source;
 
+  /// Jumlah porsi; catatan yang sama persis digabung jadi satu baris ×N.
+  final int servings;
+
   const FoodEntry({
     required this.id,
     required this.name,
@@ -40,9 +49,28 @@ class FoodEntry {
     this.amount,
     this.unit,
     this.source = 'manual',
+    this.servings = 1,
   });
 
   bool get isPending => id.startsWith('local-');
+
+  double get caloriesPerServing => calories / servings;
+  double get proteinPerServing => protein / servings;
+  double get carbsPerServing => carbs / servings;
+  double get fatPerServing => fat / servings;
+
+  /// Catatan yang sama dengan [count] porsi (total ikut diskalakan).
+  FoodEntry withServings(int count) {
+    final n = count.clamp(1, maxServings);
+    int scale(int total) => (total * n / servings).round();
+    return copyWith(
+      servings: n,
+      calories: scale(calories),
+      protein: scale(protein),
+      carbs: scale(carbs),
+      fat: scale(fat),
+    );
+  }
 
   FoodEntry copyWith({
     String? id,
@@ -51,7 +79,9 @@ class FoodEntry {
     int? protein,
     int? carbs,
     int? fat,
+    int? servings,
     String? mealType,
+    DateTime? time,
     double? amount,
   }) =>
       FoodEntry(
@@ -62,12 +92,24 @@ class FoodEntry {
         carbs: carbs ?? this.carbs,
         fat: fat ?? this.fat,
         mealType: mealType ?? this.mealType,
-        time: time,
+        time: time ?? this.time,
         foodItemId: foodItemId,
         amount: amount ?? this.amount,
         unit: unit,
         source: source,
+        servings: servings ?? this.servings,
       );
+}
+
+/// Hasil menambah makanan: catatan baru, atau catatan lama yang porsinya
+/// bertambah ([previous] = keadaan sebelum digabung, untuk "Batalkan").
+class FoodAddResult {
+  final FoodEntry entry;
+  final FoodEntry? previous;
+
+  const FoodAddResult(this.entry, {this.previous});
+
+  bool get merged => previous != null;
 }
 
 class TrackingState {
@@ -75,7 +117,6 @@ class TrackingState {
   final int targetCalories;
 
   /// Berat badan untuk batas protein; null = tanpa batas.
-  final double? weightKg;
   final int burnedCalories;
   final int waterMl;
   final DateTime date;
@@ -87,7 +128,6 @@ class TrackingState {
   const TrackingState({
     this.foodLogs = const [],
     this.targetCalories = 2000,
-    this.weightKg,
     this.burnedCalories = 0,
     this.waterMl = 0,
     required this.date,
@@ -120,8 +160,7 @@ class TrackingState {
     return {'protein': protein, 'carbs': carbs, 'fat': fat};
   }
 
-  Map<String, int> get macroTargets =>
-      CalorieCalculator.calculateMacros(targetCalories, weightKg: weightKg);
+  Map<String, int> get macroTargets => NutritionNeeds.macrosFor(targetCalories);
 
   double get rawCalorieProgress {
     if (targetCalories <= 0) return 0;
@@ -150,7 +189,6 @@ class TrackingState {
   TrackingState copyWith({
     List<FoodEntry>? foodLogs,
     int? targetCalories,
-    double? weightKg,
     int? burnedCalories,
     int? waterMl,
     DateTime? date,
@@ -161,7 +199,6 @@ class TrackingState {
     return TrackingState(
       foodLogs: foodLogs ?? this.foodLogs,
       targetCalories: targetCalories ?? this.targetCalories,
-      weightKg: weightKg ?? this.weightKg,
       burnedCalories: burnedCalories ?? this.burnedCalories,
       waterMl: waterMl ?? this.waterMl,
       date: date ?? this.date,
@@ -178,22 +215,30 @@ final foodLogRepositoryProvider = Provider<FoodLogRepository?>((ref) {
   return SupabaseFoodLogRepository(client, userId);
 });
 
+final waterRepositoryProvider = Provider<WaterRepository?>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  final userId = ref.watch(currentUserIdProvider);
+  if (client == null || userId == null) return null;
+  return SupabaseWaterRepository(client, userId);
+});
+
 final trackingProvider =
     StateNotifierProvider<TrackingNotifier, TrackingState>((ref) {
   // Reset saat ganti user, termasuk saat repository tetap null (Mode Demo).
   ref.watch(currentUserIdProvider);
   final repository = ref.watch(foodLogRepositoryProvider);
   final profile = ref.read(userProfileProvider);
+  final today = DateTime.now();
   final notifier = TrackingNotifier(
     TrackingState(
       targetCalories: profile.dailyCalorieTarget,
-      weightKg: profile.currentWeightKg,
-      date: DateTime.now(),
+      date: today,
     ),
     repository: repository,
+    waterRepository: ref.watch(waterRepositoryProvider),
   );
   ref.listen<UserProfile>(userProfileProvider, (_, next) {
-    notifier.setTargetCalories(next.dailyCalorieTarget, weightKg: next.currentWeightKg);
+    notifier.setTargetCalories(next.dailyCalorieTarget);
   });
   // select history: timer sesi berjalan tidak memicu; hanya sesi tersimpan yang dihitung.
   ref.listen<List<WorkoutSession>>(
@@ -241,15 +286,18 @@ final recentFoodsProvider = FutureProvider.autoDispose<List<FoodEntry>>((ref) as
 
 class TrackingNotifier extends StateNotifier<TrackingState> {
   final FoodLogRepository? _repository;
+  final WaterRepository? _waterRepository;
   int _localCount = 0; // jam saja bisa kembar saat menyimpan banyak makanan sekaligus
+  Timer? _waterSave;
 
   /// Catatan yang gagal disimpan ke server; dikirim ulang saat [loadToday]
   /// berhasil (mis. tarik ke bawah setelah internet kembali). Hanya di memori.
   final _unsaved = <String>{};
 
-  TrackingNotifier(super.initialState, {this._repository});
+  TrackingNotifier(super.initialState, {this._repository, this._waterRepository});
 
   Future<void> loadToday() async {
+    _loadWater();
     final repository = _repository;
     if (repository == null) return;
     state = state.copyWith(isLoading: true);
@@ -277,7 +325,9 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
     }
   }
 
-  void addFoodLog({
+  /// Tambah makanan hari ini. Jika makanan yang sama persis sudah ada di
+  /// waktu makan itu, porsinya yang dinaikkan (lihat food_merge.dart).
+  FoodAddResult addFoodLog({
     required String name,
     required int calories,
     required String mealType,
@@ -288,6 +338,7 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
     double? amount,
     String? unit,
     String source = 'manual',
+    bool merge = true,
   }) {
     final now = DateTime.now();
     final entry = FoodEntry(
@@ -304,8 +355,80 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
       unit: unit,
       source: source,
     );
+    final target = merge ? findMergeTarget(entry, state.foodLogs) : null;
+    if (target != null) {
+      final merged = mergeInto(target, entry);
+      _replace(merged);
+      _persistUpdate(merged);
+      return FoodAddResult(merged, previous: target);
+    }
     state = state.copyWith(foodLogs: [...state.foodLogs, entry]);
     _persist(entry);
+    return FoodAddResult(entry);
+  }
+
+  void _replace(FoodEntry entry) {
+    state = state.copyWith(
+      foodLogs: [for (final item in state.foodLogs) item.id == entry.id ? entry : item],
+    );
+  }
+
+  /// Batalkan penggabungan: kembalikan porsi sebelumnya.
+  void undoMerge(FoodAddResult result) {
+    final previous = result.previous;
+    if (previous == null || !state.foodLogs.any((e) => e.id == previous.id)) return;
+    final current = state.foodLogs.firstWhere((e) => e.id == previous.id);
+    final restored = current.withServings(current.servings - result.entry.servings + previous.servings);
+    // Total persis seperti sebelum digabung jika tidak ada perubahan lain.
+    final exact = current.servings == result.entry.servings ? previous : restored;
+    _replace(exact);
+    _persistUpdate(exact);
+  }
+
+  /// Ubah jumlah porsi (tombol − dan + di lembar detail).
+  void setServings(String id, int servings) {
+    final entry = state.foodLogs.where((e) => e.id == id).firstOrNull;
+    if (entry == null || servings < 1 || servings == entry.servings) return;
+    final updated = entry.withServings(servings);
+    _replace(updated);
+    _persistUpdate(updated);
+  }
+
+  /// Pecah catatan ×N jadi N catatan terpisah.
+  void splitFoodLog(String id) {
+    final entry = state.foodLogs.where((e) => e.id == id).firstOrNull;
+    if (entry == null || entry.servings <= 1) return;
+    final now = DateTime.now();
+    final parts = splitEntry(
+      entry,
+      idFor: (i) => 'local-${now.microsecondsSinceEpoch}-${_localCount++}',
+    );
+    state = state.copyWith(
+      foodLogs: [
+        for (final item in state.foodLogs) ...(item.id == id ? parts : [item]),
+      ],
+    );
+    _persistUpdate(parts.first);
+    for (final part in parts.skip(1)) {
+      _persist(part);
+    }
+  }
+
+  Future<void> _persistUpdate(FoodEntry entry) async {
+    final repository = _repository;
+    // Catatan yang masih tersimpan disesuaikan di _persist setelah insert selesai.
+    if (repository == null || entry.isPending) return;
+    try {
+      await repository.update(entry);
+      if (mounted) state = state.copyWith(clearSyncError: true);
+    } catch (error) {
+      debugPrint('Gagal mengubah catatan makan: $error');
+      if (mounted) {
+        state = state.copyWith(
+          syncError: 'Perubahan "${entry.name}" belum tersimpan ke server. Cek koneksi internetmu.',
+        );
+      }
+    }
   }
 
   Future<void> _persist(FoodEntry entry) async {
@@ -315,12 +438,23 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
     try {
       final saved = await repository.insert(entry);
       if (!mounted) return;
+      // Porsi bisa berubah selagi insert berjalan (misalnya ketuk dua kali).
+      final current = state.foodLogs.where((e) => e.id == entry.id).firstOrNull;
+      final latest = current == null
+          ? saved
+          : current.copyWith(id: saved.id);
       state = state.copyWith(
         foodLogs: [
-          for (final item in state.foodLogs) item.id == entry.id ? saved : item,
+          for (final item in state.foodLogs) item.id == entry.id ? latest : item,
         ],
         clearSyncError: true,
       );
+      if (current == null) {
+        // Sudah dihapus sebelum tersimpan.
+        await repository.delete(saved.id);
+      } else if (current.servings != saved.servings || current.calories != saved.calories) {
+        await _persistUpdate(latest);
+      }
     } catch (error) {
       debugPrint('Gagal menyimpan catatan makan: $error');
       if (mounted && state.foodLogs.any((e) => e.id == entry.id)) {
@@ -334,24 +468,50 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
   }
 
   void removeFoodLog(String id) {
-    _unsaved.remove(id);
-    state = state.copyWith(
-      foodLogs: state.foodLogs.where((entry) => entry.id != id).toList(),
-    );
-    final repository = _repository;
-    if (repository == null || id.startsWith('local-')) return;
-    repository.delete(id).catchError((Object error) {
-      debugPrint('Gagal menghapus catatan makan: $error');
-    });
+    final entry = hideFoodLog(id);
+    if (entry != null) commitDelete(entry);
   }
 
-  /// Batal hapus: baris di server sudah terhapus, jadi disimpan sebagai catatan baru.
+  /// Sembunyikan dulu (untuk tombol "Batalkan"); hapus di server lewat [commitDelete].
+  FoodEntry? hideFoodLog(String id) {
+    final entry = state.foodLogs.where((e) => e.id == id).firstOrNull;
+    if (entry != null) {
+      state = state.copyWith(foodLogs: state.foodLogs.where((e) => e.id != id).toList());
+    }
+    return entry;
+  }
+
   void restoreFoodLog(FoodEntry entry) {
-    final restored = entry.copyWith(
-      id: 'local-${DateTime.now().microsecondsSinceEpoch}-${_localCount++}',
-    );
-    state = state.copyWith(foodLogs: [...state.foodLogs, restored]);
-    _persist(restored);
+    if (state.foodLogs.any((e) => e.id == entry.id)) return;
+    final logs = [...state.foodLogs, entry]..sort((a, b) => a.time.compareTo(b.time));
+    state = state.copyWith(foodLogs: logs);
+  }
+
+  Future<void> commitDelete(FoodEntry entry) async {
+    _unsaved.remove(entry.id);
+    final repository = _repository;
+    if (repository == null || entry.isPending) return;
+    try {
+      await repository.delete(entry.id);
+    } catch (error) {
+      debugPrint('Gagal menghapus catatan makan: $error');
+      if (mounted) {
+        restoreFoodLog(entry);
+        state = state.copyWith(syncError: '"${entry.name}" belum terhapus. Cek koneksi internetmu.');
+      }
+    }
+  }
+
+  Future<void> _loadWater() async {
+    final repository = _waterRepository;
+    if (repository == null) return;
+    try {
+      final ml = await repository.fetchDay(state.date);
+      // Jangan timpa yang sudah ditambah sebelum data selesai dimuat.
+      if (mounted && state.waterMl == 0) state = state.copyWith(waterMl: ml);
+    } catch (error) {
+      debugPrint('Gagal memuat air minum: $error');
+    }
   }
 
   Future<void> updateFoodLog(FoodEntry updated) async {
@@ -382,16 +542,30 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
   }
 
   void addWater(int ml) {
-    final value = state.waterMl + ml;
-    state = state.copyWith(waterMl: value < 0 ? 0 : value);
+    final value = (state.waterMl + ml).clamp(0, 10000);
+    state = state.copyWith(waterMl: value);
+    // Ketuk beberapa kali cepat = satu kali simpan.
+    if (_waterRepository == null) return;
+    _waterSave?.cancel();
+    _waterSave = Timer(const Duration(milliseconds: 600), _saveWater);
   }
 
-  void setBurnedCalories(int kcal) {
-    state = state.copyWith(burnedCalories: kcal < 0 ? 0 : kcal);
+  Future<void> _saveWater() async {
+    final repository = _waterRepository;
+    if (repository == null) return;
+    try {
+      await repository.save(state.date, state.waterMl);
+    } catch (error) {
+      debugPrint('Gagal menyimpan air minum: $error');
+    }
   }
 
-  void setTargetCalories(int target, {double? weightKg}) {
-    state = state.copyWith(targetCalories: target, weightKg: weightKg);
+  void setBurnedCalories(int calories) {
+    state = state.copyWith(burnedCalories: calories < 0 ? 0 : calories);
+  }
+
+  void setTargetCalories(int target) {
+    state = state.copyWith(targetCalories: target);
   }
 
   void dismissSyncError() {
@@ -401,8 +575,17 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
   void resetDay() {
     state = TrackingState(
       targetCalories: state.targetCalories,
-      weightKg: state.weightKg,
       date: DateTime.now(),
     );
+  }
+
+  @override
+  void dispose() {
+    // Simpan air minum yang masih tertunda.
+    if (_waterSave?.isActive ?? false) {
+      _waterSave!.cancel();
+      _saveWater();
+    }
+    super.dispose();
   }
 }
