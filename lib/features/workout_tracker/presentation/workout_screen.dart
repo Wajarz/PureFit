@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import 'package:purefit/features/ai_coach/engine/exercise_advisor.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_provider.dart';
 import 'package:purefit/features/workout_tracker/domain/workout_log.dart';
+import 'package:purefit/features/workout_tracker/domain/workout_stats.dart';
 import 'package:purefit/features/workout_tracker/presentation/workout_provider.dart';
 
 /// Berat yang dipakai menghitung kalori olahraga: catatan timbangan terakhir,
@@ -32,7 +34,9 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(workoutProvider);
-    final summary = state.weekSummary(DateTime.now());
+    final now = DateTime.now();
+    final summary = state.weekSummary(now);
+    final stats = WorkoutStats.of(state.logs, now);
     final groups = groupWorkoutsByDay(state.logs);
     final visible = groups.take(_visibleDays).toList();
     final scheme = Theme.of(context).colorScheme;
@@ -71,6 +75,12 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
                   ),
                 ),
               ),
+            ],
+            if (!stats.isEmpty) ...[
+              const SizedBox(height: 20),
+              const SectionHeader(title: 'Statistik'),
+              const SizedBox(height: 4),
+              WorkoutStatsCard(stats: stats, now: now),
             ],
             const SizedBox(height: 20),
             const SectionHeader(title: 'Riwayat Aktivitas'),
@@ -219,6 +229,225 @@ class _Stat extends StatelessWidget {
         ),
         Text(unit, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
       ],
+    );
+  }
+}
+
+/// Statistik: minggu ini, bulan ini, grafik menit per minggu, dan rekor.
+class WorkoutStatsCard extends StatelessWidget {
+  final WorkoutStats stats;
+  final DateTime now;
+
+  const WorkoutStatsCard({super.key, required this.stats, required this.now});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final records = stats.records;
+    final weeks = stats.weeks;
+    final maxMinutes = weeks.fold(0, (m, w) => w.minutes > m ? w.minutes : m);
+    final maxY = (maxMinutes < WorkoutWeekSummary.target ? WorkoutWeekSummary.target : maxMinutes) * 1.15;
+    final label = TextStyle(fontSize: 12, color: scheme.onSurfaceVariant);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _TotalsRow(label: 'Minggu ini', totals: stats.week),
+            const SizedBox(height: 8),
+            _TotalsRow(label: 'Bulan ini', totals: stats.month),
+            const Divider(height: 28),
+            Text('Menit per minggu', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 2),
+            Text(
+              'Target WHO tercapai di ${stats.weeksMetTarget} dari ${weeks.length} minggu terakhir.',
+              style: label,
+            ),
+            const SizedBox(height: 12),
+            Semantics(
+              label: 'Grafik menit olahraga ${weeks.length} minggu terakhir. '
+                  '${weeks.map((w) => '${_shortDate(w.start)}: ${w.minutes} menit').join(', ')}',
+              child: SizedBox(
+                height: 140,
+                child: BarChart(
+                  BarChartData(
+                    minY: 0,
+                    maxY: maxY,
+                    alignment: BarChartAlignment.spaceAround,
+                    gridData: const FlGridData(show: false),
+                    borderData: FlBorderData(
+                      show: true,
+                      border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+                    ),
+                    titlesData: FlTitlesData(
+                      topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                      rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                      leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 24,
+                          getTitlesWidget: (value, meta) {
+                            final index = value.toInt();
+                            if (index < 0 || index >= weeks.length) return const SizedBox.shrink();
+                            final isThisWeek = index == weeks.length - 1;
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text(
+                                isThisWeek ? 'Kini' : _shortDate(weeks[index].start),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: isThisWeek ? FontWeight.w700 : FontWeight.w400,
+                                  color: isThisWeek ? scheme.onSurface : scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    barTouchData: BarTouchData(
+                      touchTooltipData: BarTouchTooltipData(
+                        getTooltipColor: (_) => scheme.inverseSurface,
+                        tooltipBorderRadius: BorderRadius.circular(8),
+                        getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                          final week = weeks[group.x];
+                          final end = week.start.add(const Duration(days: 6));
+                          return BarTooltipItem(
+                            '${_shortDate(week.start)}–${_shortDate(end)}\n${week.minutes} menit',
+                            TextStyle(color: scheme.onInverseSurface, fontSize: 12),
+                          );
+                        },
+                      ),
+                    ),
+                    barGroups: [
+                      for (var i = 0; i < weeks.length; i++)
+                        BarChartGroupData(
+                          x: i,
+                          barRods: [
+                            BarChartRodData(
+                              toY: weeks[i].minutes.toDouble(),
+                              width: 16,
+                              color: weeks[i].metTarget ? scheme.primary : scheme.primary.withValues(alpha: 0.45),
+                              borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text('Batang penuh: minggu yang mencapai target WHO.', style: label.copyWith(fontSize: 11)),
+            const Divider(height: 28),
+            Text('Rekor pribadi', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 2),
+            Text('Dari catatan ${WorkoutNotifier.historyDays ~/ 7} minggu terakhir.', style: label),
+            const SizedBox(height: 4),
+            if (records.longest case final log?)
+              _RecordTile(
+                icon: Icons.timer_outlined,
+                title: 'Sesi terlama',
+                value: '${log.minutes} menit',
+                detail: '${log.activityName} · ${_shortDate(log.loggedAt)}',
+              ),
+            if (records.farthest case final log?)
+              _RecordTile(
+                icon: Icons.route_outlined,
+                title: 'Jarak terjauh',
+                value: '${_km(log.distanceKm!)} km',
+                detail: '${log.activityName} · ${_shortDate(log.loggedAt)}',
+              ),
+            if (records.bestWeek case final week?)
+              _RecordTile(
+                icon: Icons.emoji_events_outlined,
+                title: 'Minggu teraktif',
+                value: '${week.minutes} menit',
+                detail: 'Mulai ${_shortDate(week.start)}',
+              ),
+            if (records.favorite case final favorite?)
+              _RecordTile(
+                icon: activityIcon(activityById(favorite.activityId)),
+                title: 'Paling sering',
+                value: '${favorite.count}×',
+                detail: favorite.name,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TotalsRow extends StatelessWidget {
+  final String label;
+  final WorkoutTotals totals;
+
+  const _TotalsRow({required this.label, required this.totals});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final parts = [
+      '${totals.sessions} sesi',
+      '${totals.minutes} menit',
+      '${formatThousands(totals.calories)} kkal',
+      if (totals.distanceKm > 0) '${_km(totals.distanceKm)} km',
+    ];
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 84,
+          child: Text(label, style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(parts.join(' · '), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              if (totals.sessions > 0)
+                Text(
+                  'Aktif ${totals.activeDays} hari',
+                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RecordTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String value;
+  final String detail;
+
+  const _RecordTile({required this.icon, required this.title, required this.value, required this.detail});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      leading: CircleAvatar(
+        radius: 17,
+        backgroundColor: scheme.secondaryContainer,
+        child: Icon(icon, size: 17, color: scheme.onSecondaryContainer),
+      ),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
+      subtitle: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
+      trailing: Text(
+        value,
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: scheme.primary),
+      ),
     );
   }
 }
