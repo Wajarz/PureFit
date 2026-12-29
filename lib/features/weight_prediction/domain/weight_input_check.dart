@@ -5,7 +5,7 @@ enum WeightCheckKind {
   /// Aman, langsung simpan.
   ok,
 
-  /// < 30 kg atau > 300 kg: tolak.
+  /// < 30 kg atau > 200 kg: tolak.
   outOfRange,
 
   /// Tanggal lewat dari hari ini: tolak.
@@ -52,7 +52,7 @@ class WeightCheckResult {
 
 class WeightRules {
   static const minKg = 30.0;
-  static const maxKg = 300.0;
+  static const maxKg = 200.0;
   static const maxKgPerDay = 2.0;
   static const maxPercentPerWeek = 0.05;
   static const maxEntriesPerDay = 3;
@@ -78,7 +78,7 @@ WeightCheckResult checkWeightInput(
   if (newKg.isNaN || newKg < WeightRules.minKg || newKg > WeightRules.maxKg) {
     return const WeightCheckResult(
       WeightCheckKind.outOfRange,
-      message: 'Berat harus antara 30 dan 300 kg.',
+      message: 'Berat harus antara 30 dan 200 kg.',
     );
   }
   if (_day(date).isAfter(_day(current))) {

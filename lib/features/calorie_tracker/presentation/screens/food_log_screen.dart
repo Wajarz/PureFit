@@ -8,6 +8,7 @@ import 'package:purefit/features/calorie_tracker/domain/food_history.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 import 'package:purefit/features/calorie_tracker/presentation/screens/food_history_screen.dart';
 import 'package:purefit/features/calorie_tracker/presentation/widgets/dashboard_widget.dart';
+import 'package:purefit/features/calorie_tracker/presentation/widgets/edit_food_entry_sheet.dart';
 import 'package:purefit/features/calorie_tracker/presentation/widgets/food_entry_widgets.dart';
 import 'package:purefit/features/calorie_tracker/presentation/widgets/water_card.dart';
 import 'package:purefit/features/food_database/presentation/add_food_screen.dart';
@@ -33,6 +34,22 @@ class FoodLogScreen extends ConsumerWidget {
         builder: (_) => FoodScanScreen(mealType: mealType ?? MealType.suggestedFor(DateTime.now())),
       ),
     );
+  }
+
+  static Future<void> editEntry(BuildContext context, TrackingNotifier notifier, FoodEntry entry) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (entry.isPending) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Tunggu sampai tersimpan, lalu ubah.')));
+      return;
+    }
+    final updated = await showEditFoodEntrySheet(context, entry);
+    if (updated == null) return;
+    notifier.updateFoodLog(updated);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Perubahan disimpan.')));
   }
 
   static void openHistory(BuildContext context) {
@@ -101,6 +118,8 @@ class FoodLogScreen extends ConsumerWidget {
           ],
         ),
       ),
+      // Tombol aksi baris ada di kanan.
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'food-log-fab',
         onPressed: () => openAddFood(context),
@@ -135,6 +154,7 @@ void _openEntry(BuildContext context, WidgetRef ref, FoodEntry entry) {
     builder: (_) => FoodEntrySheet(
       entry: entry,
       dayLabel: formatDayLabel(entry.time, today: DateTime.now()),
+      onEdit: (current) => FoodLogScreen.editEntry(context, notifier, current),
       onServings: (n) => notifier.setServings(entry.id, n),
       onSplit: () => notifier.splitFoodLog(entry.id),
       onDelete: () async {

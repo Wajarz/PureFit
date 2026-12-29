@@ -8,9 +8,9 @@ void main() {
   final now = DateTime(2026, 12, 10, 8);
 
   group('checkWeightInput', () {
-    test('di luar rentang 30–300 kg ditolak', () {
+    test('di luar rentang 30–200 kg ditolak', () {
       expect(checkWeightInput(29.9, now, const [], now: now).kind, WeightCheckKind.outOfRange);
-      expect(checkWeightInput(300.1, now, const [], now: now).kind, WeightCheckKind.outOfRange);
+      expect(checkWeightInput(200.1, now, const [], now: now).kind, WeightCheckKind.outOfRange);
       expect(checkWeightInput(double.nan, now, const [], now: now).kind, WeightCheckKind.outOfRange);
       expect(checkWeightInput(30, now, const [], now: now).kind, WeightCheckKind.ok);
     });

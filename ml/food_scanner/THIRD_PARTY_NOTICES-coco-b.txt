@@ -1,0 +1,54 @@
+Draf tambahan untuk assets/models/THIRD_PARTY_NOTICES.txt (TODO 26).
+Pakai HANYA jika model yang dilatih pada data/coco-b dikirim ke aplikasi:
+- tempel bagian 8 di bawah ini setelah bagian 7;
+- di bagian 1 ganti "bagian 2, 3, 5, 6, dan 7" menjadi "bagian 2, 3, 5, 6, 7, dan 8".
+Lisensi dibaca dari data.yaml tiap zip (lihat ml/food_scanner/DATASETS_TO_EXPORT.md, "Hasil unduhan").
+Tidak dipakai, jadi tidak dicantumkan: "FOOD" v1 (makanan daerah) dan "Ayam" v1.
+
+--- mulai tempel ---
+
+8. Dataset Roboflow Universe tambahan (diekspor 05-12-2026; perubahan sama dengan bagian 5)
+   CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+   Public Domain: tanpa syarat atribusi; tetap dicantumkan sebagai sumber.
+
+   a. "food" (versi 1), workspace hujan-rintik-makeup-vcz1h. Lisensi: CC BY 4.0.
+      https://universe.roboflow.com/hujan-rintik-makeup-vcz1h/food-5ayb7/dataset/1
+
+   b. "kalori-adi" (versi 16), workspace kalori-makanan. Lisensi: CC BY 4.0.
+      https://universe.roboflow.com/kalori-makanan/kalori-adi/dataset/16
+
+   c. "indonesian-traditional-cuisine" (versi 2), workspace
+      president-university-y2m5p. Lisensi: CC BY 4.0.
+      https://universe.roboflow.com/president-university-y2m5p/indonesian-traditional-cuisine/dataset/2
+
+   d. "warteg-enak" (versi 1), workspace iris-eye-so978. Lisensi: Public Domain.
+      https://universe.roboflow.com/iris-eye-so978/warteg-enak/dataset/1
+
+   e. "pengenalan-kualitas-buah-jeruk" (versi 6), workspace kualitas-jeruk.
+      Lisensi: Public Domain.
+      https://universe.roboflow.com/kualitas-jeruk/pengenalan-kualitas-buah-jeruk/dataset/6
+
+   f. "dietary-app-segment" (versi 1), workspace supernatural-diet-consultation.
+      Lisensi: MIT License (pemegang hak cipta: pemilik workspace tersebut; sumber
+      tidak mencantumkan nama atau tahun).
+      https://universe.roboflow.com/supernatural-diet-consultation/dietary-app-segment/dataset/1
+
+      Permission is hereby granted, free of charge, to any person obtaining a copy
+      of this software and associated documentation files (the "Software"), to deal
+      in the Software without restriction, including without limitation the rights
+      to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+      copies of the Software, and to permit persons to whom the Software is
+      furnished to do so, subject to the following conditions:
+
+      The above copyright notice and this permission notice shall be included in all
+      copies or substantial portions of the Software.
+
+      THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+      IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+      FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+      AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+      LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+      OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+      SOFTWARE.
+
+--- selesai tempel ---

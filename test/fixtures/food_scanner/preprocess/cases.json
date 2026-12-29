@@ -1,0 +1,26 @@
+[
+ {
+  "name": "jpeg",
+  "input": "jpeg.jpg",
+  "w": 200,
+  "h": 150
+ },
+ {
+  "name": "jpeg_exif6",
+  "input": "jpeg_exif6.jpg",
+  "w": 150,
+  "h": 200
+ },
+ {
+  "name": "png_rgb",
+  "input": "png_rgb.png",
+  "w": 200,
+  "h": 150
+ },
+ {
+  "name": "jpeg_gray",
+  "input": "jpeg_gray.jpg",
+  "w": 200,
+  "h": 150
+ }
+]

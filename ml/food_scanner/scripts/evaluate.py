@@ -2,7 +2,7 @@
 
     .venv/Scripts/python -I -X utf8 scripts/evaluate.py --model exports/final/food_scanner.onnx \
         --labels exports/final/food_scanner_labels.json --data data/coco --out exports/final/eval \
-        [--write-threshold] [--photos FOTO ...]
+        [--write-threshold] [--write-always-ask] [--photos FOTO ...]
 
 Yang diukur (item = makanan yang tampil di layar hasil, skor >= min_score):
 - valid: ambang "yakin" dipilih = ambang terkecil dengan presisi item yakin >= --target-precision.
@@ -12,14 +12,21 @@ Yang diukur (item = makanan yang tampil di layar hasil, skor >= min_score):
 - foto negatif masakan asing (CAFSD/FoodBD): persentase foto dengan hidangan khas Indonesia "yakin".
 - LeFood-Set (berat asli ditimbang): kelas benar? & galat gram (estimasi dari piring) vs porsi
   standar sebagai pembanding.
+- --exclude FILE: satu nama file atau pola glob per baris (mis. hasil leak_scan.py, atau
+  `pengenalan-kualitas-buah-jeruk-v6-jeruk__*`); foto itu dilewati di valid, test, negatif, dan bukan-makanan.
 - --photos: foto bebas (mis. foto pengguna) -> gambar overlay di <out>/overlays.
 --write-threshold menulis ambang hasil valid ke file label.
+--write-always-ask menulis "always_ask": true pada makanan yang hasil "yakin"-nya sering salah (batas atas
+Wilson 95% presisi yakin < --target-precision, valid+test digabung, pada ambang yang dipakai aplikasi);
+aplikasi tidak pernah menganggapnya "yakin". Semua metrik dilaporkan dengan daftar itu.
 """
 from __future__ import annotations
 
 import argparse
 import collections
+import fnmatch
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -39,6 +46,47 @@ LEFOOD_CLASSES = {  # folder LeFood -> kelas pemindai (hanya yang jelas sama)
 }
 THRESHOLDS = [round(t, 2) for t in np.arange(0.30, 0.96, 0.05)]
 MATCH_IOU = 0.5
+SKIP: list[str] = []  # pola --exclude
+
+
+def skipped(name: str) -> bool:
+    # Nama persis dulu: nama file Roboflow bisa berisi "[" atau "?" yang dibaca fnmatch sebagai pola.
+    return name in SKIP or any(fnmatch.fnmatchcase(name, p) for p in SKIP)
+
+
+def ask_set(classes) -> frozenset[int]:
+    """Indeks kelas yang tidak pernah "yakin" (always_ask di file label)."""
+    return frozenset(i for i, c in enumerate(classes) if c.get("always_ask"))
+
+
+def wilson_upper(ok: int, n: int, z: float = 1.96) -> float:
+    """Batas atas selang Wilson untuk proporsi ok/n (1.0 jika n == 0)."""
+    if n == 0:
+        return 1.0
+    p = ok / n
+    d = 1 + z * z / n
+    return min(1.0, (p + z * z / (2 * n) + z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / d)
+
+
+def always_ask_classes(rows_list, classes, threshold: float, target: float) -> dict[str, dict]:
+    """Per kelas makanan: deteksi dengan skor MENTAH >= threshold (status bukan None) -> n, yang benar -> ok.
+
+    "ask" jika batas atas Wilson presisi < target. Flag always_ask yang sudah ada diabaikan.
+    """
+    n = collections.Counter()
+    ok = collections.Counter()
+    for rows in rows_list:
+        for r in rows:
+            for s, st, d in r["dets"]:
+                if st is None or s < threshold or classes[d.cls]["kind"] != "food":
+                    continue
+                n[d.cls] += 1
+                ok[d.cls] += st == "tp"
+    out = {}
+    for c in sorted(n):
+        up = wilson_upper(ok[c], n[c])
+        out[classes[c]["label"]] = {"n": n[c], "ok": ok[c], "upper": round(up, 3), "ask": up < target}
+    return out
 
 
 class Scanner:
@@ -48,12 +96,16 @@ class Scanner:
         self.classes = labels["classes"]
         self.kinds = [c["kind"] for c in self.classes]
         self.foods = sr.load_foods()
+        self.meals = frozenset(i for i, c in enumerate(self.classes) if c["food_id"] in sr.WHOLE_MEAL_FOOD_IDS)
+        self.always = frozenset(i for i, c in enumerate(self.classes) if c["food_id"] in sr.ALWAYS_WHOLE_FOOD_IDS)
+        self.ask = ask_set(self.classes)
 
     def __call__(self, path: Path):
         x, w, h = preprocess(path, self.labels["input"]["size"])
         o = self.run(x)
         dets = sr.postprocess(o["labels"][0], o["dets"][0], o["masks"][0], self.kinds,
-                              min_score=self.labels["min_score"], container_score=self.labels["container_score"])
+                              min_score=self.labels["min_score"], container_score=self.labels["container_score"],
+                              meals=self.meals, always=self.always)
         items = sr.build_result(dets, self.classes, self.foods, threshold=self.labels["threshold"])
         return dets, items, w, h
 
@@ -103,7 +155,8 @@ def run_split(scanner: Scanner, data: Path, split: str, masks: dict, limit: int 
     for a in coco["annotations"]:
         by_img[a["image_id"]].append(a)
     m = scanner.labels["outputs"]["mask_size"]
-    images = coco["images"][:limit] if limit else coco["images"]
+    images = [i for i in coco["images"] if not skipped(i["file_name"])]
+    images = images[:limit] if limit else images
     rows = []
     for n, info in enumerate(images, 1):
         dets, _, _, _ = scanner(data / split / info["file_name"])
@@ -117,21 +170,21 @@ def run_split(scanner: Scanner, data: Path, split: str, masks: dict, limit: int 
     return rows
 
 
-def summarize(rows, threshold: float, nc: int):
+def summarize(rows, threshold: float, nc: int, ask: frozenset = frozenset()):
     tp = fp = 0
     for r in rows:
-        for s, st, _ in r["dets"]:
-            if s < threshold or st is None:
+        for s, st, d in r["dets"]:
+            if s < threshold or st is None or d.cls in ask:  # kelas "ask" tidak pernah yakin
                 continue
             tp += st == "tp"
             fp += st in ("fp", "wrong")
     n_gt = sum(len(r["gts"]) for r in rows)
-    found = sum(1 for r in rows for _, h in r["gts"] if h is not None and h[0] >= threshold and h[1])
+    found = sum(1 for r in rows for c, h in r["gts"] if h is not None and h[0] >= threshold and h[1] and c not in ask)
     return {"precision": round(tp / (tp + fp), 4) if tp + fp else None, "recall": round(found / n_gt, 4) if n_gt else None,
             "tp": tp, "fp": fp, "gt": n_gt}
 
 
-def per_class(rows, classes, threshold: float):
+def per_class(rows, classes, threshold: float, ask: frozenset = frozenset()):
     st = collections.defaultdict(lambda: collections.Counter())
     for r in rows:
         for c, h in r["gts"]:
@@ -140,7 +193,7 @@ def per_class(rows, classes, threshold: float):
                 st[c]["located"] += 1
                 st[c]["top1"] += h[1]
                 st[c]["in_guesses"] += h[2]
-                st[c]["confident_correct"] += h[1] and h[0] >= threshold
+                st[c]["confident_correct"] += h[1] and h[0] >= threshold and c not in ask
         for s, status, d in r["dets"]:
             if status is None:
                 continue
@@ -160,15 +213,30 @@ def per_class(rows, classes, threshold: float):
 
 
 def negatives(scanner: Scanner, data: Path, split: str, threshold: float):
-    files = sorted(p for p in (data / split).glob("merged-v4-neg-*") if "neg-cafsd" in p.name or "neg-foodbd" in p.name)
+    files = sorted(p for p in (data / split).glob("merged-v4-neg-*") if ("neg-cafsd" in p.name or "neg-foodbd" in p.name)
+                   and not skipped(p.name))
     distinct = any_food = 0
     for p in files:
         dets, _, _, _ = scanner(p)
-        conf = [d for d in dets if scanner.kinds[d.cls] == "food" and d.score >= threshold]
+        conf = [d for d in dets if scanner.kinds[d.cls] == "food" and d.score >= threshold and d.cls not in scanner.ask]
         any_food += bool(conf)
         distinct += any(scanner.classes[d.cls]["label"] in DISTINCT_INDONESIAN for d in conf)
     return {"images": len(files), "distinct_indonesian_confident": round(distinct / len(files), 4) if files else None,
             "any_food_confident": round(any_food / len(files), 4) if files else None}
+
+
+def nonfood(scanner: Scanner, data: Path, split: str, threshold: float):
+    """Foto bukan makanan (COCO: kucing, anjing, orang, ruangan): bagian foto yang tetap menampilkan makanan."""
+    files = sorted(p for p in (data / split).glob("coco-nonfood__*") if not skipped(p.name))
+    shown = confident = 0
+    for p in files:
+        dets, _, _, _ = scanner(p)
+        foods = [d for d in dets if scanner.kinds[d.cls] == "food"]
+        shown += bool(foods)
+        confident += any(d.score >= threshold and d.cls not in scanner.ask for d in foods)
+    n = len(files)
+    return {"images": n, "any_food_shown": round(shown / n, 4) if n else None,
+            "any_food_confident": round(confident / n, 4) if n else None}
 
 
 def lefood(scanner: Scanner):
@@ -200,7 +268,7 @@ def lefood(scanner: Scanner):
         res[target].append({
             "top_correct": top is not None and top.food_id == want,
             "found": hit is not None,
-            "grams": hit.grams if hit else None, "from_container": bool(hit and hit.from_container),
+            "grams": hit.grams if hit else None, "pieces": hit.pieces if hit else None,
             "real": real, "serving": serving,
         })
     out = {}
@@ -212,7 +280,7 @@ def lefood(scanner: Scanner):
         out[name] = {
             "photos": len(v), "top_correct": round(sum(x["top_correct"] for x in v) / len(v), 3),
             "found": round(len(found) / len(v), 3),
-            "from_plate": round(sum(x["from_container"] for x in found) / len(found), 3) if found else None,
+            "median_pieces": float(np.median([x["pieces"] for x in found])) if found else None,
             "median_real_g": float(np.median([x["real"] for x in v])),
             "median_estimate_g": float(np.median([x["grams"] for x in found])) if found else None,
             "mdape_estimate": round(float(np.median(err)), 3) if err else None,
@@ -241,7 +309,7 @@ def overlay(scanner: Scanner, path: Path, out: Path) -> dict:
         food = scanner.foods[it.food_id]
         kcal = round(it.grams * food["kcal"] / 100)
         summary.append({"food": food["name"], "grams": it.grams, "kcal": kcal, "score": round(it.det.score, 3),
-                        "confident": it.confident, "from_plate": it.from_container,
+                        "confident": it.confident, "pieces": it.pieces,
                         "alternatives": [scanner.foods[a]["name"] for a in it.alternatives]})
     img = cv2.addWeighted(layer, 0.4, img, 0.6, 0)
     for k, it in enumerate(items):
@@ -274,25 +342,53 @@ def main() -> None:
     p.add_argument("--target-precision", type=float, default=0.9)
     p.add_argument("--limit", type=int, help="batasi jumlah foto per split (uji cepat)")
     p.add_argument("--photos", type=Path, nargs="*", default=[])
+    p.add_argument("--exclude", type=Path, nargs="*", default=[], help="file daftar nama/pola foto yang dilewati")
     p.add_argument("--write-threshold", action="store_true")
+    p.add_argument("--write-always-ask", action="store_true", help="tulis always_ask ke file label (butuh split)")
     p.add_argument("--skip-splits", action="store_true", help="hanya LeFood & --photos")
     args = p.parse_args()
+    if args.write_always_ask and args.skip_splits:
+        p.error("--write-always-ask butuh split valid/test (jangan pakai --skip-splits)")
 
+    SKIP.extend(ln.strip() for f in args.exclude for ln in f.read_text(encoding="utf-8").splitlines() if ln.strip())
     labels = json.loads(args.labels.read_text(encoding="utf-8"))
     scanner = Scanner(args.model, labels)
     nc = len(labels["classes"])
-    report: dict = {"model": args.model.name}
+    report: dict = {"model": args.model.name, "exclude": [str(f) for f in args.exclude], "excluded_patterns": len(SKIP)}
     if not args.skip_splits:
         masks = json.loads((args.data / "class_masks.json").read_text(encoding="utf-8"))
         valid = run_split(scanner, args.data, "valid", masks["valid"], args.limit)
-        sweep = {t: summarize(valid, t, nc) for t in THRESHOLDS}
+        # daftar ask dihitung ulang setelah ambang dipilih; saat --write-always-ask sapuan tanpa daftar lama
+        sweep_ask = frozenset() if args.write_always_ask else scanner.ask
+        sweep = {t: summarize(valid, t, nc, sweep_ask) for t in THRESHOLDS}
         ok = [t for t, s in sweep.items() if s["precision"] is not None and s["precision"] >= args.target_precision]
         threshold = min(ok) if ok else max(THRESHOLDS)
         report["valid_sweep"] = {str(t): s for t, s in sweep.items()}
         report["threshold"] = threshold
         print(f"ambang yakin (presisi valid >= {args.target_precision}): {threshold}", flush=True)
         test = run_split(scanner, args.data, "test", masks["test"], args.limit)
-        report["test_confident"] = summarize(test, threshold, nc)
+        if args.write_always_ask:
+            # Dihitung dari valid+test digabung (data lebih banyak untuk makanan langka), jadi angka
+            # "yakin" di test sedikit optimis.
+            thr = threshold if args.write_threshold else labels["threshold"]
+            table = always_ask_classes([valid, test], labels["classes"], thr, args.target_precision)
+            for c in labels["classes"]:
+                if table.get(c["label"], {}).get("ask"):
+                    c["always_ask"] = True
+                else:
+                    c.pop("always_ask", None)
+            report["always_ask"] = table
+            print(f"always_ask (batas atas Wilson presisi yakin < {args.target_precision}, ambang {thr}):")
+            for name, v in table.items():
+                if v["ask"]:
+                    print(f"  {name}: n={v['n']} ok={v['ok']} upper={v['upper']}")
+        if args.write_threshold:
+            labels["threshold"] = threshold
+        if args.write_threshold or args.write_always_ask:
+            args.labels.write_text(json.dumps(labels, indent=1, ensure_ascii=False), encoding="utf-8")
+        scanner.ask = ask_set(labels["classes"])
+        ask = scanner.ask
+        report["test_confident"] = summarize(test, threshold, nc, ask)
         report["test_all_shown"] = summarize(test, labels["min_score"], nc)
         loc = [h for r in test for _, h in r["gts"]]
         report["test_class_accuracy"] = {
@@ -300,19 +396,17 @@ def main() -> None:
             "top1_of_located": round(sum(h[1] for h in loc if h) / max(1, sum(h is not None for h in loc)), 4),
             "in_4_guesses_of_located": round(sum(h[2] for h in loc if h) / max(1, sum(h is not None for h in loc)), 4),
         }
-        report["test_per_class"] = per_class(test, labels["classes"], threshold)
+        report["test_per_class"] = per_class(test, labels["classes"], threshold, ask)
         report["test_negatives"] = negatives(scanner, args.data, "test", threshold)
+        report["test_nonfood"] = nonfood(scanner, args.data, "test", threshold)
         scanner.labels = {**labels, "threshold": threshold}
-        if args.write_threshold:
-            labels["threshold"] = threshold
-            args.labels.write_text(json.dumps(labels, indent=1, ensure_ascii=False), encoding="utf-8")
     report["lefood"] = lefood(scanner)
     report["photos"] = {ph.name: overlay(scanner, ph, args.out / "overlays") for ph in args.photos}
     args.out.mkdir(parents=True, exist_ok=True)
     # default: skalar numpy (mis. np.bool_ dari perbandingan skor) -> tipe Python
     (args.out / "eval_report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False, default=lambda o: o.item()),
                                                encoding="utf-8")
-    for k in ("threshold", "test_confident", "test_all_shown", "test_class_accuracy", "test_negatives"):
+    for k in ("threshold", "test_confident", "test_all_shown", "test_class_accuracy", "test_negatives", "test_nonfood"):
         if k in report:
             print(k, report[k])
     print("lefood:", json.dumps(report["lefood"], ensure_ascii=False, default=lambda o: o.item()))

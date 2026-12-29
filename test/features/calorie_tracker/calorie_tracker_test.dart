@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:purefit/features/calorie_tracker/data/food_log_repository.dart';
 import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.dart';
 
 void main() {
@@ -74,6 +75,9 @@ void main() {
 
       expect(notifier.state.burnedCalories, 300);
       expect(notifier.state.remainingCalories, 2300);
+
+      notifier.setBurnedCalories(-5);
+      expect(notifier.state.burnedCalories, 0);
     });
 
     test('Raw progress keeps over-target value while visual progress clamps',
@@ -91,5 +95,93 @@ void main() {
       expect(notifier.state.rawCalorieProgress, 1.4);
       expect(notifier.state.calorieProgress, 1.0);
     });
+
+    test('Catatan yang gagal tersimpan dikirim ulang saat dimuat ulang', () async {
+      final repo = _FlakyRepository()..failInserts = 1;
+      final notifier = TrackingNotifier(TrackingState(date: DateTime.now()), repository: repo);
+
+      notifier.addFoodLog(name: 'Nasi', calories: 200, mealType: 'sarapan');
+      await pumpEventQueue();
+      expect(notifier.state.foodLogs.single.isPending, isTrue);
+      expect(notifier.state.syncError, contains('tarik layar ke bawah'));
+      expect(repo.entries, isEmpty);
+
+      await notifier.loadToday();
+      await pumpEventQueue();
+      expect(repo.entries, hasLength(1));
+      expect(notifier.state.foodLogs, hasLength(1));
+      expect(notifier.state.foodLogs.single.isPending, isFalse);
+
+      // Sudah tersimpan: memuat ulang lagi tidak membuat duplikat.
+      await notifier.loadToday();
+      await pumpEventQueue();
+      expect(repo.entries, hasLength(1));
+      expect(notifier.state.foodLogs, hasLength(1));
+    });
+
+    test('Batalkan hapus mengembalikan catatan; server belum disentuh', () async {
+      final repo = InMemoryFoodLogRepository();
+      final notifier = TrackingNotifier(TrackingState(date: DateTime.now()), repository: repo);
+      notifier.addFoodLog(name: 'Nasi', calories: 200, mealType: 'sarapan');
+      await pumpEventQueue();
+      final entry = notifier.state.foodLogs.single;
+
+      final removed = notifier.hideFoodLog(entry.id)!;
+      await pumpEventQueue();
+      expect(notifier.state.foodLogs, isEmpty);
+      expect(repo.entries, hasLength(1));
+
+      notifier.restoreFoodLog(removed);
+      await pumpEventQueue();
+      final back = notifier.state.foodLogs.single;
+      expect(back.name, 'Nasi');
+      expect(back.calories, 200);
+      expect(back.time, entry.time);
+      expect(repo.entries, hasLength(1));
+    });
+
+    test('updateFoodLog mengubah state dan repository', () async {
+      final repo = InMemoryFoodLogRepository();
+      final notifier = TrackingNotifier(TrackingState(date: DateTime.now()), repository: repo);
+      notifier.addFoodLog(name: 'Nasi', calories: 200, mealType: 'sarapan');
+      await pumpEventQueue();
+
+      await notifier.updateFoodLog(notifier.state.foodLogs.single.copyWith(calories: 350));
+      expect(notifier.state.foodLogs.single.calories, 350);
+      expect(repo.entries.single.calories, 350);
+    });
+
+    test('updateFoodLog gagal: perubahan lokal tetap, syncError terisi', () async {
+      final repo = _FlakyRepository();
+      final notifier = TrackingNotifier(TrackingState(date: DateTime.now()), repository: repo);
+      notifier.addFoodLog(name: 'Nasi', calories: 200, mealType: 'sarapan');
+      await pumpEventQueue();
+      repo.failUpdates = true;
+
+      await notifier.updateFoodLog(notifier.state.foodLogs.single.copyWith(calories: 350));
+      expect(notifier.state.foodLogs.single.calories, 350);
+      expect(repo.entries.single.calories, 200);
+      expect(notifier.state.syncError, contains('"Nasi" belum tersimpan'));
+    });
   });
+}
+
+class _FlakyRepository extends InMemoryFoodLogRepository {
+  int failInserts = 0;
+  bool failUpdates = false;
+
+  @override
+  Future<FoodEntry> update(FoodEntry entry) async {
+    if (failUpdates) throw Exception('offline');
+    return super.update(entry);
+  }
+
+  @override
+  Future<FoodEntry> insert(FoodEntry entry) async {
+    if (failInserts > 0) {
+      failInserts--;
+      throw Exception('offline');
+    }
+    return super.insert(entry);
+  }
 }

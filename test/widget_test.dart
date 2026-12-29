@@ -228,6 +228,13 @@ void main() {
     expect(find.textContaining('Mode Demo'), findsOneWidget);
     expect(find.textContaining('Budi!'), findsOneWidget);
 
+    // Tiap tab terbuka tanpa error (Pindai dilewati: butuh kamera).
+    for (final tab in ['Makanan', 'AI Coach', 'Profil', 'Beranda']) {
+      await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: tab);
+    }
+
     await tester.tap(find.widgetWithText(TextButton, 'Keluar'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Keluar'));

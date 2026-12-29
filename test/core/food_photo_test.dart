@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:purefit/core/widgets/food_photo.dart';
 import 'package:purefit/features/meal_plan/data/indonesian_meals.dart';
+import 'package:purefit/features/profile/domain/user_profile.dart';
 
 void main() {
   test('Setiap menu rekomendasi punya foto', () {
@@ -51,7 +52,9 @@ void main() {
   test('Menu hari ini sama di Beranda dan layar menu, lengkap tiap waktu makan', () {
     final seed = mealSeedFor(DateTime(2026, 11, 30, 23));
     expect(seed, mealSeedFor(DateTime(2026, 11, 30, 1)));
-    expect(mealPlanFor(seed).keys, mealPlanOrder);
-    expect(mealPlanFor(seed), mealPlanFor(seed));
+    final a = mealPlanFor(seed, UserProfile.initial).items;
+    final b = mealPlanFor(seed, UserProfile.initial).items;
+    expect(a.map((i) => i.meal.mealType), everyElement(isIn(mealPlanOrder)));
+    expect(a.map((i) => (i.meal.name, i.portion)).toList(), b.map((i) => (i.meal.name, i.portion)).toList());
   });
 }

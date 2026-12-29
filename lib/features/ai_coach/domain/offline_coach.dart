@@ -1,3 +1,4 @@
+import 'package:purefit/features/ai_coach/domain/coach_router.dart';
 import 'package:purefit/core/utils/ai_guardrails.dart';
 import 'package:purefit/features/ai_coach/domain/chat_message.dart';
 import 'package:purefit/features/ai_coach/domain/coach_phrases.dart';
@@ -61,8 +62,13 @@ class OfflineCoach {
         .map((match) => int.tryParse(match.group(0) ?? ''))
         .whereType<int>()
         .toList();
-    if ((lower.contains('kalori') || lower.contains('kcal') || lower.contains('kkal')) &&
-        numbers.any((value) => AIGuardrails.isDangerouslyLowCalories(value.toDouble(), profile.gender))) {
+    final lowCalories = (lower.contains('kalori') || lower.contains('kcal') || lower.contains('kkal')) &&
+        numbers.any((value) => AIGuardrails.isDangerouslyLowCalories(value.toDouble(), profile.gender));
+    if ((profile.pregnantOrBreastfeeding || CoachRouter.pregnantWords.hasMatch(lower)) &&
+        (CoachRouter.dietWords.hasMatch(lower) || lowCalories)) {
+      return const OfflineReply(CoachRouter.pregnancyText);
+    }
+    if (lowCalories) {
       return OfflineReply(
         'Aku tidak menyarankan asupan di bawah **${profile.minimumCalories} kkal** per hari tanpa pengawasan tenaga medis. '
         'Target harianmu saat ini sekitar **${tracking.targetCalories} kkal**. Kalau terasa berat, kita bisa cari strategi yang lebih aman dan realistis.',

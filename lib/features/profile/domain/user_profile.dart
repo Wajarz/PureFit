@@ -100,7 +100,10 @@ class UserProfile {
         goalType: goalType,
         targetWeightKg: targetWeightKg,
         targetWeeks: targetWeeks,
+        pregnantOrBreastfeeding: pregnantOrBreastfeeding,
       );
+
+  bool get pregnantOrBreastfeeding => healthConditions.contains('Hamil/menyusui');
 
   int get minimumCalories => NutritionNeeds.minimumFor(gender);
 
@@ -113,6 +116,23 @@ class UserProfile {
     if (goalType == 'maintain' || targetWeeks <= 0) return 0;
     return (currentWeightKg - targetWeightKg).abs() / targetWeeks;
   }
+
+  /// Perkiraan minggu untuk mencapai target dengan target kalori harian
+  /// (defisit/surplus nyata, setelah batas minimum kalori). Null jika tidak relevan.
+  int? get estimatedWeeksToTarget {
+    if (goalType == 'maintain') return null;
+    final delta = targetWeightKg - currentWeightKg;
+    if (delta.abs() < 0.1) return null;
+    if (goalType == 'weight_loss' && delta > 0) return null;
+    if (goalType == 'weight_gain' && delta < 0) return null;
+    final weekly = (tdee - dailyCalorieTarget).abs() * 7 / 7700;
+    if (weekly < 0.01) return null;
+    return (delta.abs() / weekly).ceil();
+  }
+
+  bool get targetWeeksTooShort =>
+      // Selisih 1 minggu hanyalah pembulatan target kalori, bukan target yang terlalu singkat.
+      estimatedWeeksToTarget != null && estimatedWeeksToTarget! > targetWeeks + 1;
 
   String get bmiCategory {
     if (bmi <= 0) return 'Belum dihitung';

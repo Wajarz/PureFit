@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/features/food_database/domain/food_item.dart';
+import 'package:purefit/features/food_database/presentation/favorites_provider.dart';
 import 'package:purefit/features/food_database/presentation/food_providers.dart';
 import 'package:purefit/features/food_database/presentation/widgets/meal_type_selector.dart';
 
@@ -33,19 +35,19 @@ Future<PortionSelection?> showFoodPortionSheet(
   );
 }
 
-class FoodPortionSheet extends StatefulWidget {
+class FoodPortionSheet extends ConsumerStatefulWidget {
   final FoodItem food;
   final String initialMealType;
 
   const FoodPortionSheet({super.key, required this.food, required this.initialMealType});
 
   @override
-  State<FoodPortionSheet> createState() => _FoodPortionSheetState();
+  ConsumerState<FoodPortionSheet> createState() => _FoodPortionSheetState();
 }
 
 enum _Mode { serving, weight }
 
-class _FoodPortionSheetState extends State<FoodPortionSheet> {
+class _FoodPortionSheetState extends ConsumerState<FoodPortionSheet> {
   late String _mealType = widget.initialMealType;
   _Mode _mode = _Mode.serving;
   double _servings = 1;
@@ -71,6 +73,9 @@ class _FoodPortionSheetState extends State<FoodPortionSheet> {
     final scheme = theme.colorScheme;
     final food = widget.food;
     final nutrition = food.nutritionFor(_amount);
+    final isFavorite = ref.watch(favoritesProvider).any(
+          (e) => FavoritesNotifier.keyOf(e) == FavoritesNotifier.keyOf(food),
+        );
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
@@ -93,7 +98,13 @@ class _FoodPortionSheetState extends State<FoodPortionSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: Text(food.name, style: theme.textTheme.headlineMedium)),
-                const SizedBox(width: 12),
+                IconButton(
+                  tooltip: isFavorite ? 'Hapus dari favorit' : 'Tambah ke favorit',
+                  icon: Icon(isFavorite ? Icons.star_rounded : Icons.star_border_rounded),
+                  color: isFavorite ? scheme.primary : null,
+                  onPressed: () => ref.read(favoritesProvider.notifier).toggle(food),
+                ),
+                const SizedBox(width: 4),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 180),
                   child: Text(

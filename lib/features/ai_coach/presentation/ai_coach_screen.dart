@@ -79,7 +79,9 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
     final scheme = theme.colorScheme;
     final chat = ref.watch(chatProvider);
     ref.listen<ChatState>(chatProvider, (previous, next) {
+      // Selesai kirim: chip prompt muncul lagi dan mengecilkan daftar.
       if (previous?.messages.length != next.messages.length ||
+          (previous?.isSending == true && !next.isSending) ||
           (next.messages.isNotEmpty && next.messages.last.isStreaming)) {
         _scrollToBottom();
       }

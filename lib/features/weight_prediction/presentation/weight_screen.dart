@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/core/widgets/confirm_delete.dart';
 import 'package:purefit/core/widgets/food_photo.dart';
 import 'package:purefit/core/utils/weight_prediction.dart';
@@ -18,14 +19,15 @@ class WeightScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(userProfileProvider);
-    final tracking = ref.watch(trackingProvider);
+    final intakeHistory =
+        ref.watch(intakeHistoryProvider).valueOrNull ?? const <DateTime, int>{};
     final weightState = ref.watch(weightProvider);
     // Grafik dan prediksi: satu berat per hari supaya tren stabil.
     final daily = WeightState(entries: dailyWeights(weightState.entries));
     final currentWeight = weightState.currentWeight ?? profile.currentWeightKg;
     final prediction = _buildPrediction(
       profile: profile,
-      tracking: tracking,
+      intakeHistory: intakeHistory,
       weightState: daily,
     );
 
@@ -44,6 +46,8 @@ class WeightScreen extends ConsumerWidget {
             prediction: prediction,
             targetWeight: profile.targetWeightKg,
             targetWeeks: profile.targetWeeks,
+            estimatedWeeks:
+                profile.targetWeeksTooShort ? profile.estimatedWeeksToTarget : null,
           ),
           const SizedBox(height: 16),
           _WeightChartCard(
@@ -105,11 +109,32 @@ Future<void> _confirmAndDelete(BuildContext context, WidgetRef ref, WeightEntry 
   );
   if (!ok || !context.mounted) return;
   final notifier = ref.read(weightProvider.notifier);
+  // Container, bukan ref: "Batalkan" bisa ditekan setelah layar ini ditutup.
+  final container = ProviderScope.containerOf(context);
+  // Berat profil mengikuti timbangan terbaru yang tersisa, agar BMR/TDEE/target tidak basi.
+  void syncProfile() {
+    final latest = container.read(weightProvider).currentWeight;
+    if (latest != null &&
+        (latest - container.read(userProfileProvider).currentWeightKg).abs() > 0.01) {
+      container.read(userProfileProvider.notifier).updateCurrentWeight(latest);
+    }
+  }
+
   await deleteWithUndo<WeightEntry>(
     context,
-    hide: () => notifier.hide(entry.id),
-    restore: notifier.restore,
-    commit: notifier.commitDelete,
+    hide: () {
+      final removed = notifier.hide(entry.id);
+      syncProfile();
+      return removed;
+    },
+    restore: (item) {
+      notifier.restore(item);
+      syncProfile();
+    },
+    commit: (item) async {
+      await notifier.commitDelete(item);
+      syncProfile();
+    },
   );
 }
 
@@ -127,7 +152,7 @@ class _WeeklyChangeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final sign = weeklyChange > 0 ? '+' : '';
+    final sign = weeklyChange >= 0.005 ? '+' : '';
     return Card(
       clipBehavior: Clip.antiAlias,
       child: PhotoBackdrop(
@@ -143,7 +168,7 @@ class _WeeklyChangeCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '$sign${weeklyChange.toStringAsFixed(2)} kg',
+                '$sign${formatDecimal(weeklyChange.abs() < 0.005 ? 0 : weeklyChange, 2)} kg',
                 style: theme.textTheme.displaySmall?.copyWith(color: AppPalette.dark.heroNumber),
               ),
               Text(
@@ -170,6 +195,8 @@ class _PredictionData {
   final List<double> predictions;
   final int weeks;
   final bool hasAdaptiveData;
+  final int daysNeeded;
+  final bool intakeFromLogs;
 
   const _PredictionData({
     required this.currentWeight,
@@ -183,12 +210,14 @@ class _PredictionData {
     required this.predictions,
     required this.weeks,
     required this.hasAdaptiveData,
+    required this.daysNeeded,
+    required this.intakeFromLogs,
   });
 }
 
 _PredictionData _buildPrediction({
   required UserProfile profile,
-  required TrackingState tracking,
+  required Map<DateTime, int> intakeHistory,
   required WeightState weightState,
 }) {
   final currentWeight =
@@ -202,32 +231,24 @@ _PredictionData _buildPrediction({
   final baseTdee =
       WeightPredictionModel.calculateTDEE(bmr, profile.activityLevel);
 
-  var adaptiveTdee = baseTdee;
-  var hasAdaptiveData = false;
-
-  final todayIntake = tracking.consumedCalories.toDouble();
+  final now = DateTime.now();
   final targetIntake = profile.dailyCalorieTarget.toDouble();
-  // Jika catatan hari ini masih sedikit (misal baru sarapan), gunakan target
-  // harian sebagai acuan agar prediksi tidak terlalu ekstrem.
-  final dailyIntake = todayIntake <= 0
-      ? targetIntake
-      : (todayIntake < targetIntake * 0.5 ? targetIntake : todayIntake);
-
-  if (weightState.entries.length >= 2 && todayIntake > 0) {
-    final first = weightState.entries.first;
-    final last = weightState.entries.last;
-    final days = last.date.difference(first.date).inDays;
-    if (days >= 1) {
-      adaptiveTdee = WeightPredictionModel.calculateAdaptiveTDEE(
-        currentTDEE: baseTdee,
-        caloriesIn: dailyIntake * days,
-        previousWeight: first.weightKg,
-        currentWeight: last.weightKg,
-        daysPassed: days,
-      );
-      hasAdaptiveData = true;
-    }
-  }
+  final reference = WeightPredictionModel.referenceIntake(
+    dailyIntake: intakeHistory,
+    targetIntake: targetIntake,
+    now: now,
+  );
+  final dailyIntake = reference.kcal;
+  final result = WeightPredictionModel.estimateAdaptiveTdee(
+    formulaTdee: baseTdee,
+    weighIns: [
+      for (final e in weightState.entries) (date: e.date, weightKg: e.weightKg),
+    ],
+    dailyIntake: intakeHistory,
+    targetIntake: targetIntake,
+    now: now,
+  );
+  final adaptiveTdee = result.tdee;
 
   var weeks = profile.targetWeeks;
   weeks = weeks < 2 ? 2 : (weeks > 12 ? 12 : weeks);
@@ -270,7 +291,9 @@ _PredictionData _buildPrediction({
     targetDate: targetDate,
     predictions: predictions,
     weeks: weeks,
-    hasAdaptiveData: hasAdaptiveData,
+    hasAdaptiveData: result.isAdaptive,
+    daysNeeded: result.daysNeeded,
+    intakeFromLogs: reference.fromLogs,
   );
 }
 
@@ -306,7 +329,8 @@ class _WeightInputCardState extends ConsumerState<WeightInputCard> {
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: widget.currentWeight.toStringAsFixed(1));
+    _controller =
+        TextEditingController(text: formatDecimal(widget.currentWeight, 1));
   }
 
   @override
@@ -525,18 +549,23 @@ class _PredictionCard extends StatelessWidget {
   final _PredictionData prediction;
   final double targetWeight;
   final int targetWeeks;
+  final int? estimatedWeeks;
 
   const _PredictionCard({
     required this.prediction,
     required this.targetWeight,
     required this.targetWeeks,
+    this.estimatedWeeks,
   });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isDown = prediction.weeklyChange < 0;
-    final changeColor = isDown ? scheme.primary : scheme.tertiary;
+    final stable = prediction.weeklyChange.abs() < 0.005;
+    final changeColor = stable
+        ? scheme.onSurfaceVariant
+        : (isDown ? scheme.primary : scheme.tertiary);
 
     return Card(
       child: Padding(
@@ -567,15 +596,15 @@ class _PredictionCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        isDown
-                            ? Icons.trending_down
-                            : Icons.trending_up,
+                        stable
+                            ? Icons.trending_flat
+                            : (isDown ? Icons.trending_down : Icons.trending_up),
                         size: 14,
                         color: changeColor,
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '${isDown ? 'Turun' : 'Naik'} ${prediction.weeklyChange.abs().toStringAsFixed(2)} kg/mgg',
+                        stable ? 'Stabil' : '${isDown ? 'Turun' : 'Naik'} ${formatDecimal(prediction.weeklyChange.abs(), 2)} kg/mgg',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
@@ -607,20 +636,30 @@ class _PredictionCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Target ${targetWeight.toStringAsFixed(1)} kg dalam $targetWeeks minggu',
+              'Target ${formatDecimal(targetWeight, 1)} kg dalam $targetWeeks minggu',
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            if (estimatedWeeks != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Dengan target kalori harianmu, perkiraannya sekitar $estimatedWeeks minggu. Lebih pelan juga tidak apa-apa dan lebih mudah dijaga.',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
             const SizedBox(height: 14),
             _InfoRow(
               icon: Icons.local_fire_department_outlined,
-              label: 'TDEE adaptif',
-              value: '${prediction.adaptiveTdee.round()} kcal',
+              label: prediction.hasAdaptiveData ? 'TDEE adaptif' : 'TDEE (rumus)',
+              value: '${formatThousands(prediction.adaptiveTdee.round())} kkal',
             ),
             const SizedBox(height: 8),
             _InfoRow(
               icon: Icons.restaurant_outlined,
-              label: 'Asupan acuan',
-              value: '${prediction.dailyIntake.round()} kcal',
+              label: prediction.intakeFromLogs ? 'Rata-rata asupan 14 hari' : 'Asupan acuan (target)',
+              value: '${formatThousands(prediction.dailyIntake.round())} kkal',
             ),
             const SizedBox(height: 8),
             _InfoRow(
@@ -664,7 +703,7 @@ class _PredictionCard extends StatelessWidget {
             Text(
               prediction.hasAdaptiveData
                   ? 'TDEE disesuaikan dari perubahan berat dan asupan yang tercatat.'
-                  : 'Catat minimal 2 kali berat badan agar TDEE bisa menyesuaikan diri.',
+                  : 'Masih memakai rumus. TDEE adaptif butuh ${prediction.daysNeeded} hari lagi: timbang minimal 4 kali selama minimal 14 hari dan catat makan lengkap minimal 7 hari.',
               style: TextStyle(
                 fontSize: 11,
                 height: 1.35,
@@ -701,7 +740,7 @@ class _BigWeight extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              '${value.toStringAsFixed(1)} kg',
+              '${formatDecimal(value, 1)} kg',
               style: AppTheme.display.copyWith(fontSize: 34, height: 1.2, color: color),
             ),
           ),
@@ -761,7 +800,7 @@ class _RangeValue extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          '${value.toStringAsFixed(1)} kg',
+          '${formatDecimal(value, 1)} kg',
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
         ),
       ],
@@ -806,14 +845,15 @@ class _WeightChartCard extends StatelessWidget {
     if (weightState.entries.isEmpty) {
       addPredictionSpots(0);
     } else {
-      final firstDate = weightState.entries.first.date;
+      // Satu titik per hari kalender (timbangan terakhir hari itu), agar tidak ada garis vertikal.
+      int dayNo(DateTime d) => DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 86400000;
+      final firstDay = dayNo(weightState.entries.first.date);
+      final perDay = <int, double>{};
       for (final entry in weightState.entries) {
-        actualSpots.add(
-          FlSpot(
-            entry.date.difference(firstDate).inDays.toDouble(),
-            entry.weightKg,
-          ),
-        );
+        perDay[dayNo(entry.date)] = entry.weightKg;
+      }
+      for (final e in perDay.entries) {
+        actualSpots.add(FlSpot((e.key - firstDay).toDouble(), e.value));
       }
       addPredictionSpots(actualSpots.last.x);
     }
@@ -821,7 +861,7 @@ class _WeightChartCard extends StatelessWidget {
     final allValues = <double>[
       currentWeight,
       ...prediction.predictions,
-      ...weightState.entries.map((entry) => entry.weightKg),
+      ...actualSpots.map((spot) => spot.y),
     ];
     final minValue = allValues.reduce(math.min);
     final maxValue = allValues.reduce(math.max);
@@ -921,7 +961,7 @@ class _WeightChartCard extends StatelessWidget {
                         interval: leftInterval,
                         getTitlesWidget: (value, meta) {
                           return Text(
-                            value.toStringAsFixed(1),
+                            formatDecimal(value, 1),
                             style: TextStyle(
                               fontSize: 11,
                               color: scheme.onSurfaceVariant,
@@ -1055,7 +1095,7 @@ class _HistoryCard extends StatelessWidget {
                     ),
                   ),
                   title: Text(
-                    '${entry.weightKg.toStringAsFixed(1)} kg',
+                    '${formatDecimal(entry.weightKg, 1)} kg',
                     style: const TextStyle(fontWeight: FontWeight.w500),
                   ),
                   subtitle: Text(
@@ -1067,7 +1107,7 @@ class _HistoryCard extends StatelessWidget {
                     children: [
                       if (delta != null)
                         Text(
-                          '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(1)} kg',
+                          '${delta > 0 ? '+' : ''}${formatDecimal(delta, 1)} kg',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,

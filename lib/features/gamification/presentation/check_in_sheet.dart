@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:purefit/core/notifications/reminder_provider.dart';
 import 'package:purefit/core/theme/app_theme.dart';
 import 'package:purefit/features/ai_coach/engine/coach_faq.dart';
 import 'package:purefit/features/gamification/presentation/gamification_provider.dart';
@@ -49,8 +48,6 @@ class _CheckInSheetState extends ConsumerState<CheckInSheet> {
     }
     HapticFeedback.mediumImpact();
     setState(() => _result = result);
-    // Pengingat besok (izin notifikasi diminta sekali di sini).
-    ref.read(reminderProvider.notifier).afterCheckIn();
   }
 
   @override

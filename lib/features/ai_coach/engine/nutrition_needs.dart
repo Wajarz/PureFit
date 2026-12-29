@@ -85,6 +85,7 @@ class NutritionNeeds {
     required String goalType,
     double? targetWeightKg,
     int targetWeeks = 0,
+    bool pregnantOrBreastfeeding = false,
   }) {
     final bmr = CalorieCalculator.calculateBMR(
       weight: weightKg,
@@ -93,13 +94,15 @@ class NutritionNeeds {
       gender: gender,
     );
     final tdee = CalorieCalculator.calculateTDEE(bmr, activityLevel);
+    // Hamil/menyusui: tidak ada defisit, targetnya sama dengan TDEE.
+    final goal = goalType == 'weight_loss' && pregnantOrBreastfeeding ? 'maintain' : goalType;
     final adjustment = adjustmentFor(
-      goalType: goalType,
+      goalType: goal,
       currentWeightKg: weightKg,
       targetWeightKg: targetWeightKg ?? weightKg,
       targetWeeks: targetWeeks,
     );
-    final raw = switch (goalType) {
+    final raw = switch (goal) {
       'weight_loss' => tdee - adjustment,
       'weight_gain' => tdee + adjustment,
       _ => tdee,

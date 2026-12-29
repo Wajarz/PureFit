@@ -96,6 +96,17 @@ void main() {
       return container;
     }
 
+    test('jawaban yang diganti server menimpa teks yang sudah tampil', () async {
+      final container = containerWith(
+        FakeAiCoachRepository(chunks: ['Makan 800 kkal saja.'], replaceWith: 'Itu di bawah batas aman.'),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      await container.read(chatProvider.notifier).send('Halo, apa kabar?');
+
+      expect(container.read(chatProvider).messages.last.content, 'Itu di bawah batas aman.');
+    });
+
     test('menggabungkan potongan streaming menjadi satu jawaban', () async {
       final repository = FakeAiCoachRepository(chunks: ['Coba ', 'gado-gado ', 'ya!']);
       final container = containerWith(repository);

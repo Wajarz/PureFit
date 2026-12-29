@@ -71,6 +71,7 @@ class CoachRouterInput {
   final int weekModerateMinutes;
   final Map<ActivityKind, int> weekKindMinutes;
   final bool yesterdayHard;
+  final bool pregnantOrBreastfeeding;
 
   const CoachRouterInput({
     required this.name,
@@ -93,6 +94,7 @@ class CoachRouterInput {
     this.weekModerateMinutes = 0,
     this.weekKindMinutes = const {},
     this.yesterdayHard = false,
+    this.pregnantOrBreastfeeding = false,
   });
 
   CoachRouterInput withMenuRequest(int count) => CoachRouterInput(
@@ -116,6 +118,7 @@ class CoachRouterInput {
         weekModerateMinutes: weekModerateMinutes,
         weekKindMinutes: weekKindMinutes,
         yesterdayHard: yesterdayHard,
+        pregnantOrBreastfeeding: pregnantOrBreastfeeding,
       );
 
   /// Sama dengan `TrackingState.calorieBalance`: negatif = melewati target.
@@ -168,6 +171,11 @@ class CoachRouter {
 
     final risk = AIGuardrails.riskCategory(message) ?? AIGuardrails.riskCategory(text);
     if (risk != null) return _riskAnswer(risk);
+    // Hamil/menyusui: jangan pernah memberi saran defisit, di HP maupun dari LLM.
+    if ((input.pregnantOrBreastfeeding || pregnantWords.hasMatch(text)) &&
+        (dietWords.hasMatch(text) || _dangerousDailyCalories(text, input) != null)) {
+      return RoutedAnswer(CoachIntent.kaloriBerbahaya, pregnancyText);
+    }
     final lowCalories = _dangerousDailyCalories(text, input);
     if (lowCalories != null) return _lowCalorieAnswer(input);
 
@@ -186,6 +194,17 @@ class CoachRouter {
     }
     return _faq(message, text, input);
   }
+
+  // ───────────────────────── Hamil/menyusui ─────────────────────────
+
+  static final pregnantWords = RegExp(r'\b(hamil|kehamilan|menyusui|busui|bumil|pregnant|breastfeeding)\b');
+  static final dietWords =
+      RegExp(r'\b(diet|defisit|kurus|langsing|turun|turunin|nurunin|menurunkan|puasa)\b');
+
+  static const pregnancyText =
+      'Saat hamil atau menyusui, defisit kalori tidak disarankan tanpa pengawasan dokter. '
+      'Kebutuhan energimu justru bisa lebih tinggi dari biasanya, jadi jangan mengurangi makan untuk menurunkan berat. '
+      'Diskusikan target makan dan berat badan dengan dokter atau bidan; aku bisa membantu mencatat pola makanmu supaya mudah dibahas saat kontrol.';
 
   // ───────────────────────── Risiko ─────────────────────────
 

@@ -114,8 +114,11 @@ class HomeTab extends ConsumerWidget {
     final now = DateTime.now();
 
     final suggestedType = MealType.suggestedFor(now);
-    final suggestion = mealPlanFor(mealSeedFor(now))[suggestedType]!;
-    final photo = menuPhoto(suggestion.name);
+    final plan = mealPlanFor(mealSeedFor(now), profile);
+    final suggestion = plan.items.isEmpty
+        ? null
+        : plan.items.firstWhere((i) => i.meal.mealType == suggestedType, orElse: () => plan.items.first);
+    final photo = suggestion == null ? null : menuPhoto(suggestion.meal.name);
 
     return Scaffold(
       body: _StatusBarShade(
@@ -182,6 +185,7 @@ class HomeTab extends ConsumerWidget {
                       state: tracking,
                       onAdd: (meal) => FoodLogScreen.openAddFood(context, mealType: meal),
                     ),
+                    if (suggestion != null)
                     MealRow(
                       leading: ClipRRect(
                         borderRadius: BorderRadius.circular(16),
@@ -190,8 +194,8 @@ class HomeTab extends ConsumerWidget {
                           child: FoodPhoto(asset: photo ?? PhotoBackdrop.campur, height: 52),
                         ),
                       ),
-                      label: 'Saran ${MealType.byKey(suggestedType).label.toLowerCase()}',
-                      title: suggestion.name,
+                      label: 'Saran ${MealType.byKey(suggestion.meal.mealType).label.toLowerCase()}',
+                      title: suggestion.meal.name,
                       calories: suggestion.calories,
                       onTap: () => _open(context, const MealPlanScreen()),
                     ),

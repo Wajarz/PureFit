@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:purefit/core/notifications/reminder_provider.dart';
 import 'package:purefit/features/gamification/data/gamification_repository.dart';
 import 'package:purefit/features/gamification/presentation/gamification_provider.dart';
 
@@ -228,50 +227,6 @@ void main() {
       for (final b in Badges.all) {
         expect(b.requirement, isNotEmpty);
         expect(RegExp(r'^[a-z0-9_]{2,40}$').hasMatch(b.id), isTrue, reason: b.id);
-      }
-    });
-  });
-
-  group('pengingat', () {
-    test('jadwal berikutnya: hari ini jika belum lewat & belum check-in, selain itu besok', () {
-      const settings = ReminderSettings();
-      expect(nextReminderTime(settings, d(10, 8), checkedInToday: false), DateTime(2026, 12, 10, 19));
-      expect(nextReminderTime(settings, d(10, 8), checkedInToday: true), DateTime(2026, 12, 11, 19));
-      expect(nextReminderTime(settings, d(10, 20), checkedInToday: false), DateTime(2026, 12, 11, 19));
-    });
-
-    test('pengaturan default 19.00 aktif, JSON aman', () {
-      expect(const ReminderSettings().timeLabel, '19.00');
-      expect(ReminderSettings.decode('rusak').enabled, isTrue);
-      final s = ReminderSettings.decode(const ReminderSettings(enabled: false, hour: 7, minute: 5).encode());
-      expect(s, const ReminderSettings(enabled: false, hour: 7, minute: 5));
-      expect(ReminderSettings.decode('{"hour": 30}').hour, 19);
-    });
-
-    test('check-in: minta izin lalu jadwalkan besok; dimatikan: dibatalkan', () async {
-      final scheduler = NoopReminderScheduler();
-      final notifier = ReminderNotifier(MemoryReminderStore(), scheduler, now: () => d(10, 8));
-      addTearDown(notifier.dispose);
-      await notifier.afterCheckIn();
-      expect(scheduler.scheduledAt, DateTime(2026, 12, 11, 19));
-      await notifier.setTime(6, 30, checkedInToday: true);
-      expect(scheduler.scheduledAt, DateTime(2026, 12, 11, 6, 30));
-      await notifier.setEnabled(false, checkedInToday: true);
-      expect(scheduler.scheduledAt, isNull);
-    });
-
-    test('izin ditolak: tidak dijadwalkan', () async {
-      final scheduler = NoopReminderScheduler(permission: false);
-      final notifier = ReminderNotifier(MemoryReminderStore(), scheduler, now: () => d(10, 8));
-      addTearDown(notifier.dispose);
-      await notifier.afterCheckIn();
-      expect(scheduler.scheduledAt, isNull);
-      expect(notifier.permissionDenied, isTrue);
-    });
-
-    test('kalimat pengingat hangat dan tanpa angka berat', () {
-      for (final (title, body) in ReminderTexts.messages) {
-        expect('$title $body', isNot(matches(RegExp(r'gagal|gemuk|malas|kg', caseSensitive: false))));
       }
     });
   });

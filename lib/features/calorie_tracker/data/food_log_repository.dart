@@ -151,6 +151,9 @@ class SupabaseFoodLogRepository implements FoodLogRepository {
     final row = await _client
         .from('food_logs')
         .update({
+          'name': entry.name.length > 120 ? entry.name.substring(0, 120) : entry.name,
+          'meal_type': entry.mealType,
+          if (entry.amount != null && entry.amount! > 0) 'amount': entry.amount,
           'servings': entry.servings.clamp(1, 20),
           'calories': entry.calories.clamp(0, 10000),
           'protein_g': entry.protein.clamp(0, 1000),

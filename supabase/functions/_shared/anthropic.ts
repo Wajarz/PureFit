@@ -12,6 +12,9 @@ export { Anthropic };
  */
 export const CLAUDE_MODEL = "claude-haiku-5-5";
 
+/** Model murah & cepat untuk perkiraan kalori (food-estimate); cukup untuk tugas ekstraksi singkat. */
+export const ESTIMATE_MODEL = "claude-haiku-5-5";
+
 /**
  * Model untuk fitur premium yang berat (misalnya analisis progres bulanan).
  * Belum dipakai oleh chat biasa.

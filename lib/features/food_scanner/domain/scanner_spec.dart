@@ -11,16 +11,21 @@ class ScannerClass {
   /// 'food', 'plate', atau 'bowl'.
   final String kind;
 
-  /// Rasio luas makanan ÷ luas piring/mangkuk untuk SATU porsi standar
-  /// database (median dari data training). 0 = tidak diketahui.
-  final double refRatio;
+  /// true jika porsi standar adalah satu hidangan, bukan satu potong (bakso
+  /// 1 mangkuk, sate 10 tusuk): beratnya selalu 1 porsi standar. false =
+  /// makanan per potong: berat = jumlah potong yang terlihat × porsi standar.
+  final bool mergePieces;
+
+  /// true jika hasil makanan ini selalu "perkiraan" (tidak pernah "yakin"), berapa pun skornya.
+  final bool alwaysAsk;
 
   const ScannerClass({
     required this.index,
     required this.label,
     required this.foodId,
     required this.kind,
-    this.refRatio = 0,
+    this.mergePieces = false,
+    this.alwaysAsk = false,
   });
 
   bool get isContainer => kind != 'food';
@@ -50,6 +55,10 @@ class ScannerSpec {
   final double containerScore;
   final List<ScannerClass> classes;
 
+  /// Sidik isi file model (16 heksa pertama sha256). Berubah tiap model baru,
+  /// supaya salinan model lama di cache perangkat dibuang.
+  final String modelId;
+
   const ScannerSpec({
     required this.inputName,
     required this.inputSize,
@@ -65,6 +74,7 @@ class ScannerSpec {
     required this.minScore,
     required this.containerScore,
     required this.classes,
+    this.modelId = '',
   });
 
   factory ScannerSpec.fromJson(Map<String, dynamic> json) {
@@ -77,7 +87,8 @@ class ScannerSpec {
           label: c['label'] as String,
           foodId: (c['food_id'] as String?) ?? '',
           kind: (c['kind'] as String?) ?? 'food',
-          refRatio: ((c['ref_ratio'] as num?) ?? 0).toDouble(),
+          mergePieces: (c['merge_pieces'] as bool?) ?? false,
+          alwaysAsk: (c['always_ask'] as bool?) ?? false,
         ),
     ]..sort((a, b) => a.index.compareTo(b.index));
     for (var i = 0; i < classes.length; i++) {
@@ -102,6 +113,7 @@ class ScannerSpec {
       minScore: ((json['min_score'] as num?) ?? 0.3).toDouble(),
       containerScore: ((json['container_score'] as num?) ?? 0.4).toDouble(),
       classes: classes,
+      modelId: (json['model_id'] as String?) ?? '',
     );
   }
 }

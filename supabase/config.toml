@@ -6,3 +6,9 @@ project_id = "purefit"
 # sesuai rekomendasi Supabase untuk JWT signing keys baru.
 [functions.ai-coach]
 verify_jwt = false
+
+[functions.food-estimate]
+verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = false

@@ -129,6 +129,9 @@ class FoodEntrySheet extends StatefulWidget {
   final String? relogMealType;
   final VoidCallback? onDelete;
 
+  /// Ubah nama, porsi atau kalori catatan ini. Null = tidak ditawarkan.
+  final ValueChanged<FoodEntry>? onEdit;
+
   const FoodEntrySheet({
     super.key,
     required this.entry,
@@ -138,6 +141,7 @@ class FoodEntrySheet extends StatefulWidget {
     this.onRelog,
     this.relogMealType,
     this.onDelete,
+    this.onEdit,
   });
 
   @override
@@ -244,6 +248,17 @@ class _FoodEntrySheetState extends State<FoodEntrySheet> {
                 },
                 icon: const Icon(Icons.replay_rounded),
                 label: const Text('Catat lagi hari ini'),
+              ),
+            ],
+            if (widget.onEdit != null) ...[
+              const SizedBox(height: 6),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  widget.onEdit!(_entry);
+                },
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Ubah catatan'),
               ),
             ],
             if (widget.onDelete != null) ...[

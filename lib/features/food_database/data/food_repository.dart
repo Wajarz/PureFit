@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:purefit/features/food_database/data/indonesian_food_data.dart';
+import 'package:purefit/features/food_database/domain/food_estimate.dart';
 import 'package:purefit/features/food_database/domain/food_item.dart';
 import 'package:purefit/features/food_database/domain/food_search.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -62,6 +63,38 @@ class FoodRepository {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
+  /// Perkiraan AI butuh akun (Edge Function memeriksa token user).
+  bool get canEstimateWithAi => _client != null && _userId != null;
+
+  /// Perkiraan kalori & makro satu porsi lewat Edge Function `food-estimate`.
+  Future<FoodEstimate> estimateWithAi(String name, {double? grams}) async {
+    final client = _client;
+    if (client == null || _userId == null) {
+      throw const FoodEstimateException('Perkiraan AI perlu masuk dengan akun.');
+    }
+    final FunctionResponse response;
+    try {
+      response = await client.functions
+          .invoke('food-estimate', body: {'name': name, 'grams': ?grams})
+          .timeout(const Duration(seconds: 30));
+    } on FunctionException catch (e) {
+      final details = e.details;
+      final message = details is Map && details['error'] is String ? details['error'] as String : null;
+      throw FoodEstimateException(e.status == 404
+          ? 'Perkiraan AI belum aktif di server.'
+          : message ?? 'AI belum bisa memperkirakan. Coba lagi.');
+    } on TimeoutException {
+      throw const FoodEstimateException('AI terlalu lama menjawab. Coba lagi.');
+    } catch (_) {
+      throw const FoodEstimateException('Tidak bisa terhubung ke server AI. Cek koneksi internetmu.');
+    }
+    try {
+      return FoodEstimate.fromJson(response.data as Map<String, dynamic>);
+    } catch (_) {
+      throw const FoodEstimateException('AI belum bisa memperkirakan. Coba lagi.');
+    }
+  }
+
   Future<List<FoodItem>> searchRemote(String query) async {
     final client = _client;
     final safe = sanitizeQuery(query);
@@ -107,6 +140,31 @@ class FoodRepository {
     return FoodItem.fromJson(row);
   }
 
+  Future<FoodItem> updateCustomFood(FoodItem food) async {
+    final client = _client;
+    final userId = _userId;
+    if (client == null || userId == null) {
+      throw StateError('Login diperlukan untuk mengubah makanan.');
+    }
+    final row = await client
+        .from('food_items')
+        .update({...food.toInsertJson()..remove('source')})
+        .eq('id', food.id)
+        .eq('created_by', userId)
+        .select()
+        .single();
+    return FoodItem.fromJson(row);
+  }
+
+  Future<void> deleteCustomFood(String id) async {
+    final client = _client;
+    final userId = _userId;
+    if (client == null || userId == null) {
+      throw StateError('Login diperlukan untuk menghapus makanan.');
+    }
+    await client.from('food_items').delete().eq('id', id).eq('created_by', userId);
+  }
+
   /// Cari produk kemasan di Open Food Facts.
   Future<List<FoodItem>> searchOpenFoodFacts(String query) async {
     final safe = query.trim();
@@ -118,7 +176,7 @@ class FoodRepository {
       'json': '1',
       'page_size': '24',
       'fields':
-          'code,product_name,product_name_id,brands,nutriments,serving_quantity',
+          'code,product_name,product_name_id,product_name_en,brands,nutriments,serving_quantity',
     });
     final response = await _http
         .get(uri, headers: {'User-Agent': 'PureFit/1.0 (Flutter app)'})
@@ -146,9 +204,9 @@ class FoodRepository {
     final results = <FoodItem>[];
     for (final raw in products) {
       if (raw is! Map) continue;
-      final name = (raw['product_name_id'] ?? raw['product_name'] ?? '')
-          .toString()
-          .trim();
+      final name = [raw['product_name_id'], raw['product_name_en'], raw['product_name']]
+          .map((v) => (v ?? '').toString().trim())
+          .firstWhere((v) => v.isNotEmpty, orElse: () => '');
       if (name.isEmpty) continue;
       final nutriments = raw['nutriments'];
       if (nutriments is! Map) continue;
@@ -158,10 +216,18 @@ class FoodRepository {
       if (kcal == null && kj != null) kcal = kj / 4.184;
       if (kcal == null || kcal < 0 || kcal > 1000) continue;
 
-      double macro(String key) {
-        final value = number(nutriments[key]) ?? 0;
-        return value.clamp(0, 100).toDouble();
-      }
+      // Data tidak lengkap/janggal akan tercatat sebagai angka asli, jadi dilewati.
+      // Produk beralkohol/poliol jarang, sengaja ikut terlewat.
+      final protein = number(nutriments['proteins_100g']);
+      final carbs = number(nutriments['carbohydrates_100g']);
+      final fat = number(nutriments['fat_100g']);
+      if (protein == null || carbs == null || fat == null) continue;
+      final atwater = 4 * protein + 4 * carbs + 9 * fat;
+      final biggest = kcal > atwater ? kcal : atwater;
+      final limit = 0.3 * biggest > 15 ? 0.3 * biggest : 15;
+      if ((kcal - atwater).abs() > limit) continue;
+
+      double macro(double value) => value.clamp(0, 100).toDouble();
 
       final serving = number(raw['serving_quantity']);
       final brand = raw['brands']?.toString().split(',').first.trim();
@@ -169,12 +235,12 @@ class FoodRepository {
         id: 'off_${raw['code'] ?? name}',
         name: name.length > 100 ? name.substring(0, 100) : name,
         category: packagedCategory,
-        servingLabel: serving != null && serving > 0 ? '1 sajian' : 'Per',
+        servingLabel: serving != null && serving > 0 ? '1 sajian' : '1 takaran',
         servingSize: serving != null && serving > 0 && serving <= 2000 ? serving : 100,
         caloriesPer100: double.parse(kcal.toStringAsFixed(1)),
-        proteinPer100: macro('proteins_100g'),
-        carbsPer100: macro('carbohydrates_100g'),
-        fatPer100: macro('fat_100g'),
+        proteinPer100: macro(protein),
+        carbsPer100: macro(carbs),
+        fatPer100: macro(fat),
         source: 'openfoodfacts',
         barcode: raw['code']?.toString(),
         brand: (brand == null || brand.isEmpty) ? null : brand,

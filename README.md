@@ -18,9 +18,12 @@ Aplikasi kesehatan untuk masyarakat Indonesia: tracking kalori, database makanan
 | **Database makanan** | 156 makanan Indonesia bawaan (offline) berbasis TKPI & referensi gizi umum, pencarian toleran ejaan (`nasgor`, `mie/mi`, `indomie`), kategori, porsi/gram, makanan buatan sendiri ("Makananku"), produk kemasan via Open Food Facts, riwayat "Terakhir dicatat". |
 | **AI Coach (Claude)** | Chat streaming, tahu konteks user (profil, target, catatan makan 7 hari, tren berat), riwayat tersimpan, rate limit per user, guardrails (bukan pengganti dokter, batas kalori minimum, deteksi tanda gangguan makan, anti prompt injection). Fallback jawaban offline jika server tidak terjangkau. |
 | **Olahraga (v1.1)** | Catat olahraga manual (tanpa live tracking GPS): 11 aktivitas MET + "Lainnya", durasi, jarak opsional, catatan. Kalori dihitung dari berat badanmu (MET × kg × jam) dan bisa diubah. Kartu minggu ini menuju **150 menit** aktivitas sedang (WHO; intensitas berat dihitung 2×). Edit dan hapus dengan konfirmasi + "Batalkan". Kalori terbakar hari ini ikut menambah sisa kalori. Disimpan di tabel `workout_logs`. |
-| **Timbangan (v1.1)** | Hapus dengan konfirmasi + SnackBar "Batalkan" 5 detik (server baru dihapus setelahnya). Cek input: di luar 30–300 kg dan tanggal masa depan ditolak; lonjakan >2 kg/hari atau >5% dalam 7 hari minta konfirmasi ("Perbaiki" / "Tetap simpan"); nilai sama di hari yang sama tidak disimpan; lebih dari 3 catatan sehari menawarkan ganti; lebih dari 5 kali simpan per menit dikunci 30 detik. Grafik memakai satu angka per hari (timbangan pagi pertama, selain itu rata-rata). Server membatasi laju insert lewat trigger. |
-| **Check-in & gamifikasi (v1.1)** | Kartu di Beranda: kalender mini 7 hari, api streak, perisai, level, misi harian. Check-in memilih suasana hati (5 emoji) dan kualitas tidur (opsional), lalu animasi + getar + "+10 XP · Streak N hari", tips harian dari FAQ, dan misi hari ini. XP sekali per aksi per hari (check-in 10, semua makan utama 15, target air 10, olahraga 15, timbang 10, misi 20). Level 100/250/450…: Pemula, Konsisten, Disiplin, Inspirasi. Perisai streak: 1 per 7 hari, maks 2, otomatis menutup hari terlewat. 9 badge (termasuk Catat Makan 7 Hari, Pejuang Air, Aktif 150 Menit, Tren Turun, Pagi Sehat); layar badge menampilkan yang terkunci abu-abu dengan syaratnya. Pengingat lokal jam 19.00 (bisa diubah atau dimatikan di Profil). Streak dihitung dari `check_ins`, XP dari `xp_events` (unik per hari per aksi). |
+| **Timbangan (v1.1)** | Hapus dengan konfirmasi + SnackBar "Batalkan" 5 detik (server baru dihapus setelahnya). Cek input: di luar 30–200 kg dan tanggal masa depan ditolak; lonjakan >2 kg/hari atau >5% dalam 7 hari minta konfirmasi ("Perbaiki" / "Tetap simpan"); nilai sama di hari yang sama tidak disimpan; lebih dari 3 catatan sehari menawarkan ganti; lebih dari 5 kali simpan per menit dikunci 30 detik. Grafik memakai satu angka per hari (timbangan pagi pertama, selain itu rata-rata). Server membatasi laju insert lewat trigger. |
+| **Check-in & gamifikasi (v1.1)** | Kartu di Beranda: kalender mini 7 hari, api streak, perisai, level, misi harian. Check-in memilih suasana hati (5 emoji) dan kualitas tidur (opsional), lalu animasi + getar + "+10 XP · Streak N hari", tips harian dari FAQ, dan misi hari ini. XP sekali per aksi per hari (check-in 10, semua makan utama 15, target air 10, olahraga 15, timbang 10, misi 20). Level 100/250/450…: Pemula, Konsisten, Disiplin, Inspirasi. Perisai streak: 1 per 7 hari, maks 2, otomatis menutup hari terlewat. 9 badge (termasuk Catat Makan 7 Hari, Pejuang Air, Aktif 150 Menit, Tren Turun, Pagi Sehat); layar badge menampilkan yang terkunci abu-abu dengan syaratnya. Pengingat check-in ada di Profil → Pengingat. Streak dihitung dari `check_ins`, XP dari `xp_events` (unik per hari per aksi). |
 | **Riwayat makanan (v1.1)** | Strip 7 hari (geser antar minggu, pilih tanggal di kalender) dengan titik warna (hijau ±10% target, kuning lewat, abu-abu kosong), detail hari terpilih maks 3 catatan per waktu makan + "+N lainnya", tabel ringkas hari sebelumnya + "Lihat 7 hari sebelumnya", ringkasan minggu bisa dilipat, pencarian. Catatan yang sama persis digabung jadi satu baris ×N (SnackBar "Digabung: Nasi putih ×2" dengan Batalkan; tombol −/+ dan "Pisahkan" di lembar detail). |
+| **Pengingat** | Profil → Pengingat: sarapan, makan siang, makan malam, minum (pagi dan sore), olahraga, timbang (tiap Senin), dan check-in harian. Semua mati sampai dinyalakan; jamnya bisa diubah. Notifikasi lokal, tanpa server. |
+| **Perkiraan kalori AI & favorit** | Di Input manual, "Hitung kalori dengan AI" memperkirakan kalori, berat, dan makro dari nama makanan (Edge Function `food-estimate`, berbagi kuota per jam dengan AI Coach). Makanan yang sering dipakai bisa ditandai favorit. |
+| **Data & akun (UU PDP)** | Profil → Lihat Ringkasan Data: ekspor semua data milik sendiri ke JSON, dan hapus akun permanen dengan mengetik HAPUS (Edge Function `delete-account`). |
 | **Desain** | Tema "Kunyit" terang & gelap (Profil → Tampilan: Ikut HP / Terang / Gelap, diingat di perangkat): foto besar di Beranda dengan angka sisa kalori menimpanya, krem dan cabai saat terang, cokelat kopi dan kunyit saat gelap, foto desain berlisensi CC0/CC BY untuk layar utama dan 16 menu rekomendasi, bukan tiap makanan (kredit di `assets/images/CREDITS.txt` dan halaman lisensi aplikasi), tombol **Pindai** di tengah menu bawah, font Rubik untuk isi dan Gelasio untuk judul & angka besar (OFL). Olahraga dan Timbang dibuka dari Beranda. Kontras teks ≥ 4,5:1 dijaga tes `test/core/theme_contrast_test.dart`. |
 
 ---
@@ -81,9 +84,13 @@ npx supabase secrets set AI_CHAT_DAILY_FREE=10 AI_CHAT_DAILY_PREMIUM=60 AI_DAILY
 
 ```powershell
 npx supabase functions deploy ai-coach
+npx supabase functions deploy food-estimate
+npx supabase functions deploy delete-account
 ```
 
-`supabase/config.toml` menyetel `verify_jwt = false` karena JWT user divalidasi di dalam function (`requireUser` → `supabase.auth.getUser`), sesuai rekomendasi Supabase untuk JWT signing keys baru. Query data pengguna di function memakai token user, jadi RLS tetap berlaku. Hanya tabel yang tidak boleh ditulis aplikasi (`ai_usage`, `coach_memory`, `ai_answer_cache`, penjelasan meal plan) ditulis dengan `SUPABASE_SERVICE_ROLE_KEY`, yang otomatis tersedia di Edge Function dan tidak pernah ada di aplikasi.
+`food-estimate` memakai API key Claude yang sama. `delete-account` menghapus user di Auth; semua tabel miliknya ikut terhapus lewat `on delete cascade`. Sebelum keduanya di-deploy, aplikasi menampilkan pesan bahwa fitur itu belum aktif di server.
+
+`supabase/config.toml` menyetel `verify_jwt = false` untuk ketiganya karena JWT user divalidasi di dalam function (`requireUser` → `supabase.auth.getUser`), sesuai rekomendasi Supabase untuk JWT signing keys baru. Query data pengguna di function memakai token user, jadi RLS tetap berlaku. Hanya tabel yang tidak boleh ditulis aplikasi (`ai_usage`, `coach_memory`, `ai_answer_cache`, penjelasan meal plan) ditulis dengan `SUPABASE_SERVICE_ROLE_KEY`, yang otomatis tersedia di Edge Function dan tidak pernah ada di aplikasi.
 
 #### Model LLM (bisa ditukar lewat konfigurasi)
 
@@ -251,7 +258,7 @@ flutter run --dart-define=SUPABASE_URL=https://xxx.supabase.co --dart-define=SUP
 
 Tanpa Edge Function yang ter-deploy, aplikasi tetap jalan: AI Coach memakai router di HP dan mode offline.
 
-**Pengingat check-in (Android):** `flutter_local_notifications` 22 butuh *core library desugaring* (sudah diaktifkan di `android/app/build.gradle.kts`) dan izin `POST_NOTIFICATIONS` + `RECEIVE_BOOT_COMPLETED` di manifest. Izin notifikasi diminta setelah check-in pertama (atau saat pengingat diaktifkan di Profil). Jadwal memakai alarm tidak tepat waktu (`inexactAllowWhileIdle`), jadi tidak butuh izin alarm tepat; notifikasi bisa muncul beberapa menit setelah jamnya.
+**Pengingat (Android):** `flutter_local_notifications` 22 butuh *core library desugaring* (sudah diaktifkan di `android/app/build.gradle.kts`) dan izin `POST_NOTIFICATIONS` + `RECEIVE_BOOT_COMPLETED` di manifest. Izin notifikasi diminta saat pengingat dinyalakan di Profil → Pengingat. Jadwal memakai alarm tidak tepat waktu (`inexactAllowWhileIdle`), jadi tidak butuh izin alarm tepat; notifikasi bisa muncul beberapa menit setelah jamnya.
 
 ### Build rilis (ukuran kecil)
 
@@ -293,10 +300,10 @@ lib/
     food_scanner/  pindai foto makanan (model ONNX di perangkat, aturan gram & kalori)
     calorie_tracker/ catatan makan harian, air minum
     ai_coach/      chat streaming, fallback offline
-    weight_prediction/, workout_tracker/, meal_plan/, gamification/, home/
+    weight_prediction/, workout_tracker/, meal_plan/, gamification/, reminders/, home/
 supabase/
   migrations/      skema + seed
-  functions/       ai-coach, _shared (auth, rate limit, Claude untuk chat)
+  functions/       ai-coach, food-estimate, delete-account, _shared (auth, rate limit, Claude)
 tool/              generate_food_seed.dart
 ml/food_scanner/   data, latihan & ekspor model pemindai (Python, tidak ikut aplikasi)
 assets/models/     food_scanner.onnx + label + THIRD_PARTY_NOTICES.txt

@@ -38,6 +38,50 @@ void main() {
       expect(OnboardingRules.minimumWeeks(70, 64), 8);
       expect(OnboardingRules.minimumWeeks(70, 69.5), 4);
     });
+
+    String? problem(String g, double h, double w, double t, int wk) =>
+        OnboardingRules.targetProblem(
+            goalType: g, heightCm: h, currentKg: w, targetKg: t, weeks: wk);
+
+    test('targetRange', () {
+      expect(OnboardingRules.targetRange('weight_loss', 170, 35), isNull);
+      expect(OnboardingRules.targetRange('maintain', 170, 70), isNull);
+      final loss = OnboardingRules.targetRange('weight_loss', 158, 62)!;
+      expect((loss.lower, loss.upper), (44.0, 61.5));
+      final gain = OnboardingRules.targetRange('weight_gain', 160, 60)!;
+      expect((gain.lower, gain.upper), (60.5, 90.0));
+      expect(OnboardingRules.targetRange('weight_gain', 160, 185)!.upper, 200.0);
+    });
+
+    test('targetProblem', () {
+      expect(problem('weight_loss', 170, 35, 30, 15), contains('batas bawah'));
+      expect(problem('weight_gain', 160, 120, 100, 20), contains('Menaikkan berat'));
+      expect(problem('weight_loss', 158, 62, 56, 12), isNull);
+      expect(problem('weight_loss', 158, 62, 56, 4), allOf(contains('Target (minggu)'), contains('8 minggu')));
+      expect(problem('maintain', 158, 62, 10, 4), isNull);
+      expect(problem('weight_loss', 158, 62, 61.5, 12), isNull);
+      expect(problem('weight_loss', 158, 62, 61.6, 12), contains('Target (kg)'));
+    });
+
+    test('profil dari onboarding selalu bisa disimpan ulang', () {
+      for (final h in [120.0, 158.0, 220.0]) {
+        for (final w in [30.0, 31.0, 62.0, 100.0, 199.5, 200.0]) {
+          for (final g in ['weight_loss', 'weight_gain']) {
+            final r = OnboardingRules.targetRange(g, h, w);
+            if (r == null) continue; // onboarding menolak kombinasi ini
+            for (final t in [r.lower, r.upper, (r.lower + r.upper) / 2]) {
+              final weeks = OnboardingRules.minimumWeeks(w, t)
+                  .clamp(8, OnboardingRules.maxWeeks);
+              expect(problem(g, h, w, t, weeks), isNull, reason: '$g $h $w $t');
+            }
+          }
+        }
+      }
+      // BMI 17,5 persis dan tanggal target panjang (54 minggu).
+      final floor = OnboardingRules.minTargetWeight(158);
+      expect(problem('weight_loss', 158, 62, floor, 54), isNull);
+      expect(problem('weight_loss', 170, 100, 60, 54), isNull);
+    });
   });
 
   group('UserProfile', () {

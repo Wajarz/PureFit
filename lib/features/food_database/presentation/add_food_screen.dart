@@ -10,6 +10,7 @@ import 'package:purefit/features/calorie_tracker/presentation/widgets/food_added
 import 'package:purefit/features/food_database/data/indonesian_food_data.dart';
 import 'package:purefit/features/food_database/domain/food_item.dart';
 import 'package:purefit/features/food_database/domain/food_search.dart';
+import 'package:purefit/features/food_database/presentation/favorites_provider.dart';
 import 'package:purefit/features/food_database/presentation/food_providers.dart';
 import 'package:purefit/features/food_database/presentation/widgets/food_portion_sheet.dart';
 import 'package:purefit/features/food_database/presentation/widgets/manual_food_sheet.dart';
@@ -128,18 +129,27 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
   }
 
   Future<void> _manualEntry() async {
+    final repository = ref.read(foodRepositoryProvider);
+    FoodItem? picked;
     final input = await showManualFoodSheet(
       context,
       mealType: _mealType,
       initialName: _query.trim(),
+      suggest: (query) => repository.searchLocal(query, limit: 3),
+      onUseFood: (food) => picked = food,
+      estimate: repository.canEstimateWithAi
+          ? (name, grams) => repository.estimateWithAi(name, grams: grams)
+          : null,
     );
-    if (input == null || !mounted) return;
+    if (!mounted) return;
+    if (picked != null) return _pickFood(picked!);
+    if (input == null) return;
     final result = await _log(
           name: input.name,
           calories: input.calories,
-          protein: input.protein,
-          carbs: input.carbs,
-          fat: input.fat,
+          protein: input.protein.round(),
+          carbs: input.carbs.round(),
+          fat: input.fat.round(),
           mealType: input.mealType,
           amount: input.grams,
           unit: input.grams != null ? 'g' : null,
@@ -164,6 +174,57 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
           );
         }
       }
+    }
+  }
+
+  Future<void> _editCustom(FoodItem food) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final input = await showManualFoodSheet(
+      context,
+      mealType: _mealType,
+      initialFood: food,
+    );
+    if (input == null || !mounted) return;
+    try {
+      final saved = await ref.read(foodRepositoryProvider).updateCustomFood(
+            FoodItem.fromJson({...input.toCustomFood().toInsertJson(), 'id': food.id}),
+          );
+      if (!mounted) return;
+      setState(() => _remote = [for (final f in _remote) f.id == saved.id ? saved : f]);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('"${saved.name}" diperbarui.')));
+    } catch (_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Belum bisa diperbarui. Cek koneksi internetmu.')));
+    }
+  }
+
+  Future<void> _deleteCustom(FoodItem food) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text('Hapus "${food.name}" dari Makananku? Catatan makan yang sudah ada tidak berubah.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hapus')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await ref.read(foodRepositoryProvider).deleteCustomFood(food.id);
+      if (!mounted) return;
+      setState(() => _remote = _remote.where((f) => f.id != food.id).toList());
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('"${food.name}" dihapus dari Makananku.')));
+    } catch (_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Belum bisa dihapus. Cek koneksi internetmu.')));
     }
   }
 
@@ -325,7 +386,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                 child: _ActionCard(
                   icon: Icons.edit_note_rounded,
                   title: 'Input manual',
-                  subtitle: 'Isi kalori sendiri',
+                  subtitle: 'Ketik nama, pilih porsi',
                   onTap: _manualEntry,
                 ),
               ),
@@ -362,7 +423,10 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            if (_category == null) _RecentFoods(onPick: _pickFood),
+            if (_category == null) ...[
+              _FavoriteFoods(onPick: _pickFood),
+              _RecentFoods(onPick: _pickFood),
+            ],
             SectionHeader(title: _category ?? 'Pilihan populer'),
           ] else
             Padding(
@@ -395,7 +459,12 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
               children: [
                 for (var i = 0; i < results.length; i++) ...[
                   if (i > 0) const Divider(indent: 72),
-                  _FoodTile(food: results[i], onTap: () => _pickFood(results[i])),
+                  _FoodTile(
+                    food: results[i],
+                    onTap: () => _pickFood(results[i]),
+                    onEdit: () => _editCustom(results[i]),
+                    onDelete: () => _deleteCustom(results[i]),
+                  ),
                 ],
               ],
             ),
@@ -484,8 +553,10 @@ class _ActionCard extends StatelessWidget {
 class _FoodTile extends StatelessWidget {
   final FoodItem food;
   final VoidCallback onTap;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
-  const _FoodTile({required this.food, required this.onTap});
+  const _FoodTile({required this.food, required this.onTap, this.onEdit, this.onDelete});
 
   @override
   Widget build(BuildContext context) {
@@ -513,17 +584,66 @@ class _FoodTile extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            formatThousands(perServing.calories),
-            style: TextStyle(fontWeight: FontWeight.w500, color: scheme.primary, fontSize: 15),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                formatThousands(perServing.calories),
+                style: TextStyle(fontWeight: FontWeight.w500, color: scheme.primary, fontSize: 15),
+              ),
+              Text('kkal', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+            ],
           ),
-          Text('kkal', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+          if (food.isCustom && onEdit != null && onDelete != null)
+            PopupMenuButton<String>(
+              tooltip: 'Lainnya',
+              onSelected: (value) => value == 'edit' ? onEdit!() : onDelete!(),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'edit', child: Text('Ubah')),
+                PopupMenuItem(value: 'delete', child: Text('Hapus')),
+              ],
+            ),
         ],
       ),
+    );
+  }
+}
+
+class _FavoriteFoods extends ConsumerWidget {
+  final ValueChanged<FoodItem> onPick;
+
+  const _FavoriteFoods({required this.onPick});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final favorites = ref.watch(favoritesProvider);
+    if (favorites.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(title: 'Favorit'),
+        SizedBox(
+          height: 44,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: favorites.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final food = favorites[index];
+              return ActionChip(
+                avatar: const Icon(Icons.star_rounded, size: 16),
+                label: Text(food.name),
+                onPressed: () => onPick(food),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 18),
+      ],
     );
   }
 }
@@ -535,7 +655,19 @@ class _RecentFoods extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final recent = ref.watch(recentFoodsProvider).valueOrNull ?? const <FoodEntry>[];
+    final async = ref.watch(recentFoodsProvider);
+    final recent = async.valueOrNull ?? const <FoodEntry>[];
+    // Sisakan tinggi yang sama selama memuat supaya daftar tidak melompat.
+    if (async.isLoading && !async.hasValue) {
+      return const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(title: 'Terakhir dicatat'),
+          SizedBox(height: 44),
+          SizedBox(height: 18),
+        ],
+      );
+    }
     if (recent.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

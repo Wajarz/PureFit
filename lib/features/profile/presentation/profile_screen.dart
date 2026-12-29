@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purefit/core/theme/app_theme.dart';
+import 'package:purefit/core/widgets/app_widgets.dart';
 import 'package:purefit/core/theme/theme_mode_provider.dart';
 import 'package:purefit/core/demo/demo_mode.dart';
 import 'package:purefit/features/auth/domain/app_user.dart';
@@ -10,9 +11,11 @@ import 'package:purefit/features/calorie_tracker/presentation/calorie_providers.
 import 'package:purefit/features/gamification/presentation/badge_screen.dart';
 import 'package:purefit/features/gamification/presentation/check_in_sheet.dart';
 import 'package:purefit/features/gamification/presentation/gamification_provider.dart';
-import 'package:purefit/features/gamification/presentation/reminder_settings_card.dart';
 import 'package:purefit/features/onboarding/domain/onboarding_options.dart';
+import 'package:purefit/features/profile/presentation/account_actions.dart';
 import 'package:purefit/features/profile/presentation/profile_provider.dart';
+import 'package:purefit/features/reminders/presentation/reminders_screen.dart';
+import 'package:purefit/features/weight_prediction/presentation/weight_jump_dialog.dart';
 import 'package:purefit/features/weight_prediction/presentation/weight_provider.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -48,8 +51,6 @@ class ProfileScreen extends ConsumerWidget {
             onCheckIn: () => showCheckInSheet(context),
             onBadges: () => BadgeScreen.open(context),
           ),
-          const SizedBox(height: 16),
-          const ReminderSettingsCard(),
           const SizedBox(height: 16),
           const _AppearanceCard(),
           const SizedBox(height: 16),
@@ -93,6 +94,7 @@ class ProfileScreen extends ConsumerWidget {
       builder: (sheetContext) {
         return _EditProfileSheet(
           profile: profile,
+          previous: ref.read(weightProvider).latest,
           onSave: (updated) async {
             final messenger = ScaffoldMessenger.of(context);
             final weightChanged =
@@ -146,9 +148,9 @@ class ProfileScreen extends ConsumerWidget {
                 Text('Nama: ${profile.name}'),
                 Text('Usia: ${profile.age} tahun'),
                 Text('Tinggi: ${profile.heightCm.toStringAsFixed(0)} cm'),
-                Text('Berat terakhir: ${latestWeight.toStringAsFixed(1)} kg'),
-                Text('BMI: ${profile.bmi.toStringAsFixed(1)}'),
-                Text('Target kalori: ${profile.dailyCalorieTarget} kkal'),
+                Text('Berat terakhir: ${formatDecimal(latestWeight, 1)} kg'),
+                Text('BMI: ${formatDecimal(profile.bmi, 1)}'),
+                Text('Target kalori: ${formatThousands(profile.dailyCalorieTarget)} kkal'),
                 Text('Kalori tercatat hari ini: ${tracking.consumedCalories} kkal'),
                 Text('Air minum hari ini: ${tracking.waterMl} ml'),
                 if (profile.dietPreferences.isNotEmpty)
@@ -157,10 +159,7 @@ class ProfileScreen extends ConsumerWidget {
                 if (profile.healthConditions.isNotEmpty)
                   Text('Kondisi: ${profile.healthConditions.join(', ')}'),
                 const SizedBox(height: 8),
-                const Text(
-                  'Export ke file PDF/CSV dan hapus akun akan tersedia di pembaruan berikutnya.',
-                  style: TextStyle(fontSize: 11),
-                ),
+                const AccountActions(),
               ],
             ),
           ),
@@ -258,7 +257,7 @@ class _ProfileHeader extends StatelessWidget {
                     ),
                   const SizedBox(height: 4),
                   Text(
-                    '${profile.goalLabel} · BMI ${profile.bmi.toStringAsFixed(1)}',
+                    '${profile.goalLabel} · BMI ${formatDecimal(profile.bmi, 1)}',
                     style: theme.textTheme.bodySmall?.copyWith(color: scheme.primary),
                   ),
                 ],
@@ -295,25 +294,25 @@ class _StatsGrid extends StatelessWidget {
       children: [
         _StatBox(
           label: 'BMR',
-          value: '${profile.bmr.round()}',
-          unit: 'kcal/hari',
+          value: formatThousands(profile.bmr.round()),
+          unit: 'kkal/hari',
           icon: Icons.bolt_outlined,
         ),
         _StatBox(
           label: 'TDEE',
-          value: '${profile.tdee.round()}',
-          unit: 'kcal/hari',
+          value: formatThousands(profile.tdee.round()),
+          unit: 'kkal/hari',
           icon: Icons.local_fire_department_outlined,
         ),
         _StatBox(
           label: 'Target Kalori',
-          value: '${profile.dailyCalorieTarget}',
-          unit: 'kcal/hari',
+          value: formatThousands(profile.dailyCalorieTarget),
+          unit: 'kkal/hari',
           icon: Icons.flag_outlined,
         ),
         _StatBox(
           label: 'Target Berat',
-          value: profile.targetWeightKg.toStringAsFixed(1),
+          value: formatDecimal(profile.targetWeightKg, 1),
           unit: 'kg',
           icon: Icons.monitor_weight_outlined,
         ),
@@ -403,6 +402,28 @@ class _TargetCard extends StatelessWidget {
               label: 'Target waktu',
               value: '${profile.targetWeeks} minggu',
             ),
+            if (profile.goalType == 'weight_loss' && profile.pregnantOrBreastfeeding)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  'Saat hamil atau menyusui, PureFit tidak memakai defisit kalori: targetmu sama dengan kebutuhan harian (TDEE). Kebutuhanmu bisa lebih tinggi, jadi diskusikan targetnya dengan dokter atau bidan.',
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ),
+            if (profile.targetWeeksTooShort)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  'Dengan target kalori harianmu, perkiraannya sekitar ${profile.estimatedWeeksToTarget} minggu. Lebih pelan juga tidak apa-apa dan lebih mudah dijaga.',
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ),
             _TargetRow(
               label: 'Level aktivitas',
               value: profile.activityLabel,
@@ -706,6 +727,16 @@ class _SettingsCard extends StatelessWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: onExport,
           ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined),
+            title: const Text('Pengingat'),
+            subtitle: const Text('Makan, minum, olahraga, timbang, check-in'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const RemindersScreen()),
+            ),
+          ),
           if (onChangePassword != null) ...[
             const Divider(height: 1),
             ListTile(
@@ -837,9 +868,10 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
 
 class _EditProfileSheet extends StatefulWidget {
   final UserProfile profile;
+  final WeightEntry? previous;
   final Future<void> Function(UserProfile profile) onSave;
 
-  const _EditProfileSheet({required this.profile, required this.onSave});
+  const _EditProfileSheet({required this.profile, required this.previous, required this.onSave});
 
   @override
   State<_EditProfileSheet> createState() => _EditProfileSheetState();
@@ -870,9 +902,9 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     _heightController =
         TextEditingController(text: profile.heightCm.toStringAsFixed(0));
     _weightController =
-        TextEditingController(text: profile.currentWeightKg.toStringAsFixed(1));
+        TextEditingController(text: formatDecimal(profile.currentWeightKg, 1));
     _targetController = TextEditingController(
-      text: profile.targetWeightKg.toStringAsFixed(1),
+      text: formatDecimal(profile.targetWeightKg, 1),
     );
     _weeksController = TextEditingController(text: '${profile.targetWeeks}');
     _gender = profile.gender;
@@ -894,7 +926,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final name = _nameController.text.trim();
     final age = int.tryParse(_ageController.text.trim());
     final height =
@@ -918,18 +950,39 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       setState(() => _error = 'Usia harus antara 13 dan 100 tahun.');
       return;
     }
-    if (height < 100 || height > 250) {
-      setState(() => _error = 'Tinggi harus antara 100 dan 250 cm.');
+    if (height < OnboardingRules.minHeightCm ||
+        height > OnboardingRules.maxHeightCm) {
+      setState(() => _error = 'Tinggi harus antara 120 dan 220 cm.');
       return;
     }
-    if (weight < 30 || weight > 300 || target < 30 || target > 300) {
-      setState(() => _error = 'Berat harus antara 30 dan 300 kg.');
+    final maintain = _goalType == 'maintain';
+    bool badKg(double v) =>
+        v < OnboardingRules.minWeightKg || v > OnboardingRules.maxWeightKg;
+    if (badKg(weight) || (!maintain && badKg(target))) {
+      setState(() => _error = 'Berat harus antara 30 dan 200 kg.');
       return;
     }
-    if (weeks < 2 || weeks > 52) {
-      setState(() => _error = 'Target waktu harus antara 2 dan 52 minggu.');
+    if (weeks < OnboardingRules.minWeeks || weeks > OnboardingRules.maxWeeks) {
+      setState(() => _error = 'Target waktu harus antara 4 dan 104 minggu.');
       return;
     }
+    final problem = OnboardingRules.targetProblem(
+      goalType: _goalType,
+      heightCm: height,
+      currentKg: weight,
+      targetKg: target,
+      weeks: weeks,
+    );
+    if (problem != null) {
+      setState(() => _error = problem);
+      return;
+    }
+
+    if ((weight - widget.profile.currentWeightKg).abs() > 0.01 &&
+        !await confirmWeightJump(context, previous: widget.previous, newWeightKg: weight)) {
+      return;
+    }
+    if (!mounted) return;
 
     widget.onSave(
       widget.profile.copyWith(
@@ -940,7 +993,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
         currentWeightKg: weight,
         activityLevel: _activityLevel,
         goalType: _goalType,
-        targetWeightKg: target,
+        targetWeightKg: maintain ? weight : target,
         targetWeeks: weeks,
         dietPreferences: _preferences.toList(),
         allergies: _allergies.toList(),

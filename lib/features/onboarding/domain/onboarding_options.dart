@@ -83,8 +83,64 @@ class OnboardingRules {
   /// Jumlah minggu minimal agar laju tidak melebihi batas aman.
   static int minimumWeeks(double currentKg, double targetKg) {
     final diff = (currentKg - targetKg).abs();
-    if (diff == 0) return 4;
+    if (diff == 0) return minWeeks;
     final weeks = (diff / 0.75).ceil();
-    return weeks < 4 ? 4 : (weeks > 104 ? 104 : weeks);
+    return weeks < minWeeks ? minWeeks : (weeks > maxWeeks ? maxWeeks : weeks);
+  }
+
+  /// Rentang input badan dan waktu; dipakai onboarding dan Edit Profil.
+  static const minHeightCm = 120.0;
+  static const maxHeightCm = 220.0;
+  static const minWeightKg = 30.0;
+  static const maxWeightKg = 200.0;
+  static const minWeeks = 4;
+  static const maxWeeks = 104;
+
+  /// Rentang target berat yang boleh dipilih; null jika tidak ada target
+  /// yang valid, atau tujuannya 'maintain'.
+  static ({double lower, double upper})? targetRange(
+      String goalType, double heightCm, double weightKg) {
+    final double lower;
+    final double upper;
+    if (goalType == 'weight_loss') {
+      upper = weightKg - 0.5;
+      final floor = minTargetWeight(heightCm);
+      final span = weightKg - 40;
+      lower = floor > span ? floor : span;
+    } else if (goalType == 'weight_gain') {
+      lower = weightKg + 0.5;
+      upper = weightKg + 30 > maxWeightKg ? maxWeightKg : weightKg + 30;
+    } else {
+      return null;
+    }
+    return lower >= upper ? null : (lower: lower, upper: upper);
+  }
+
+  static String _kg(double v) => v.toStringAsFixed(1).replaceAll('.', ',');
+
+  /// Masalah pertama pada target berat, atau null jika valid. Pesannya
+  /// menyebut kolom Edit Profil; onboarding hanya memeriksa `== null`.
+  static String? targetProblem({
+    required String goalType,
+    required double heightCm,
+    required double currentKg,
+    required double targetKg,
+    required int weeks,
+  }) {
+    if (goalType != 'weight_loss' && goalType != 'weight_gain') return null;
+    final loss = goalType == 'weight_loss';
+    final range = targetRange(goalType, heightCm, currentKg);
+    if (range == null) {
+      return loss
+          ? 'Beratmu saat ini sudah di batas bawah yang kami rekomendasikan, jadi PureFit tidak menyusun target turun berat. Ubah Tujuan ke "Menjaga berat", atau diskusikan dengan tenaga kesehatan.'
+          : 'Berat sekarang sudah di batas atas yang bisa diatur di PureFit. Ubah Tujuan ke "Menjaga berat".';
+    }
+    if (targetKg < range.lower - 0.001 || targetKg > range.upper + 0.001) {
+      return 'Untuk "${loss ? 'Menurunkan' : 'Menaikkan'} berat", isi Target (kg) antara ${_kg(range.lower)} dan ${_kg(range.upper)} kg.';
+    }
+    if ((currentKg - targetKg).abs() / weeks > maxWeeklyChange) {
+      return 'Laju lebih dari 1 kg per minggu. Ubah Target (minggu) menjadi paling sedikit ${minimumWeeks(currentKg, targetKg)} minggu.';
+    }
+    return null;
   }
 }

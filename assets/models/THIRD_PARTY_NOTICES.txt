@@ -7,7 +7,7 @@ PureFit - Pemberitahuan pihak ketiga untuk model pemindai makanan di perangkat
    (Meta AI, Apache License 2.0).
    Perubahan oleh PureFit: kepala klasifikasi diganti menjadi kelas makanan
    Indonesia + piring/mangkuk, lalu seluruh model dilatih dengan data di
-   bagian 2, 3, 5, dan 6; diekspor ke ONNX (int8). Teks lisensi di bagian 4.
+   bagian 2, 3, 5, 6, dan 7; diekspor ke ONNX (int8). Teks lisensi di bagian 4.
 
    Alat bantu pelabelan (TIDAK disertakan di aplikasi; hanya dipakai untuk
    membuat outline data training): SAM 2.1 (Meta AI, Apache License 2.0) dan
@@ -349,3 +349,16 @@ PureFit - Pemberitahuan pihak ketiga untuk model pemindai makanan di perangkat
 
    k. "Food Calories" (versi 3), workspace object-detection-uhizj. Lisensi: Public Domain.
       https://universe.roboflow.com/object-detection-uhizj/food-calories/dataset/3
+
+7. Foto bukan makanan: COCO 2017 (train2017), https://cocodataset.org
+   Dipakai sebagai contoh negatif (kucing, anjing, orang, ruangan) agar model
+   tidak menebak makanan pada foto yang bukan makanan. Hanya foto dengan
+   lisensi yang mengizinkan penggunaan komersial yang dipakai: 1.242 foto
+   Creative Commons Attribution 2.0 (https://creativecommons.org/licenses/by/2.0/)
+   dan 21 foto "No known copyright restrictions" (Flickr Commons). Pemilik hak
+   cipta tiap foto adalah fotografernya di Flickr; daftar lengkap per foto
+   (tautan Flickr asli + lisensi) ada di assets/models/coco_nonfood_attribution.csv.
+   Anotasi COCO (Creative Commons Attribution 4.0, COCO Consortium) hanya dipakai
+   untuk menyaring foto, tidak sebagai label. Perubahan oleh PureFit: foto
+   diperkecil saat training; tidak ada outline. Foto tidak disertakan di
+   aplikasi; hanya bobot model hasil training.

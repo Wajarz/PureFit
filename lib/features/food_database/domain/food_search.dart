@@ -52,7 +52,30 @@ class FoodSearch {
     final tokens = q.split(' ').where((t) => t.length > 1).toList();
     if (tokens.isNotEmpty && tokens.every(haystack.contains)) return 40;
 
+    // Salah ketik kecil: tiap kata kunci mirip satu kata di nama/alias.
+    final words = haystack.split(' ');
+    if (tokens.isNotEmpty && tokens.every((t) => words.any((w) => _fuzzyWord(t, w)))) return 30;
+
     return 0;
+  }
+
+  static bool _fuzzyWord(String token, String word) {
+    if (token.length < 4) return word.startsWith(token);
+    return _withinDistance(token, word, token.length >= 8 ? 2 : 1);
+  }
+
+  static bool _withinDistance(String a, String b, int max) {
+    if ((a.length - b.length).abs() > max) return false;
+    var prev = List<int>.generate(b.length + 1, (i) => i);
+    for (var i = 1; i <= a.length; i++) {
+      final cur = List<int>.filled(b.length + 1, 0)..[0] = i;
+      for (var j = 1; j <= b.length; j++) {
+        final cost = a[i - 1] == b[j - 1] ? 0 : 1;
+        cur[j] = [prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost].reduce((x, y) => x < y ? x : y);
+      }
+      prev = cur;
+    }
+    return prev[b.length] <= max;
   }
 
   /// Cari makanan dan urutkan berdasarkan relevansi.

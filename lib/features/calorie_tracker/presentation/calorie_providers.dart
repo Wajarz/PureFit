@@ -74,6 +74,7 @@ class FoodEntry {
 
   FoodEntry copyWith({
     String? id,
+    String? name,
     int? calories,
     int? protein,
     int? carbs,
@@ -81,10 +82,11 @@ class FoodEntry {
     int? servings,
     String? mealType,
     DateTime? time,
+    double? amount,
   }) =>
       FoodEntry(
         id: id ?? this.id,
-        name: name,
+        name: name ?? this.name,
         calories: calories ?? this.calories,
         protein: protein ?? this.protein,
         carbs: carbs ?? this.carbs,
@@ -92,7 +94,7 @@ class FoodEntry {
         mealType: mealType ?? this.mealType,
         time: time ?? this.time,
         foodItemId: foodItemId,
-        amount: amount,
+        amount: amount ?? this.amount,
         unit: unit,
         source: source,
         servings: servings ?? this.servings,
@@ -245,6 +247,24 @@ final trackingProvider =
   return notifier;
 });
 
+/// Total kalori per hari lokal selama 28 hari terakhir (hari ini tidak dihitung).
+final intakeHistoryProvider = FutureProvider.autoDispose<Map<DateTime, int>>((ref) async {
+  final repository = ref.watch(foodLogRepositoryProvider);
+  if (repository == null) return <DateTime, int>{};
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final from = DateTime(today.year, today.month, today.day - 28);
+  final entries = await repository
+      .fetchRange(from, today)
+      .catchError((Object _) => <FoodEntry>[]);
+  final result = <DateTime, int>{};
+  for (final e in entries) {
+    final key = DateTime(e.time.year, e.time.month, e.time.day);
+    result[key] = (result[key] ?? 0) + e.calories;
+  }
+  return result;
+});
+
 /// Makanan yang terakhir dicatat (unik berdasarkan nama), untuk akses cepat.
 final recentFoodsProvider = FutureProvider.autoDispose<List<FoodEntry>>((ref) async {
   final repository = ref.watch(foodLogRepositoryProvider);
@@ -267,6 +287,10 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
   int _localCount = 0; // jam saja bisa kembar saat menyimpan banyak makanan sekaligus
   Timer? _waterSave;
 
+  /// Catatan yang gagal disimpan ke server; dikirim ulang saat [loadToday]
+  /// berhasil (mis. tarik ke bawah setelah internet kembali). Hanya di memori.
+  final _unsaved = <String>{};
+
   TrackingNotifier(super.initialState, {this._repository, this._waterRepository});
 
   Future<void> loadToday() async {
@@ -283,6 +307,10 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
         isLoading: false,
         clearSyncError: true,
       );
+      // Server terjangkau lagi: kirim ulang yang tadi gagal (bukan yang masih dikirim).
+      for (final entry in [...pending.where((e) => _unsaved.contains(e.id))]) {
+        await _persist(entry);
+      }
     } catch (error) {
       debugPrint('Gagal memuat catatan makan: $error');
       if (mounted) {
@@ -403,6 +431,7 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
   Future<void> _persist(FoodEntry entry) async {
     final repository = _repository;
     if (repository == null) return;
+    _unsaved.remove(entry.id);
     try {
       final saved = await repository.insert(entry);
       if (!mounted) return;
@@ -425,9 +454,11 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
       }
     } catch (error) {
       debugPrint('Gagal menyimpan catatan makan: $error');
-      if (mounted) {
+      if (mounted && state.foodLogs.any((e) => e.id == entry.id)) {
+        _unsaved.add(entry.id);
         state = state.copyWith(
-          syncError: '"${entry.name}" belum tersimpan ke server. Cek koneksi internetmu.',
+          syncError: '"${entry.name}" belum tersimpan ke server. Cek koneksi internetmu, lalu tarik layar ke '
+              'bawah untuk mencoba lagi. Catatan ini hilang jika aplikasi ditutup sebelum tersimpan.',
         );
       }
     }
@@ -454,6 +485,7 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
   }
 
   Future<void> commitDelete(FoodEntry entry) async {
+    _unsaved.remove(entry.id);
     final repository = _repository;
     if (repository == null || entry.isPending) return;
     try {
@@ -476,6 +508,33 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
       if (mounted && state.waterMl == 0) state = state.copyWith(waterMl: ml);
     } catch (error) {
       debugPrint('Gagal memuat air minum: $error');
+    }
+  }
+
+  Future<void> updateFoodLog(FoodEntry updated) async {
+    state = state.copyWith(
+      foodLogs: [
+        for (final item in state.foodLogs) item.id == updated.id ? updated : item,
+      ],
+    );
+    final repository = _repository;
+    // Belum tersimpan: _persist yang akan mengirim; UI tidak menawarkan ubah untuk ini.
+    if (repository == null || updated.isPending) return;
+    try {
+      final saved = await repository.update(updated);
+      if (!mounted) return;
+      state = state.copyWith(
+        foodLogs: [
+          for (final item in state.foodLogs) item.id == saved.id ? saved : item,
+        ],
+      );
+    } catch (error) {
+      debugPrint('Gagal mengubah catatan makan: $error');
+      if (mounted) {
+        state = state.copyWith(
+          syncError: '"${updated.name}" belum tersimpan ke server. Cek koneksi internetmu.',
+        );
+      }
     }
   }
 
@@ -511,7 +570,10 @@ class TrackingNotifier extends StateNotifier<TrackingState> {
   }
 
   void resetDay() {
-    state = TrackingState(targetCalories: state.targetCalories, date: DateTime.now());
+    state = TrackingState(
+      targetCalories: state.targetCalories,
+      date: DateTime.now(),
+    );
   }
 
   @override

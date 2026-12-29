@@ -295,6 +295,9 @@ class EmptyState extends StatelessWidget {
   }
 }
 
+/// Angka desimal dengan koma (gaya Indonesia), mis. 62,0.
+String formatDecimal(num value, int digits) => value.toStringAsFixed(digits).replaceAll('.', ',');
+
 /// Format angka dengan pemisah ribuan ala Indonesia (1.250).
 String formatThousands(num value) {
   final rounded = value.round();

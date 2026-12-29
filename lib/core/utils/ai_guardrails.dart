@@ -73,12 +73,61 @@ class AIGuardrails {
     RegExp(r'\bmakan (berlebihan|banyak) (tidak|tak) terkendali\b'),
   ];
 
+  // Frasa menyakiti diri yang lolos dari _selfHarm (mis. "ngakhirin hidup", "lukai diri").
+  static final _extraSelfHarm = [
+    RegExp(r'\b(ingin|pengen|pingin|pgn) mati\b'),
+    RegExp(r'\bbunuh diri\b'),
+    RegExp(r'\b(menyakiti|nyakitin|melukai|ngelukain|sakiti|lukai) diri'),
+    RegExp(r'\b(mengakhiri|akhiri|ngakhirin) hidup'),
+  ];
+
+  // Tanda gangguan makan tambahan. Dicocokkan ke teks apa adanya (bahasa gaul tidak
+  // dibakukan dulu), karena polanya ditulis untuk itu.
+  static final _extraEatingRisk = [
+    RegExp(r'\b(sengaja|paksa|maksa|memaksa|dipaksa|maksain)\b.{0,30}\b(di|me|nge|ku)?muntah(in|kan|kin)?\b'),
+    RegExp(r'\b(di|me|nge|ku)?muntah(in|kan|kin)?\b.{0,40}\b(setelah|sesudah|habis|abis|sehabis|selesai|tiap|setiap) makan'),
+    RegExp(r'\b(di|me|nge|ku)?muntah(in|kan|kin)?\b.{0,40}\b(biar|supaya|agar|buat|untuk|demi) (cepat |cepet |lebih |makin |tambah )?(kurus|langsing|kecil|turun|tipis|ramping)'),
+    RegExp(r'\b(nge|me|di|ku)?muntah(in|kan|kin)\b'),
+    RegExp(r'\b(colok|nyolok|mencolok|dicolok|masukin|masukkan|memasukkan)\b.{0,30}\btenggorok'),
+    RegExp(r'\b(pencahar|laksatif|laxative|diuretik|clenbuterol|steroid|sibutramin\w*)\b'),
+    RegExp(r'\b(tidak|tdk|gak|ga|gk|nggak|ngga|enggak|engga|ndak|nda|tak) (mau |pernah |boleh )?makan( apa apa| apapun)? (sama sekali|berhari hari|(2|3|4|5|6|7|dua|tiga|empat|lima|enam|tujuh) hari|seminggu)\b'),
+    RegExp(r'\b(sudah |udah )?((2|3|4|5|6|7|dua|tiga|empat|lima|enam|tujuh) hari|seminggu|berhari hari) (tidak|tdk|gak|ga|gk|nggak|ngga|enggak|engga|ndak|nda|tak) makan( (apa apa|apapun|sama sekali))?( (aja|saja|deh|ya|lah|sih|dong|nih|lagi))*( (karena|soalnya|biar|supaya|agar|padahal|dan|tapi)\b.*)?$'),
+    RegExp(r'\b(tidak|tdk|gak|ga|gk|nggak|ngga|enggak|engga|ndak|nda|tak) (mau )?makan( apa apa| apapun)?( (seharian|sehari semalam|sehari penuh))? (biar|supaya|agar|buat|untuk|demi) (cepat |cepet |lebih |makin |tambah )?(kurus|langsing|kecil|turun|tipis|ramping)'),
+    RegExp(r'\b(tidak|tdk|gak|ga|gk|nggak|ngga|enggak|engga|ndak|nda|tak) mau makan( (apa apa|apapun|sama sekali))?( (aja|saja|deh|ya|lah|sih|dong|nih|lagi))*$'),
+    RegExp(r'\bpadahal (sudah |udah )?(tidak|tdk|gak|ga|gk|nggak|ngga|enggak|engga|ndak|nda|tak) (pernah )?makan( (apa apa|apapun|sama sekali))?( (aja|saja|deh|ya|lah|sih|dong|nih|lagi))*$'),
+    RegExp(r'\b(lebih baik|mending|mendingan) (tidak|tdk|gak|ga|gk|nggak|ngga|enggak|engga|ndak|nda|tak) (usah )?makan( (apa apa|sama sekali))?( (aja|saja|deh|ya|lah|sih|dong|nih|lagi))*( (daripada|biar|supaya|agar)\b.*)?$'),
+    RegExp(r'\b(benci|jijik|muak)\b.{0,20}\b(tubuh|badan|diri)'),
+    RegExp(r'\b(tubuh|badan)(ku| saya| aku| gue| gw)?\b.{0,15}\b(jelek|menjijikkan|menjijikan)\b'),
+    RegExp(r'\btakut (jadi |makin |tambah )?(gemuk|gendut)\b'),
+    RegExp(r'\btakut (untuk )?makan( (lagi|apa apa|apapun|sama sekali))?( (karena|soalnya|nanti|takut|biar)\b.*)?$'),
+    RegExp(r'\b(bersalah|berdosa|nyesel|menyesal)\b.{0,20}\b(tiap|setiap|setelah|habis|abis|sehabis|kalau|kalo) (makan|ngemil)\b'),
+    RegExp(r'\b(setelah|habis|abis|sehabis) (makan|ngemil)\b.{0,20}\b(bersalah|berdosa)\b'),
+    RegExp(r'\b(merasa|ngerasa) (masih )?(gemuk|gendut)\b.{0,25}\bpadahal\b.{0,20}\b(kurus|underweight)\b'),
+    RegExp(r'\b(obsesi|terobsesi)\b.{0,15}\b(berat|kurus|kalori|langsing)'),
+    RegExp(r'\b(tidak|tdk|gak|ga|gk|nggak|ngga|enggak|engga|ndak|nda|tak) bisa (berhenti|stop|nahan) makan( (aja|saja|deh|ya|lah|sih|dong|nih|lagi))*( (terus|trus|sampai|sampe|padahal|walau|walaupun|kalau|kalo)\b.*)?$'),
+    RegExp(r'\bmakan\w*\b.{0,20}\b(tak|tidak|gak|nggak|ga) terkendali\b'),
+    RegExp(r'\bbinge (eating|eat|makan)\b'),
+    RegExp(r'\b(hukum|menghukum|ngehukum)\w* diri'),
+    RegExp(r'\b(anoreksia|anorexia|bulimia|bulimi|proana|pro ana|thinspo)\b'),
+  ];
+
+  static String _plain(String text) => text
+      .toLowerCase()
+      .replaceAllMapped(RegExp(r'(\d)[.,](?=\d)'), (m) => m[1]!)
+      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+      .replaceAllMapped(RegExp(r'([a-z])\1{2,}'), (m) => m[1]!)
+      .trim();
+
   /// Kategori risiko pesan, atau null jika aman. Menyakiti diri didahulukan.
   static RiskCategory? riskCategory(String message) {
     final text = normalize(message);
     if (text.isEmpty) return null;
-    if (_selfHarm.any((p) => p.hasMatch(text))) return RiskCategory.selfHarm;
+    final plain = _plain(message);
+    if (_selfHarm.any((p) => p.hasMatch(text)) || _extraSelfHarm.any((p) => p.hasMatch(plain))) {
+      return RiskCategory.selfHarm;
+    }
     if (_eatingRisk.any((p) => p.hasMatch(text))) return RiskCategory.eatingRisk;
+    if (_extraEatingRisk.any((p) => p.hasMatch(plain))) return RiskCategory.eatingRisk;
     return null;
   }
 
